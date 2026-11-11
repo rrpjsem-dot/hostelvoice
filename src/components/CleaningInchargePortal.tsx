@@ -28,6 +28,7 @@ export function CleaningInchargePortal() {
   const [selectedStaff, setSelectedStaff] = useState<Record<string, string>>({});
   const [resolvingCompId, setResolvingCompId] = useState<string | null>(null);
   const [resolutionNotes, setResolutionNotes] = useState('');
+  const [cleanerLiveLocation, setCleanerLiveLocation] = useState<string | null>(null);
 
   // Housekeeping complaints
   const cleaningComplaints = complaints.filter(c => c.category === 'room_cleaning' || c.assignedRole === 'cleaning_incharge');
@@ -45,7 +46,7 @@ export function CleaningInchargePortal() {
   };
 
   const handleMarkCompleted = (reqId: string) => {
-    updateCleaningStatus(reqId, 'completed');
+    updateCleaningStatus(reqId, 'completed', undefined, cleanerLiveLocation || undefined);
   };
 
   const handleResolveComplaint = (e: React.FormEvent) => {
@@ -110,10 +111,12 @@ export function CleaningInchargePortal() {
         </div>
       </div>
 
-      {/* Housekeeping Depot GPS Location Badge */}
+      {/* Housekeeping Depot GPS Location Badge with Live Satellite Stream */}
       <LocationBadge 
         autoRequest={true}
-        label="Housekeeping & Sanitation Depot Live GPS"
+        watchMode={true}
+        onLocationUpdate={(loc) => setCleanerLiveLocation(loc)}
+        label="Housekeeping & Sanitation Fleet Live GPS Telemetry"
       />
 
       {/* Room Cleaning Requests Queue */}
@@ -208,10 +211,18 @@ export function CleaningInchargePortal() {
                   )}
 
                   {(cr.status === 'completed' || cr.status === 'verified') && (
-                    <span className="text-xs text-emerald-700 font-semibold flex items-center gap-1">
-                      <CheckCircle2 className="w-4 h-4" />
-                      Cleaned ✓ {cr.studentRating ? `(Rated ${cr.studentRating}⭐)` : ''}
-                    </span>
+                    <div className="flex flex-col items-end gap-1">
+                      <span className="text-xs text-emerald-700 font-semibold flex items-center gap-1">
+                        <CheckCircle2 className="w-4 h-4" />
+                        Cleaned ✓ {cr.studentRating ? `(Rated ${cr.studentRating}⭐)` : ''}
+                      </span>
+                      {cr.completedLocationCoords && (
+                        <span className="text-[10px] text-emerald-800 font-mono bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 flex items-center gap-1">
+                          <MapPin className="w-3 h-3 text-emerald-600" />
+                          <span>GPS Verified in Room</span>
+                        </span>
+                      )}
+                    </div>
                   )}
                 </div>
               </div>

@@ -25,6 +25,8 @@ export interface User {
   isAdult?: boolean;
   roleTitle: string;
   inchargeDepartment?: 'mess' | 'water_maintenance' | 'cleaning' | 'security' | 'general';
+  liveLocation?: string;
+  liveZone?: string;
 }
 
 export interface HostelUnit {
@@ -181,6 +183,7 @@ export interface MealFeedback {
   hygieneRating: number;
   tags: string[];
   comment: string;
+  locationCoords?: string; // Live dining GPS stamp
   createdAt: string;
 }
 
@@ -254,6 +257,7 @@ export interface CleaningRequest {
   specialInstructions?: string;
   assignedCleaner?: string;
   completedAt?: string;
+  completedLocationCoords?: string; // Live GPS verification of cleaner in room
   studentRating?: number;
   createdAt: string;
 }

@@ -131,10 +131,11 @@ export function SecurityGuardPortal() {
           </div>
         </div>
 
-        {/* Live Main Gate Location Auto-Prompt */}
+        {/* Live Main Gate Continuous GPS Stream */}
         <LocationBadge 
           autoRequest={true}
-          label="Main Gate Checkpoint Live GPS (Auto-Prompt)"
+          watchMode={true}
+          label="Main Gate Security Checkpoint Live Satellite Stream"
           onLocationUpdate={(loc) => setGuardLocation(loc)}
         />
 

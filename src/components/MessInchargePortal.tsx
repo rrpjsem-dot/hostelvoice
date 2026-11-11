@@ -918,7 +918,8 @@ export function MessInchargePortal() {
               {/* Kitchen & Mess Location Verification */}
               <LocationBadge 
                 autoRequest={true}
-                label="Kitchen & Dining Audit Live GPS"
+                watchMode={true}
+                label="Kitchen & Dining Audit Live GPS Stream"
                 onLocationUpdate={(loc) => setInspLocation(loc)}
               />
 

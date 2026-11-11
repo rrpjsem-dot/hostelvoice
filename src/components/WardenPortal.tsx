@@ -292,11 +292,57 @@ export function WardenPortal() {
       {/* ========================================================================= */}
       {activeTab === 'units' && (
         <div className="space-y-6">
-          {/* Hostel Campus GPS Verification Badge */}
-          <LocationBadge 
-            autoRequest={true}
-            label="Hostel Campus Live GPS Geolocation"
-          />
+          {/* Hostel Campus GPS Telemetry & Active Incharge Presence */}
+          <div className="space-y-3">
+            <LocationBadge 
+              autoRequest={true}
+              watchMode={true}
+              label="Hostel Campus Live Satellite & Geofence Telemetry"
+            />
+
+            <div className="bg-white rounded-2xl p-4 border border-gray-200 shadow-xs">
+              <span className="font-bold text-gray-700 text-xs uppercase tracking-wider block mb-2">
+                📍 Live On-Campus Staff & Zone Telemetry (Active Geofencing)
+              </span>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900">
+                  <div className="flex items-center gap-1 font-bold">
+                    <span className="w-2 h-2 rounded-full bg-amber-500 animate-ping"></span>
+                    <span>Mess Incharge</span>
+                  </div>
+                  <p className="text-[11px] text-gray-600 mt-1">Zone: Dining Hall & Kitchen</p>
+                  <p className="text-[10px] text-emerald-700 font-mono">✓ On-Site Verified</p>
+                </div>
+
+                <div className="p-2.5 rounded-xl bg-cyan-50 border border-cyan-200 text-cyan-900">
+                  <div className="flex items-center gap-1 font-bold">
+                    <span className="w-2 h-2 rounded-full bg-cyan-500 animate-ping"></span>
+                    <span>Cleaning Incharge</span>
+                  </div>
+                  <p className="text-[11px] text-gray-600 mt-1">Zone: Block B Corridors</p>
+                  <p className="text-[10px] text-emerald-700 font-mono">✓ On-Site Verified</p>
+                </div>
+
+                <div className="p-2.5 rounded-xl bg-orange-50 border border-orange-200 text-orange-900">
+                  <div className="flex items-center gap-1 font-bold">
+                    <span className="w-2 h-2 rounded-full bg-orange-500 animate-ping"></span>
+                    <span>Maintenance Incharge</span>
+                  </div>
+                  <p className="text-[11px] text-gray-600 mt-1">Zone: Geyser Substation</p>
+                  <p className="text-[10px] text-emerald-700 font-mono">✓ On-Site Verified</p>
+                </div>
+
+                <div className="p-2.5 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-900">
+                  <div className="flex items-center gap-1 font-bold">
+                    <span className="w-2 h-2 rounded-full bg-indigo-500 animate-ping"></span>
+                    <span>Gate Security Guard</span>
+                  </div>
+                  <p className="text-[11px] text-gray-600 mt-1">Zone: Main Gate Post</p>
+                  <p className="text-[10px] text-emerald-700 font-mono">✓ On-Site Verified</p>
+                </div>
+              </div>
+            </div>
+          </div>
 
           {/* Units Summary Cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

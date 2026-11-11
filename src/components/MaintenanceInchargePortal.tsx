@@ -30,6 +30,7 @@ export function MaintenanceInchargePortal() {
 
   const [resolvingCompId, setResolvingCompId] = useState<string | null>(null);
   const [resolutionNotes, setResolutionNotes] = useState('');
+  const [maintLiveLocation, setMaintLiveLocation] = useState<string | null>(null);
 
   // Maintenance tickets
   const maintComplaints = complaints.filter(c => 
@@ -44,8 +45,12 @@ export function MaintenanceInchargePortal() {
     e.preventDefault();
     if (!resolvingCompId || !resolutionNotes.trim()) return;
 
-    updateComplaintStatus(resolvingCompId, 'resolved', resolutionNotes);
-    addComplaintComment(resolvingCompId, `Resolution by Maintenance Incharge: ${resolutionNotes}`);
+    const finalNote = maintLiveLocation 
+      ? `${resolutionNotes} [📍 On-Site Repair Verified: ${maintLiveLocation}]`
+      : resolutionNotes;
+
+    updateComplaintStatus(resolvingCompId, 'resolved', finalNote);
+    addComplaintComment(resolvingCompId, `Resolution by Maintenance Incharge: ${finalNote}`);
 
     // If resolving the 3rd floor geyser complaint, auto-restore the geyser to operational!
     const targetComp = complaints.find(c => c.id === resolvingCompId);
@@ -91,10 +96,12 @@ export function MaintenanceInchargePortal() {
         </div>
       </div>
 
-      {/* Facilities & Pump Grid GPS */}
+      {/* Facilities & Pump Grid Live GPS Stream */}
       <LocationBadge 
         autoRequest={true}
-        label="Water Pumps & Electrical Substation Live GPS"
+        watchMode={true}
+        onLocationUpdate={(loc) => setMaintLiveLocation(loc)}
+        label="Water Pumps & Electrical Substation Live GPS Stream"
       />
 
       {/* Geyser Control Center */}

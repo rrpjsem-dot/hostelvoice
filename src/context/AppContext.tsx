@@ -154,6 +154,7 @@ interface AppContextType {
     hygieneRating: number;
     tags: string[];
     comment: string;
+    locationCoords?: string;
   }) => void;
   toggleMealSkip: (date: string, mealType: MealType) => void;
   isMealSkipped: (date: string, mealType: MealType) => boolean;
@@ -164,13 +165,14 @@ interface AppContextType {
     date: string;
     timeSlot: string;
     specialInstructions?: string;
+    locationCoords?: string;
   }) => CleaningRequest;
-  updateCleaningStatus: (requestId: string, status: CleaningStatus, assignedCleaner?: string) => void;
+  updateCleaningStatus: (requestId: string, status: CleaningStatus, assignedCleaner?: string, completedLocationCoords?: string) => void;
   rateCleaningRequest: (requestId: string, rating: number) => void;
 
   // Hot Water
   updateGeyserStatus: (id: string, status: HotWaterStatus['status'], temp?: number) => void;
-  reportColdWater: (id: string) => void;
+  reportColdWater: (id: string, locationCoords?: string) => void;
 
   // Gate Pass
   createGatePass: (data: {
@@ -858,6 +860,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     hygieneRating: number;
     tags: string[];
     comment: string;
+    locationCoords?: string;
   }) => {
     const newFeedback: MealFeedback = {
       id: `mf_${Date.now()}`,
@@ -872,6 +875,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       hygieneRating: data.hygieneRating,
       tags: data.tags,
       comment: data.comment,
+      locationCoords: data.locationCoords,
       createdAt: new Date().toISOString()
     };
 
@@ -896,6 +900,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         status: 'submitted',
         upvotes: [currentUser.id],
         comments: [],
+        locationCoords: data.locationCoords,
         createdAt: new Date().toISOString(),
         slaHours: 12,
         slaDeadline: new Date(Date.now() + 12 * 3600 * 1000).toISOString(),
@@ -938,6 +943,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     date: string;
     timeSlot: string;
     specialInstructions?: string;
+    locationCoords?: string;
   }): CleaningRequest => {
     const newReq: CleaningRequest = {
       id: `cr_${Date.now()}`,
@@ -949,6 +955,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       timeSlot: data.timeSlot,
       status: 'requested',
       specialInstructions: data.specialInstructions,
+      completedLocationCoords: data.locationCoords,
       createdAt: new Date().toISOString()
     };
 
@@ -956,14 +963,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return newReq;
   };
 
-  const updateCleaningStatus = (requestId: string, status: CleaningStatus, assignedCleaner?: string) => {
+  const updateCleaningStatus = (requestId: string, status: CleaningStatus, assignedCleaner?: string, completedLocationCoords?: string) => {
     setCleaningRequests(prev => prev.map(cr => {
       if (cr.id !== requestId) return cr;
       return {
         ...cr,
         status,
         assignedCleaner: assignedCleaner || cr.assignedCleaner,
-        completedAt: status === 'completed' ? new Date().toISOString() : cr.completedAt
+        completedAt: status === 'completed' ? new Date().toISOString() : cr.completedAt,
+        completedLocationCoords: completedLocationCoords || cr.completedLocationCoords
       };
     }));
   };
@@ -993,7 +1001,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }));
   };
 
-  const reportColdWater = (id: string) => {
+  const reportColdWater = (id: string, locationCoords?: string) => {
     setHotWaterStatus(prev => prev.map(hw => {
       if (hw.id !== id) return hw;
       return {
@@ -1009,7 +1017,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         title: `Cold Water reported in ${targetHw.block} Floor ${targetHw.floor}`,
         description: `Student ${currentUser.name} reported that hot water is unavailable during scheduled heating hours. Water is cold/lukewarm. Immediate technician check required.`,
         category: 'hot_water',
-        priority: 'high'
+        priority: 'high',
+        locationCoords: locationCoords || undefined
       });
     }
   };

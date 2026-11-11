@@ -20,6 +20,7 @@ import {
   Plus
 } from 'lucide-react';
 import { UserRole } from '@/types';
+import { LocationBadge } from '@/components/LocationBadge';
 
 interface Props {
   onOpenCreateHostel: () => void;
@@ -141,6 +142,13 @@ export function Navbar({ onOpenCreateHostel }: Props) {
 
           {/* Right Area: Alerts & Active User Indicator */}
           <div className="flex items-center gap-3">
+            {/* Real-time Global Live GPS Pill */}
+            <LocationBadge 
+              variant="pill"
+              autoRequest={true}
+              watchMode={true}
+            />
+
             {/* SLA Breaches / Alerts Indicator */}
             <div className="relative">
               <button

@@ -83,6 +83,9 @@ export function StudentPortal() {
   const [showCameraModal, setShowCameraModal] = useState(false);
   const [compLocation, setCompLocation] = useState<string | null>(null);
   const [gpLocation, setGpLocation] = useState<string | null>(null);
+  const [mealLocation, setMealLocation] = useState<string | null>(null);
+  const [cleanLocation, setCleanLocation] = useState<string | null>(null);
+  const [studentLiveLocation, setStudentLiveLocation] = useState<string | null>(null);
   const [showMealFeedbackModal, setShowMealFeedbackModal] = useState<{ open: boolean; mealType: MealType; day: DayOfWeek }>({
     open: false,
     mealType: 'lunch',
@@ -203,11 +206,13 @@ export function StudentPortal() {
       taste: mealTasteVal,
       hygieneRating: mealHygieneVal,
       tags: mealTagsVal,
-      comment: mealCommentVal
+      comment: mealCommentVal,
+      locationCoords: mealLocation || studentLiveLocation || undefined
     });
 
     setShowMealFeedbackModal({ open: false, mealType: 'lunch', day: 'Monday' });
     setMealCommentVal('');
+    setMealLocation(null);
   };
 
   const handleCleaningSubmit = (e: React.FormEvent) => {
@@ -215,9 +220,11 @@ export function StudentPortal() {
     requestCleaning({
       date: cleanDate,
       timeSlot: cleanTimeSlot,
-      specialInstructions: cleanNotes
+      specialInstructions: cleanNotes,
+      locationCoords: cleanLocation || studentLiveLocation || undefined
     });
     setCleanNotes('');
+    setCleanLocation(null);
     setShowCleaningModal(false);
   };
 
@@ -454,6 +461,20 @@ export function StudentPortal() {
                 <p className="text-gray-500 text-[11px]">
                   Scheduled: 06:00 AM - 09:30 AM & 06:00 PM - 08:30 PM
                 </p>
+
+                {myFloorHw?.status !== 'operational' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      reportColdWater(myFloorHw?.id || 'hw_b_3', studentLiveLocation || undefined);
+                      alert('🚨 Cold water report dispatched to Mr. Rajesh Kumar (Water Incharge) with your live GPS coordinates stamped!');
+                    }}
+                    className="w-full mt-2 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-lg text-[10px] font-bold shadow-xs flex items-center justify-center gap-1 transition-all"
+                  >
+                    <Flame className="w-3 h-3" />
+                    <span>Report Cold Water (Stamp Live GPS)</span>
+                  </button>
+                )}
               </div>
 
               <div className="p-4 rounded-xl bg-gray-50 border border-gray-200 space-y-2">
@@ -468,9 +489,11 @@ export function StudentPortal() {
               </div>
             </div>
 
-            {/* Live Campus Geolocation Badge */}
+            {/* Live Campus Geolocation Badge with Continuous Satellite Telemetry */}
             <LocationBadge 
               autoRequest={true}
+              watchMode={true}
+              onLocationUpdate={(loc) => setStudentLiveLocation(loc)}
               label="Student Resident Live Geolocation (Campus Perimeter Verification)"
             />
 
@@ -970,6 +993,13 @@ export function StudentPortal() {
                       </div>
                     </div>
                   )}
+
+                  {/* Live Continuous GPS Movement Radar */}
+                  <LocationBadge 
+                    autoRequest={true}
+                    watchMode={true}
+                    label="Live Student Movement Radar (Real-Time Satellite Telemetry)"
+                  />
                 </div>
 
                 {/* QR Simulation */}
@@ -1206,6 +1236,14 @@ export function StudentPortal() {
                 />
               </div>
 
+              {/* Mess Dining Live GPS Verification */}
+              <LocationBadge 
+                autoRequest={true}
+                watchMode={true}
+                label="Mess Dining Hall Live GPS Verification"
+                onLocationUpdate={(loc) => setMealLocation(loc)}
+              />
+
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
@@ -1316,6 +1354,14 @@ export function StudentPortal() {
                   className="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm"
                 />
               </div>
+
+              {/* Room Live GPS Verification */}
+              <LocationBadge 
+                autoRequest={true}
+                watchMode={true}
+                label="Room Location Live GPS Verification"
+                onLocationUpdate={(loc) => setCleanLocation(loc)}
+              />
 
               <div className="flex justify-end gap-2 pt-2">
                 <button
