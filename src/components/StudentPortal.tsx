@@ -40,6 +40,7 @@ import {
   ComplaintPriority,
   Complaint 
 } from '@/types';
+import { CameraCaptureModal } from '@/components/CameraCaptureModal';
 
 export function StudentPortal() {
   const { 
@@ -78,6 +79,9 @@ export function StudentPortal() {
   
   // Modals state
   const [showNewComplaintModal, setShowNewComplaintModal] = useState(false);
+  const [showCameraModal, setShowCameraModal] = useState(false);
+  const [compLocation, setCompLocation] = useState<string | null>(null);
+  const [gpLocation, setGpLocation] = useState<string | null>(null);
   const [showMealFeedbackModal, setShowMealFeedbackModal] = useState<{ open: boolean; mealType: MealType; day: DayOfWeek }>({
     open: false,
     mealType: 'lunch',
@@ -92,6 +96,38 @@ export function StudentPortal() {
   const [newCompCategory, setNewCompCategory] = useState<ComplaintCategory>('mess_food');
   const [newCompPriority, setNewCompPriority] = useState<ComplaintPriority>('high');
   const [newCompPhoto, setNewCompPhoto] = useState('');
+
+  const handleGetGeoLocation = () => {
+    if (typeof window !== 'undefined' && navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const coords = `${pos.coords.latitude.toFixed(4)}°N, ${pos.coords.longitude.toFixed(4)}°E (±${Math.round(pos.coords.accuracy)}m)`;
+          setCompLocation(coords);
+        },
+        (err) => {
+          alert("Location access error. Please allow location permissions in your browser bar.");
+        },
+        { enableHighAccuracy: true }
+      );
+    } else {
+      alert("Geolocation is not supported by your browser.");
+    }
+  };
+
+  const handleGetGpLocation = () => {
+    if (typeof window !== 'undefined' && navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const coords = `Hostel Gate Perimeter [${pos.coords.latitude.toFixed(4)}°N, ${pos.coords.longitude.toFixed(4)}°E]`;
+          setGpLocation(coords);
+        },
+        (err) => {
+          alert("Location permission needed to log checkout coordinates.");
+        },
+        { enableHighAccuracy: true }
+      );
+    }
+  };
 
   // Meal Feedback Form State
   const [mealRatingVal, setMealRatingVal] = useState<number>(3);
@@ -136,9 +172,13 @@ export function StudentPortal() {
     e.preventDefault();
     if (!newCompTitle.trim() || !newCompDesc.trim()) return;
 
+    const finalDesc = compLocation
+      ? `${newCompDesc}\n\n[📍 Verified GPS Location: ${compLocation}]`
+      : newCompDesc;
+
     addComplaint({
       title: newCompTitle,
-      description: newCompDesc,
+      description: finalDesc,
       category: newCompCategory,
       priority: newCompPriority,
       photoUrl: newCompPhoto || undefined
@@ -147,6 +187,7 @@ export function StudentPortal() {
     setNewCompTitle('');
     setNewCompDesc('');
     setNewCompPhoto('');
+    setCompLocation(null);
     setShowNewComplaintModal(false);
   };
 
@@ -987,6 +1028,68 @@ export function StudentPortal() {
                 />
               </div>
 
+              {/* Camera & Geolocation Access Tools */}
+              <div className="space-y-2 p-3 bg-slate-50 rounded-2xl border border-slate-200">
+                <span className="font-bold text-slate-700 uppercase text-[10px] block">
+                  Evidence & Verification (Device Sensors):
+                </span>
+
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowCameraModal(true)}
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold transition-all ${
+                      newCompPhoto 
+                        ? 'bg-emerald-600 text-white' 
+                        : 'bg-white border border-gray-300 text-gray-700 hover:bg-gray-100'
+                    }`}
+                  >
+                    <Camera className="w-3.5 h-3.5" />
+                    <span>{newCompPhoto ? "✓ Photo Attached" : "📷 Take Live Camera Photo"}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleGetGeoLocation}
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold transition-all ${
+                      compLocation 
+                        ? 'bg-blue-600 text-white' 
+                        : 'bg-white border border-gray-300 text-gray-700 hover:bg-gray-100'
+                    }`}
+                  >
+                    <MapPin className="w-3.5 h-3.5" />
+                    <span>{compLocation ? "✓ Location Tagged" : "📍 Tag My Live Location"}</span>
+                  </button>
+                </div>
+
+                {/* Photo Preview Thumbnail */}
+                {newCompPhoto && (
+                  <div className="relative mt-2 inline-block">
+                    <img 
+                      src={newCompPhoto} 
+                      alt="Complaint proof" 
+                      className="w-24 h-24 object-cover rounded-xl border-2 border-emerald-500 shadow-sm"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setNewCompPhoto('')}
+                      className="absolute -top-1.5 -right-1.5 bg-red-600 text-white rounded-full p-0.5 shadow-sm hover:bg-red-700"
+                      title="Remove Photo"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </div>
+                )}
+
+                {/* Geolocation Tag Display */}
+                {compLocation && (
+                  <p className="text-[11px] text-blue-700 font-medium flex items-center gap-1">
+                    <MapPin className="w-3 h-3" />
+                    <span>Live GPS: {compLocation}</span>
+                  </p>
+                )}
+              </div>
+
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
@@ -1183,6 +1286,17 @@ export function StudentPortal() {
           </div>
         </div>
       )}
+      {/* CAMERA CAPTURE MODAL */}
+      <CameraCaptureModal
+        isOpen={showCameraModal}
+        onClose={() => setShowCameraModal(false)}
+        onCapture={(img) => {
+          setNewCompPhoto(img);
+          setShowCameraModal(false);
+        }}
+        title="Snap Live Photo Evidence"
+        subtitle="Hold camera toward the problem (food quality, room cleanliness, broken fixtures)"
+      />
     </div>
   );
 }

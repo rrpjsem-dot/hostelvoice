@@ -11,6 +11,7 @@ import { SecurityGuardPortal } from '@/components/SecurityGuardPortal';
 import { WardenPortal } from '@/components/WardenPortal';
 import { LoginModal } from '@/components/LoginModal';
 import { CreateHostelModal } from '@/components/CreateHostelModal';
+import { PermissionsBanner } from '@/components/PermissionsBanner';
 import { 
   Building2, 
   Utensils, 
@@ -107,6 +108,9 @@ export default function Home() {
             </div>
           </div>
         )}
+
+        {/* Device Permissions Status (Camera & Geolocation Access) */}
+        <PermissionsBanner />
 
         {/* Dynamic Portal Content */}
         {renderRolePortal()}
