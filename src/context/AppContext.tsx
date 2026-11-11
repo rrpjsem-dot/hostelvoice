@@ -135,6 +135,7 @@ interface AppContextType {
     category: ComplaintCategory;
     priority: ComplaintPriority;
     photoUrl?: string;
+    locationCoords?: string;
   }) => Complaint;
   upvoteComplaint: (complaintId: string) => void;
   addComplaintComment: (complaintId: string, text: string) => void;
@@ -178,9 +179,10 @@ interface AppContextType {
     passType: GatePass['passType'];
     outTimeExpected: string;
     returnTimeExpected: string;
+    outLocationCoords?: string;
   }) => GatePass;
-  markGateDeparture: (passId: string) => void;
-  markGateArrival: (passId: string) => void;
+  markGateDeparture: (passId: string, locationCoords?: string) => void;
+  markGateArrival: (passId: string, locationCoords?: string) => void;
   cancelGatePass: (passId: string) => void;
 
   // Announcements
@@ -694,6 +696,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     category: ComplaintCategory;
     priority: ComplaintPriority;
     photoUrl?: string;
+    locationCoords?: string;
   }): Complaint => {
     const inchargeInfo = getInchargeForCategory(data.category);
     const now = new Date();
@@ -718,6 +721,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       upvotes: [currentUser.id],
       comments: [],
       photoUrl: data.photoUrl,
+      locationCoords: data.locationCoords,
       createdAt: now.toISOString(),
       slaHours: inchargeInfo.slaHours,
       slaDeadline: deadline.toISOString(),
@@ -1017,6 +1021,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     passType: GatePass['passType'];
     outTimeExpected: string;
     returnTimeExpected: string;
+    outLocationCoords?: string;
   }): GatePass => {
     const isAdultSelfApproved = currentUser.age >= 21;
     const passNum = Math.floor(1000 + Math.random() * 9000);
@@ -1037,6 +1042,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       isSelfApproved: isAdultSelfApproved,
       outTimeExpected: data.outTimeExpected,
       returnTimeExpected: data.returnTimeExpected,
+      outLocationCoords: data.outLocationCoords,
       status: 'active',
       createdAt: new Date().toISOString()
     };
@@ -1045,7 +1051,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return newPass;
   };
 
-  const markGateDeparture = (passId: string) => {
+  const markGateDeparture = (passId: string, locationCoords?: string) => {
     const nowTimeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     setGatePasses(prev => prev.map(gp => {
       if (gp.id !== passId) return gp;
@@ -1053,12 +1059,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         ...gp,
         status: 'departed',
         actualOutTime: nowTimeStr,
+        outLocationCoords: locationCoords || gp.outLocationCoords,
         loggedByGuardName: currentUser.role === 'security_guard' ? currentUser.name : 'Officer Bahadur Singh'
       };
     }));
   };
 
-  const markGateArrival = (passId: string) => {
+  const markGateArrival = (passId: string, locationCoords?: string) => {
     const nowTimeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     setGatePasses(prev => prev.map(gp => {
       if (gp.id !== passId) return gp;
@@ -1066,6 +1073,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         ...gp,
         status: 'returned',
         actualInTime: nowTimeStr,
+        inLocationCoords: locationCoords || gp.inLocationCoords,
         loggedByGuardName: currentUser.role === 'security_guard' ? currentUser.name : 'Officer Bahadur Singh'
       };
     }));

@@ -21,9 +21,11 @@ import {
   Calendar,
   Sparkles,
   Send,
-  CheckSquare
+  CheckSquare,
+  MapPin
 } from 'lucide-react';
 import { DayOfWeek, MealType, DayMenu, GroceryItem } from '@/types';
+import { LocationBadge } from '@/components/LocationBadge';
 
 export function MessInchargePortal() {
   const { 
@@ -79,6 +81,7 @@ export function MessInchargePortal() {
   // Food Inspection Form state
   const [showInspectionModal, setShowInspectionModal] = useState(false);
   const [inspMealType, setInspMealType] = useState<'breakfast' | 'lunch' | 'dinner'>('dinner');
+  const [inspLocation, setInspLocation] = useState<string | null>(null);
   const [inspOilScore, setInspOilScore] = useState(4);
   const [inspVegScore, setInspVegScore] = useState(4);
   const [inspTemp, setInspTemp] = useState(72);
@@ -176,8 +179,10 @@ export function MessInchargePortal() {
       sampleKeptInFridge: inspSampleKept,
       tastedByIncharge: inspTasted,
       remarks: inspRemarks,
-      isHygienePassed: inspPassed
+      isHygienePassed: inspPassed,
+      locationCoords: inspLocation || undefined
     });
+    setInspLocation(null);
     setShowInspectionModal(false);
     alert('Daily food inspection record logged successfully!');
   };
@@ -709,6 +714,13 @@ export function MessInchargePortal() {
 
                   <p className="text-gray-700">{insp.remarks}</p>
 
+                  {insp.locationCoords && (
+                    <div className="flex items-center gap-1.5 text-blue-700 font-mono text-[11px] bg-blue-50 px-2 py-1 rounded-lg w-fit">
+                      <MapPin className="w-3 h-3 text-blue-600 shrink-0" />
+                      <span>Audit Geolocation: {insp.locationCoords}</span>
+                    </div>
+                  )}
+
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-gray-100 text-gray-600">
                     <div>Oil Quality: <strong>{insp.oilQualityScore}/5</strong></div>
                     <div>Veg Freshness: <strong>{insp.vegetableFreshnessScore}/5</strong></div>
@@ -903,6 +915,13 @@ export function MessInchargePortal() {
           <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-gray-200 space-y-4">
             <h3 className="font-bold text-gray-900 text-base">Record Daily Food Quality Inspection</h3>
             <form onSubmit={handleInspectionSubmit} className="space-y-3 text-xs">
+              {/* Kitchen & Mess Location Verification */}
+              <LocationBadge 
+                autoRequest={true}
+                label="Kitchen & Dining Audit Live GPS"
+                onLocationUpdate={(loc) => setInspLocation(loc)}
+              />
+
               <div>
                 <label className="block font-bold text-gray-700 uppercase mb-1">Meal Inspected:</label>
                 <select

@@ -57,6 +57,7 @@ export interface HostelDetails {
   code: string;
   campus: string;
   address: string;
+  locationCoords?: string;
   wardenName: string;
   wardenContact: string;
   wardenEmail: string;
@@ -124,6 +125,7 @@ export interface FoodInspectionRecord {
   inspectionDate: string;
   mealType: 'breakfast' | 'lunch' | 'snacks' | 'dinner';
   inspectedByName: string;
+  locationCoords?: string;
   oilQualityScore: number; // 1 to 5
   vegetableFreshnessScore: number; // 1 to 5
   foodTemperatureC: number;
@@ -227,6 +229,7 @@ export interface Complaint {
   upvotes: string[];
   comments: ComplaintComment[];
   photoUrl?: string;
+  locationCoords?: string;
   createdAt: string;
   slaHours: number;
   slaDeadline: string;
@@ -294,6 +297,8 @@ export interface GatePass {
   returnTimeExpected: string;
   actualOutTime?: string;
   actualInTime?: string;
+  outLocationCoords?: string;
+  inLocationCoords?: string;
   status: GatePassStatus;
   loggedByGuardName?: string;
   createdAt: string;

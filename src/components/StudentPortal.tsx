@@ -41,6 +41,7 @@ import {
   Complaint 
 } from '@/types';
 import { CameraCaptureModal } from '@/components/CameraCaptureModal';
+import { LocationBadge } from '@/components/LocationBadge';
 
 export function StudentPortal() {
   const { 
@@ -181,7 +182,8 @@ export function StudentPortal() {
       description: finalDesc,
       category: newCompCategory,
       priority: newCompPriority,
-      photoUrl: newCompPhoto || undefined
+      photoUrl: newCompPhoto || undefined,
+      locationCoords: compLocation || undefined
     });
 
     setNewCompTitle('');
@@ -227,10 +229,12 @@ export function StudentPortal() {
       reason: gpReason || 'Regular evening errands / books purchase',
       passType: gpType,
       outTimeExpected: gpOutTime,
-      returnTimeExpected: gpReturnTime
+      returnTimeExpected: gpReturnTime,
+      outLocationCoords: gpLocation || undefined
     });
     setGpDestination('');
     setGpReason('');
+    setGpLocation(null);
     setShowNewGatePassModal(false);
   };
 
@@ -464,6 +468,12 @@ export function StudentPortal() {
               </div>
             </div>
 
+            {/* Live Campus Geolocation Badge */}
+            <LocationBadge 
+              autoRequest={true}
+              label="Student Resident Live Geolocation (Campus Perimeter Verification)"
+            />
+
             {/* Recent Cleaning Requests for this room */}
             <div className="pt-2">
               <h3 className="font-bold text-gray-800 text-xs mb-2">Cleaning Requests History for Room {currentUser.roomNumber}:</h3>
@@ -589,6 +599,33 @@ export function StudentPortal() {
 
                       <h3 className="text-base font-bold text-gray-900">{comp.title}</h3>
                       <p className="text-sm text-gray-600 leading-relaxed">{comp.description}</p>
+
+                      {/* Photo & GPS Tags if present */}
+                      {(comp.photoUrl || comp.locationCoords) && (
+                        <div className="flex flex-wrap items-center gap-2 pt-1">
+                          {comp.locationCoords && (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200 text-blue-800 text-[11px] font-mono">
+                              <MapPin className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                              <span>GPS: {comp.locationCoords}</span>
+                            </span>
+                          )}
+                          {comp.photoUrl && (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-semibold">
+                              <Camera className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                              <span>Live Photo Evidence Attached</span>
+                            </span>
+                          )}
+                        </div>
+                      )}
+                      {comp.photoUrl && (
+                        <div className="pt-1">
+                          <img 
+                            src={comp.photoUrl} 
+                            alt="Incident Evidence" 
+                            className="w-32 h-24 object-cover rounded-xl border border-gray-200 shadow-xs"
+                          />
+                        </div>
+                      )}
 
                       <div className="flex flex-wrap items-center gap-y-2 gap-x-4 pt-2 text-xs text-gray-500 border-t border-gray-100">
                         <div>
@@ -913,6 +950,26 @@ export function StudentPortal() {
                       <span className="font-semibold text-gray-800">{myActivePass.returnTimeExpected}</span>
                     </div>
                   </div>
+
+                  {myActivePass.outLocationCoords && (
+                    <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs flex items-center gap-2">
+                      <MapPin className="w-4 h-4 text-emerald-600 shrink-0" />
+                      <div>
+                        <span className="font-bold text-[10px] uppercase block">Departure GPS Stamped:</span>
+                        <span className="font-mono text-[11px]">{myActivePass.outLocationCoords}</span>
+                      </div>
+                    </div>
+                  )}
+
+                  {myActivePass.inLocationCoords && (
+                    <div className="p-2.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-xs flex items-center gap-2">
+                      <MapPin className="w-4 h-4 text-blue-600 shrink-0" />
+                      <div>
+                        <span className="font-bold text-[10px] uppercase block">Return Gate GPS Stamped:</span>
+                        <span className="font-mono text-[11px]">{myActivePass.inLocationCoords}</span>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* QR Simulation */}
@@ -1029,9 +1086,9 @@ export function StudentPortal() {
               </div>
 
               {/* Camera & Geolocation Access Tools */}
-              <div className="space-y-2 p-3 bg-slate-50 rounded-2xl border border-slate-200">
+              <div className="space-y-3 p-3 bg-slate-50 rounded-2xl border border-slate-200">
                 <span className="font-bold text-slate-700 uppercase text-[10px] block">
-                  Evidence & Verification (Device Sensors):
+                  Evidence & Verification (Device Camera & Auto-Prompt Geolocation):
                 </span>
 
                 <div className="flex flex-wrap gap-2">
@@ -1047,20 +1104,14 @@ export function StudentPortal() {
                     <Camera className="w-3.5 h-3.5" />
                     <span>{newCompPhoto ? "✓ Photo Attached" : "📷 Take Live Camera Photo"}</span>
                   </button>
-
-                  <button
-                    type="button"
-                    onClick={handleGetGeoLocation}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold transition-all ${
-                      compLocation 
-                        ? 'bg-blue-600 text-white' 
-                        : 'bg-white border border-gray-300 text-gray-700 hover:bg-gray-100'
-                    }`}
-                  >
-                    <MapPin className="w-3.5 h-3.5" />
-                    <span>{compLocation ? "✓ Location Tagged" : "📍 Tag My Live Location"}</span>
-                  </button>
                 </div>
+
+                {/* Auto-Prompt Live GPS Location Badge */}
+                <LocationBadge 
+                  autoRequest={true}
+                  label="Incident GPS Coordinates (Live Auto-Prompt)"
+                  onLocationUpdate={(loc) => setCompLocation(loc)}
+                />
 
                 {/* Photo Preview Thumbnail */}
                 {newCompPhoto && (
@@ -1079,14 +1130,6 @@ export function StudentPortal() {
                       <X className="w-3 h-3" />
                     </button>
                   </div>
-                )}
-
-                {/* Geolocation Tag Display */}
-                {compLocation && (
-                  <p className="text-[11px] text-blue-700 font-medium flex items-center gap-1">
-                    <MapPin className="w-3 h-3" />
-                    <span>Live GPS: {compLocation}</span>
-                  </p>
                 )}
               </div>
 
@@ -1211,6 +1254,13 @@ export function StudentPortal() {
                   className="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500"
                 />
               </div>
+
+              {/* Live Geolocation Tag with Auto-Prompt for Gate Pass */}
+              <LocationBadge 
+                autoRequest={true}
+                label="Departure Verification GPS (Live Auto-Prompt)"
+                onLocationUpdate={(loc) => setGpLocation(loc)}
+              />
 
               <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-100 text-emerald-900">
                 <strong>✓ Auto-Approved:</strong> Age 21 verified. Instant QR outpass registered for Gate Security.

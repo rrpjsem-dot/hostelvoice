@@ -11,9 +11,11 @@ import {
   CheckCircle2, 
   Clock, 
   Plus, 
-  Sliders 
+  Sliders,
+  MapPin 
 } from 'lucide-react';
 import { HotWaterStatus } from '@/types';
+import { LocationBadge } from '@/components/LocationBadge';
 
 export function MaintenanceInchargePortal() {
   const { 
@@ -88,6 +90,12 @@ export function MaintenanceInchargePortal() {
           <p>Evening: 06:00 PM - 08:30 PM</p>
         </div>
       </div>
+
+      {/* Facilities & Pump Grid GPS */}
+      <LocationBadge 
+        autoRequest={true}
+        label="Water Pumps & Electrical Substation Live GPS"
+      />
 
       {/* Geyser Control Center */}
       <div className="bg-white rounded-2xl p-5 border border-gray-200 shadow-xs space-y-4">

@@ -22,9 +22,11 @@ import {
   ShoppingCart, 
   Eye, 
   DollarSign, 
-  FileText 
+  FileText,
+  MapPin 
 } from 'lucide-react';
 import { UserRole } from '@/types';
+import { LocationBadge } from '@/components/LocationBadge';
 
 export function WardenPortal() {
   const { 
@@ -290,6 +292,12 @@ export function WardenPortal() {
       {/* ========================================================================= */}
       {activeTab === 'units' && (
         <div className="space-y-6">
+          {/* Hostel Campus GPS Verification Badge */}
+          <LocationBadge 
+            autoRequest={true}
+            label="Hostel Campus Live GPS Geolocation"
+          />
+
           {/* Units Summary Cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {units.map((unit, idx) => {

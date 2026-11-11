@@ -13,9 +13,11 @@ import {
   AlertCircle, 
   Users,
   Building2,
-  Camera 
+  Camera,
+  MapPin 
 } from 'lucide-react';
 import { CameraCaptureModal } from '@/components/CameraCaptureModal';
+import { LocationBadge } from '@/components/LocationBadge';
 
 export function SecurityGuardPortal() {
   const { 
@@ -27,6 +29,7 @@ export function SecurityGuardPortal() {
 
   const [searchTerm, setSearchTerm] = useState('');
   const [showScannerModal, setShowScannerModal] = useState(false);
+  const [guardLocation, setGuardLocation] = useState<string>('Main Gate Post [19.0760°N, 72.8777°E]');
 
   // Filter gate passes by search
   const filteredPasses = gatePasses.filter(gp => 
@@ -128,6 +131,13 @@ export function SecurityGuardPortal() {
           </div>
         </div>
 
+        {/* Live Main Gate Location Auto-Prompt */}
+        <LocationBadge 
+          autoRequest={true}
+          label="Main Gate Checkpoint Live GPS (Auto-Prompt)"
+          onLocationUpdate={(loc) => setGuardLocation(loc)}
+        />
+
         <div className="space-y-3">
           {filteredPasses.length === 0 ? (
             <p className="text-xs text-gray-500 py-6 text-center">No matching passes found.</p>
@@ -194,13 +204,31 @@ export function SecurityGuardPortal() {
                           </span>
                         )}
                       </div>
+
+                      {/* GPS stamp on the gate pass */}
+                      {(gp.outLocationCoords || gp.inLocationCoords) && (
+                        <div className="flex flex-wrap gap-2 pt-1 text-[11px] font-mono">
+                          {gp.outLocationCoords && (
+                            <span className="text-amber-900 bg-amber-50 px-2 py-0.5 rounded border border-amber-200 flex items-center gap-1">
+                              <MapPin className="w-3 h-3 text-amber-600" />
+                              <span>Out GPS: {gp.outLocationCoords}</span>
+                            </span>
+                          )}
+                          {gp.inLocationCoords && (
+                            <span className="text-emerald-900 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 flex items-center gap-1">
+                              <MapPin className="w-3 h-3 text-emerald-600" />
+                              <span>In GPS: {gp.inLocationCoords}</span>
+                            </span>
+                          )}
+                        </div>
+                      )}
                     </div>
 
                     {/* Guard Action Buttons */}
                     <div className="flex items-center gap-2 shrink-0">
                       {gp.status === 'active' && (
                         <button
-                          onClick={() => markGateDeparture(gp.id)}
+                          onClick={() => markGateDeparture(gp.id, guardLocation)}
                           className="bg-amber-600 hover:bg-amber-700 text-white font-bold px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 shadow-xs"
                         >
                           <LogOut className="w-3.5 h-3.5" />
@@ -210,7 +238,7 @@ export function SecurityGuardPortal() {
 
                       {gp.status === 'departed' && (
                         <button
-                          onClick={() => markGateArrival(gp.id)}
+                          onClick={() => markGateArrival(gp.id, guardLocation)}
                           className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 shadow-xs"
                         >
                           <LogIn className="w-3.5 h-3.5" />

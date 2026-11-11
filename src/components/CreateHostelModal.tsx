@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { useApp } from '@/context/AppContext';
 import { Building2, CheckCircle2, X, Plus, Sparkles, Shield, User, Calendar, MapPin, Phone, Mail } from 'lucide-react';
+import { LocationBadge } from '@/components/LocationBadge';
 
 interface Props {
   isOpen: boolean;
@@ -80,6 +81,17 @@ export function CreateHostelModal({ isOpen, onClose }: Props) {
                 className="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-purple-500 bg-white"
               />
             </div>
+
+            {/* Live Campus GPS Location Badge with Auto-Prompt */}
+            <LocationBadge 
+              label="Hostel Campus Live GPS Geolocation"
+              autoRequest={true}
+              onLocationUpdate={(loc) => {
+                if (!address.includes("GPS")) {
+                  setAddress(`Hostel Complex, University Boulevard [${loc}]`);
+                }
+              }}
+            />
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>

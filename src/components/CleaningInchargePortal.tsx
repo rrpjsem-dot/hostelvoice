@@ -13,6 +13,7 @@ import {
   Calendar 
 } from 'lucide-react';
 import { CleaningStatus } from '@/types';
+import { LocationBadge } from '@/components/LocationBadge';
 
 export function CleaningInchargePortal() {
   const { 
@@ -108,6 +109,12 @@ export function CleaningInchargePortal() {
           <p className="text-[11px] text-gray-400 mt-1">Uncleaned rooms & hygiene issues</p>
         </div>
       </div>
+
+      {/* Housekeeping Depot GPS Location Badge */}
+      <LocationBadge 
+        autoRequest={true}
+        label="Housekeeping & Sanitation Depot Live GPS"
+      />
 
       {/* Room Cleaning Requests Queue */}
       <div className="bg-white rounded-2xl p-5 border border-gray-200 shadow-xs space-y-4">
