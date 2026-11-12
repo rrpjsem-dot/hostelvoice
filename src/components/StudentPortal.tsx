@@ -35,8 +35,11 @@ import {
   Printer,
   Navigation,
   Vote,
-  Award
+  Award,
+  FileText,
+  ExternalLink
 } from 'lucide-react';
+import { GoogleDocModal } from '@/components/GoogleDocModal';
 import { 
   MealType, 
   DayOfWeek, 
@@ -80,12 +83,14 @@ export function StudentPortal() {
     cancelGatePass,
     menuPolls,
     voteMenuOption,
-    idCardConfig
+    idCardConfig,
+    googleDocForms
   } = useApp();
 
   const [activeTab, setActiveTab] = useState<'room' | 'complaints' | 'mess' | 'fees' | 'gatepass' | 'notices' | 'idcard'>('room');
   const [selectedDay, setSelectedDay] = useState<DayOfWeek>('Monday');
   const [idCardSide, setIdCardSide] = useState<'front' | 'back'>('front');
+  const [showMyGoogleDocModal, setShowMyGoogleDocModal] = useState(false);
   
   // Modals state
   const [showNewComplaintModal, setShowNewComplaintModal] = useState(false);
@@ -571,6 +576,66 @@ export function StudentPortal() {
                     </span>
                   </div>
                 ))}
+              </div>
+            </div>
+
+            {/* 17-Point Verified Onboarding Profile Section */}
+            <div className="p-5 rounded-2xl border border-blue-200 bg-gradient-to-r from-blue-50/70 via-indigo-50/50 to-purple-50/70 space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-blue-200/60 pb-2">
+                <div className="flex items-center gap-2">
+                  <div className="w-7 h-7 rounded-lg bg-blue-600 text-white flex items-center justify-center">
+                    <FileText className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-gray-900 text-xs sm:text-sm">
+                      Verified 17-Point Onboarding & Google Document Profile
+                    </h3>
+                    <p className="text-[11px] text-gray-500">
+                      Audited by Chief Accounts & Fee Incharge Mr. Satish Chandra • Linked Hostel Email Dispatch Active
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setShowMyGoogleDocModal(true)}
+                  className="bg-blue-600 hover:bg-blue-700 text-white font-bold px-3 py-1.5 rounded-lg text-xs flex items-center gap-1.5 shadow-xs shrink-0"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  <span>View Google Document (17 Details)</span>
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+                <div className="bg-white p-3 rounded-xl border border-gray-200 space-y-1">
+                  <span className="text-gray-400 text-[10px] uppercase font-bold block">Parents Verification</span>
+                  <p className="font-semibold text-gray-900">Father: {currentUser.fatherName || 'Mahesh Sharma'}</p>
+                  <p className="text-gray-600">Mother: {currentUser.motherName || 'Kavita Sharma'}</p>
+                  <p className="text-gray-500 font-mono text-[11px]">{currentUser.parentsContact || '+91 98765 11223'}</p>
+                </div>
+
+                <div className="bg-white p-3 rounded-xl border border-gray-200 space-y-1">
+                  <span className="text-gray-400 text-[10px] uppercase font-bold block">Local Guardian</span>
+                  <p className="font-semibold text-gray-900">{currentUser.localGuardianName || 'Mr. Sanjay Sharma (Uncle)'}</p>
+                  <p className="text-gray-500 font-mono text-[11px]">{currentUser.localGuardianContact || '+91 98220 44556'}</p>
+                  <span className="text-[10px] text-emerald-700 font-medium block">✓ Verified for Outings</span>
+                </div>
+
+                <div className="bg-white p-3 rounded-xl border border-gray-200 space-y-1">
+                  <span className="text-gray-400 text-[10px] uppercase font-bold block">Mother Tongue & Reg No</span>
+                  <p className="font-bold text-gray-900">{currentUser.motherTongue || 'Hindi'}</p>
+                  <p className="font-mono text-purple-700 font-bold">{currentUser.rollNumber || currentUser.collegeRollNumber || '2026-ENG-201'}</p>
+                  <p className="text-gray-500 text-[10px]">{currentUser.course || 'B.Tech'}</p>
+                </div>
+
+                <div className="bg-white p-3 rounded-xl border border-gray-200 space-y-1">
+                  <span className="text-gray-400 text-[10px] uppercase font-bold block">ID Proof & Fee Payment</span>
+                  <p className="font-bold text-gray-900">{currentUser.idProofType || 'Aadhaar Card'}</p>
+                  <span className="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded inline-block">
+                    ✓ Fee Paid via {currentUser.feePaymentMethod || 'Online (UPI / Net Banking)'}
+                  </span>
+                  <p className="text-[10px] text-gray-400">Verified by Accounts Incharge</p>
+                </div>
               </div>
             </div>
           </div>
@@ -1855,6 +1920,22 @@ export function StudentPortal() {
         title="Snap Live Photo Evidence"
         subtitle="Hold camera toward the problem (food quality, room cleanliness, broken fixtures)"
       />
+
+      {/* 17-POINT GOOGLE DOCUMENT VERIFICATION MODAL */}
+      {showMyGoogleDocModal && (
+        <GoogleDocModal
+          isOpen={showMyGoogleDocModal}
+          onClose={() => setShowMyGoogleDocModal(false)}
+          form={
+            googleDocForms.find(f => 
+              f.collegeRegisterNumber === (currentUser.rollNumber || currentUser.collegeRollNumber) || 
+              f.studentName.toLowerCase() === currentUser.name.toLowerCase() || 
+              f.allocatedRoomNumber === currentUser.roomNumber
+            ) || googleDocForms[0]
+          }
+          readOnly={true}
+        />
+      )}
     </div>
   );
 }

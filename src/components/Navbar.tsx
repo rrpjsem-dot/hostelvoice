@@ -17,7 +17,8 @@ import {
   CheckCircle2,
   ChevronDown,
   LogOut,
-  Plus
+  Plus,
+  CreditCard
 } from 'lucide-react';
 import { UserRole } from '@/types';
 import { LocationBadge } from '@/components/LocationBadge';
@@ -40,6 +41,7 @@ export function Navbar({ onOpenCreateHostel }: Props) {
       case 'cleaning_incharge': return <Sparkles className="w-4 h-4 text-cyan-600" />;
       case 'maintenance_incharge': return <Wrench className="w-4 h-4 text-orange-600" />;
       case 'security_guard': return <ShieldCheck className="w-4 h-4 text-indigo-600" />;
+      case 'fees_incharge': return <CreditCard className="w-4 h-4 text-teal-600" />;
       case 'chief_warden': return <Crown className="w-4 h-4 text-purple-600" />;
       default: return <UserCheck className="w-4 h-4 text-gray-600" />;
     }
@@ -49,6 +51,7 @@ export function Navbar({ onOpenCreateHostel }: Props) {
     switch (role) {
       case 'student': return 'bg-emerald-50 text-emerald-700 border-emerald-200';
       case 'mess_incharge': return 'bg-amber-50 text-amber-700 border-amber-200';
+      case 'fees_incharge': return 'bg-teal-50 text-teal-700 border-teal-200';
       case 'cleaning_incharge': return 'bg-cyan-50 text-cyan-700 border-cyan-200';
       case 'maintenance_incharge': return 'bg-orange-50 text-orange-700 border-orange-200';
       case 'security_guard': return 'bg-indigo-50 text-indigo-700 border-indigo-200';

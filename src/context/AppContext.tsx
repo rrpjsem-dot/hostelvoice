@@ -30,7 +30,9 @@ import {
   MenuPollOption,
   HostelIdCardConfig,
   ComplaintCluster,
-  PasswordResetSession
+  PasswordResetSession,
+  GoogleDocVerificationForm,
+  HostelDispatchedEmail
 } from '@/types';
 import {
   INITIAL_HOSTEL,
@@ -51,7 +53,9 @@ import {
   INITIAL_SIS_STUDENTS,
   INITIAL_MENU_POLLS,
   INITIAL_ID_CARD_CONFIG,
-  INITIAL_COMPLAINT_CLUSTERS
+  INITIAL_COMPLAINT_CLUSTERS,
+  INITIAL_GOOGLE_DOC_FORMS,
+  INITIAL_DISPATCHED_EMAILS
 } from '@/lib/mockData';
 
 interface AppContextType {
@@ -233,6 +237,24 @@ interface AppContextType {
   complaintClusters: ComplaintCluster[];
   resolveComplaintClusterWithAi: (clusterId: string, customNotes?: string) => void;
 
+  // 10. Google Document Onboarding & Fee Verification Flow
+  googleDocForms: GoogleDocVerificationForm[];
+  dispatchedEmails: HostelDispatchedEmail[];
+  sendGoogleDocFormToStudent: (data: { 
+    studentName: string; 
+    email: string; 
+    phone: string; 
+    rollNumber: string; 
+    roomNumber: string; 
+    block: string; 
+    dob: string; 
+    course: string; 
+    unitId?: string 
+  }) => GoogleDocVerificationForm;
+  submitGoogleDocVerificationForm: (formId: string, formData: Partial<GoogleDocVerificationForm>) => void;
+  verifyAndApproveGoogleDocForm: (formId: string, feeAmountPaid?: number) => { success: boolean; message: string; user?: User; email?: HostelDispatchedEmail };
+  rejectGoogleDocForm: (formId: string, reason: string) => void;
+
   // Reset demo
   resetToDefaults: () => void;
 }
@@ -269,6 +291,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [menuPolls, setMenuPolls] = useState<MenuPoll[]>(INITIAL_MENU_POLLS);
   const [idCardConfig, setIdCardConfig] = useState<HostelIdCardConfig>(INITIAL_ID_CARD_CONFIG);
   const [complaintClusters, setComplaintClusters] = useState<ComplaintCluster[]>(INITIAL_COMPLAINT_CLUSTERS);
+  const [googleDocForms, setGoogleDocForms] = useState<GoogleDocVerificationForm[]>(INITIAL_GOOGLE_DOC_FORMS);
+  const [dispatchedEmails, setDispatchedEmails] = useState<HostelDispatchedEmail[]>(INITIAL_DISPATCHED_EMAILS);
   const [resetSessions, setResetSessions] = useState<Record<string, PasswordResetSession>>({});
   const [isLoaded, setIsLoaded] = useState(false);
 
@@ -292,6 +316,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const savedPolls = localStorage.getItem('hv_polls_v2');
       const savedIdCard = localStorage.getItem('hv_idcard_v2');
       const savedClusters = localStorage.getItem('hv_clusters_v2');
+      const savedGDocs = localStorage.getItem('hv_gdocs_v2');
+      const savedEmails = localStorage.getItem('hv_emails_v2');
 
       if (savedHostel) setHostel(JSON.parse(savedHostel));
       if (savedUnits) setUnits(JSON.parse(savedUnits));
@@ -310,6 +336,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (savedPolls) setMenuPolls(JSON.parse(savedPolls));
       if (savedIdCard) setIdCardConfig(JSON.parse(savedIdCard));
       if (savedClusters) setComplaintClusters(JSON.parse(savedClusters));
+      if (savedGDocs) setGoogleDocForms(JSON.parse(savedGDocs));
+      if (savedEmails) setDispatchedEmails(JSON.parse(savedEmails));
     } catch (e) {
       console.error('Failed to load from localStorage', e);
     } finally {
@@ -338,6 +366,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       localStorage.setItem('hv_polls_v2', JSON.stringify(menuPolls));
       localStorage.setItem('hv_idcard_v2', JSON.stringify(idCardConfig));
       localStorage.setItem('hv_clusters_v2', JSON.stringify(complaintClusters));
+      localStorage.setItem('hv_gdocs_v2', JSON.stringify(googleDocForms));
+      localStorage.setItem('hv_emails_v2', JSON.stringify(dispatchedEmails));
     } catch (e) {
       console.error('Failed to save to localStorage', e);
     }
@@ -359,6 +389,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     menuPolls,
     idCardConfig,
     complaintClusters,
+    googleDocForms,
+    dispatchedEmails,
     isLoaded
   ]);
 
@@ -593,6 +625,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       cleaning_incharge: 'Housekeeping & Cleanliness Incharge',
       maintenance_incharge: 'Facilities & Hot Water Incharge',
       security_guard: 'Main Gate Security Officer',
+      fees_incharge: 'Chief Accounts & Fee Incharge',
       chief_warden: 'Chief Warden & Rector'
     };
 
@@ -1269,9 +1302,43 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setUsers(prev => [newStudentUser, ...prev]);
     setFees(prev => [newFeeRecord, ...prev]);
 
+    // Generate Google Document Verification Form for newly allocated student
+    const cleanRoll = sisStudent.rollNumber.replace(/[^a-zA-Z0-9]/g, '');
+    const newDocForm: GoogleDocVerificationForm = {
+      id: `doc_form_${Date.now()}_${Math.random()}`,
+      googleDocUrl: `https://docs.google.com/document/d/1BxiMVs0XRA5nFMdKvBdBZj2x-Onboarding-${cleanRoll}-2026/edit?usp=sharing`,
+      status: 'form_sent',
+      allocatedRoomNumber: targetRoom?.roomNumber || '101',
+      allocatedBlock: newStudentUser.block || 'Block-A',
+      unitId: assignedUnitId,
+      course: newStudentUser.course || 'B.Tech Engineering',
+      dateOfBirth: sisStudent.dateOfBirth,
+      studentName: studentName,
+      mobileNumber: sisStudent.phone,
+      email: sisStudent.officialCollegeEmail || sisStudent.email,
+      studentPhoto: newStudentUser.avatar,
+      fatherName: '',
+      motherName: '',
+      parentsPhoto: '',
+      parentsMobileNumber: sisStudent.parentContact || '',
+      localGuardianName: '',
+      localGuardianMobile: sisStudent.emergencyContact || '',
+      localGuardianPhoto: '',
+      motherTongue: 'Hindi',
+      collegeRegisterNumber: sisStudent.rollNumber,
+      collegeIdPhoto: '',
+      proofOfIdentityType: 'Aadhaar Card',
+      proofOfIdentityDocument: '',
+      feePaymentMethod: 'Online',
+      feePaymentProof: '',
+      feeAmount: 37000,
+      sentAt: new Date().toISOString()
+    };
+    setGoogleDocForms(prev => [newDocForm, ...prev]);
+
     return {
       success: true,
-      message: `Enrolled ${studentName} (${sisStudent.rollNumber}) to Room ${targetRoom?.roomNumber || '101'}! Login ID: ${newStudentUser.loginId}, Password: DOB (${sisStudent.dateOfBirth})`,
+      message: `Enrolled ${studentName} (${sisStudent.rollNumber}) to Room ${targetRoom?.roomNumber || '101'}! Official 17-point Google Document link sent to ${newStudentUser.email}. Once verified by Fees Incharge, official login username and password will be emailed.`,
       user: newStudentUser
     };
   };
@@ -1582,6 +1649,257 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setComplaintClusters(prev => prev.map(c => c.id === clusterId ? { ...c, status: 'resolved' } : c));
   };
 
+  // 10. Google Document Onboarding & Fee Verification Flow
+  const sendGoogleDocFormToStudent = (data: { 
+    studentName: string; 
+    email: string; 
+    phone: string; 
+    rollNumber: string; 
+    roomNumber: string; 
+    block: string; 
+    dob: string; 
+    course: string; 
+    unitId?: string 
+  }): GoogleDocVerificationForm => {
+    const docId = `doc_form_${Date.now()}`;
+    const cleanRoll = data.rollNumber.replace(/[^a-zA-Z0-9]/g, '');
+    const googleDocUrl = `https://docs.google.com/document/d/1BxiMVs0XRA5nFMdKvBdBZj2x-Onboarding-${cleanRoll}-2026/edit?usp=sharing`;
+
+    const newForm: GoogleDocVerificationForm = {
+      id: docId,
+      googleDocUrl,
+      status: 'form_sent',
+      allocatedRoomNumber: data.roomNumber,
+      allocatedBlock: data.block,
+      unitId: data.unitId || 'unit_1',
+      course: data.course,
+      dateOfBirth: data.dob,
+      studentName: data.studentName,
+      mobileNumber: data.phone,
+      email: data.email,
+      studentPhoto: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300&auto=format&fit=crop&q=80',
+      fatherName: '',
+      motherName: '',
+      parentsPhoto: '',
+      parentsMobileNumber: '',
+      localGuardianName: '',
+      localGuardianMobile: '',
+      localGuardianPhoto: '',
+      motherTongue: 'Hindi',
+      collegeRegisterNumber: data.rollNumber,
+      collegeIdPhoto: '',
+      proofOfIdentityType: 'Aadhaar Card',
+      proofOfIdentityDocument: '',
+      feePaymentMethod: 'Online',
+      feePaymentProof: '',
+      feeAmount: 37000,
+      sentAt: new Date().toISOString()
+    };
+
+    setGoogleDocForms(prev => [newForm, ...prev]);
+    return newForm;
+  };
+
+  const submitGoogleDocVerificationForm = (formId: string, formData: Partial<GoogleDocVerificationForm>) => {
+    setGoogleDocForms(prev => prev.map(f => {
+      if (f.id !== formId) return f;
+      return {
+        ...f,
+        ...formData,
+        status: 'submitted',
+        submittedAt: new Date().toISOString()
+      };
+    }));
+  };
+
+  const verifyAndApproveGoogleDocForm = (formId: string, feeAmountPaid: number = 37000): { success: boolean; message: string; user?: User; email?: HostelDispatchedEmail } => {
+    const form = googleDocForms.find(f => f.id === formId);
+    if (!form) return { success: false, message: 'Google Document record not found.' };
+
+    const rollClean = form.collegeRegisterNumber.replace(/[^a-zA-Z0-9]/g, '');
+    const cleanLoginId = `STU-${rollClean}`;
+    const generatedPassword = form.dateOfBirth; // DOB is password!
+    const targetRoom = rooms.find(r => r.roomNumber === form.allocatedRoomNumber) || rooms[0];
+    const targetUnit = units.find(u => u.id === (form.unitId || targetRoom?.unitId)) || units[0];
+
+    const birthYear = parseInt(form.dateOfBirth.split('-')[0], 10) || 2005;
+    const age = new Date().getFullYear() - birthYear;
+
+    let targetUser = users.find(u => u.loginId.toUpperCase() === cleanLoginId.toUpperCase());
+    
+    if (targetUser) {
+      targetUser = {
+        ...targetUser,
+        name: form.studentName,
+        phone: form.mobileNumber,
+        email: form.email,
+        avatar: form.studentPhoto || targetUser.avatar,
+        fatherName: form.fatherName,
+        motherName: form.motherName,
+        parentsPhoto: form.parentsPhoto,
+        parentsContact: form.parentsMobileNumber,
+        localGuardianName: form.localGuardianName,
+        localGuardianContact: form.localGuardianMobile,
+        localGuardianPhoto: form.localGuardianPhoto,
+        motherTongue: form.motherTongue,
+        collegeRollNumber: form.collegeRegisterNumber,
+        collegeIdPhoto: form.collegeIdPhoto,
+        idProofType: form.proofOfIdentityType,
+        idProofDocumentUrl: form.proofOfIdentityDocument,
+        feePaymentMethod: form.feePaymentMethod,
+        feePaymentProofUrl: form.feePaymentProof,
+        onboardingVerificationStatus: 'verified_active',
+        formDocId: form.id
+      };
+      setUsers(prev => prev.map(u => u.id === targetUser!.id ? targetUser! : u));
+    } else {
+      targetUser = {
+        id: `user_stu_${Date.now()}_${Math.random()}`,
+        loginId: cleanLoginId,
+        dateOfBirth: generatedPassword,
+        name: form.studentName,
+        email: form.email,
+        role: 'student',
+        roomNumber: form.allocatedRoomNumber,
+        block: form.allocatedBlock,
+        unitId: targetUnit?.id || 'unit_1',
+        unitName: targetUnit?.name || 'Unit 1',
+        age,
+        phone: form.mobileNumber,
+        avatar: form.studentPhoto || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
+        course: form.course,
+        year: '2nd Year',
+        isAdult: age >= 21,
+        roleTitle: age >= 21 ? 'Resident Student (Adult 21+)' : 'Resident Student',
+        rollNumber: form.collegeRegisterNumber,
+        bloodGroup: 'B+',
+        guardianContact: form.parentsMobileNumber,
+        contactNumber: form.mobileNumber,
+        fatherName: form.fatherName,
+        motherName: form.motherName,
+        parentsPhoto: form.parentsPhoto,
+        parentsContact: form.parentsMobileNumber,
+        localGuardianName: form.localGuardianName,
+        localGuardianContact: form.localGuardianMobile,
+        localGuardianPhoto: form.localGuardianPhoto,
+        motherTongue: form.motherTongue,
+        collegeRollNumber: form.collegeRegisterNumber,
+        collegeIdPhoto: form.collegeIdPhoto,
+        idProofType: form.proofOfIdentityType,
+        idProofDocumentUrl: form.proofOfIdentityDocument,
+        feePaymentMethod: form.feePaymentMethod,
+        feePaymentProofUrl: form.feePaymentProof,
+        onboardingVerificationStatus: 'verified_active',
+        formDocId: form.id
+      };
+      setUsers(prev => [targetUser!, ...prev]);
+    }
+
+    if (targetRoom) {
+      setRooms(prev => prev.map(r => {
+        if (r.id !== targetRoom.id) return r;
+        if (r.allocatedStudentIds.includes(targetUser!.id)) return r;
+        return {
+          ...r,
+          allocatedStudentIds: [...r.allocatedStudentIds, targetUser!.id],
+          allocatedStudentNames: [...r.allocatedStudentNames, `${targetUser!.name} (${targetUser!.loginId})`]
+        };
+      }));
+    }
+
+    const receiptNo = `RCP-2026-${Math.floor(1000 + Math.random() * 9000)}`;
+    const nowIso = new Date().toISOString();
+
+    setFees(prev => {
+      const exists = prev.find(f => f.studentLoginId.toUpperCase() === cleanLoginId.toUpperCase());
+      if (exists) {
+        return prev.map(f => f.id === exists.id ? {
+          ...f,
+          status: 'paid',
+          paidAmount: feeAmountPaid,
+          receiptNumber: receiptNo,
+          paidAt: nowIso,
+          paymentMethod: form.feePaymentMethod,
+          transactionProofUrl: form.feePaymentProof,
+          verifiedByInchargeName: 'Mr. Satish Chandra (Fee Incharge)',
+          verifiedAt: nowIso
+        } : f);
+      } else {
+        const newFee: StudentFeeRecord = {
+          id: `fee_${Date.now()}`,
+          studentId: targetUser!.id,
+          studentLoginId: cleanLoginId,
+          studentName: targetUser!.name,
+          roomNumber: form.allocatedRoomNumber,
+          unitName: targetUnit?.name || 'Unit 1',
+          semester: 'Semester 2026',
+          hostelRent: 18000,
+          messFees: 16500,
+          maintenanceFee: 2500,
+          totalAmount: 37000,
+          paidAmount: feeAmountPaid,
+          status: 'paid',
+          dueDate: '2026-12-15',
+          receiptNumber: receiptNo,
+          paidAt: nowIso,
+          paymentMethod: form.feePaymentMethod,
+          transactionProofUrl: form.feePaymentProof,
+          verifiedByInchargeName: 'Mr. Satish Chandra (Fee Incharge)',
+          verifiedAt: nowIso
+        };
+        return [newFee, ...prev];
+      }
+    });
+
+    const dispatchedEmail: HostelDispatchedEmail = {
+      id: `email_disp_${Date.now()}`,
+      formId: form.id,
+      fromEmail: 'Aryabhata Hostel Accounts Desk <fees@hostelvoice.edu>',
+      toEmail: form.email,
+      studentName: form.studentName,
+      allocatedRoom: `Room ${form.allocatedRoomNumber}, ${form.allocatedBlock}`,
+      loginUsername: cleanLoginId,
+      loginPasswordDob: generatedPassword,
+      subject: `🎓 Official Hostel Admission & Credentials — Room ${form.allocatedRoomNumber} (${form.allocatedBlock})`,
+      feeAmountPaid: feeAmountPaid,
+      paymentMethod: form.feePaymentMethod,
+      receiptNumber: receiptNo,
+      dispatchedAt: nowIso,
+      contentSummary: `Your 17-point onboarding verification and ${form.feePaymentMethod} fee payment of ₹${feeAmountPaid.toLocaleString()} have been audited and verified by Accounts Incharge Mr. Satish Chandra. Your resident credentials have been generated: Username: ${cleanLoginId}, Password: DOB (${generatedPassword}).`
+    };
+
+    setDispatchedEmails(prev => [dispatchedEmail, ...prev]);
+
+    setGoogleDocForms(prev => prev.map(f => f.id === formId ? {
+      ...f,
+      status: 'verified',
+      verifiedAt: nowIso,
+      verifiedBy: 'Mr. Satish Chandra (Chief Accounts & Fee Incharge)',
+      generatedLoginId: cleanLoginId,
+      generatedPasswordDob: generatedPassword,
+      emailDispatchedAt: nowIso,
+      emailDispatchedTo: form.email
+    } : f));
+
+    return {
+      success: true,
+      message: `Verified and applied information to student profile! Credentials generated (${cleanLoginId} / DOB ${generatedPassword}) and official email dispatched from fees@hostelvoice.edu to ${form.email}.`,
+      user: targetUser,
+      email: dispatchedEmail
+    };
+  };
+
+  const rejectGoogleDocForm = (formId: string, reason: string) => {
+    setGoogleDocForms(prev => prev.map(f => {
+      if (f.id !== formId) return f;
+      return {
+        ...f,
+        status: 'rejected',
+        rejectionReason: reason
+      };
+    }));
+  };
+
   const resetToDefaults = () => {
     localStorage.clear();
     setHostel(INITIAL_HOSTEL);
@@ -1606,6 +1924,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setMenuPolls(INITIAL_MENU_POLLS);
     setIdCardConfig(INITIAL_ID_CARD_CONFIG);
     setComplaintClusters(INITIAL_COMPLAINT_CLUSTERS);
+    setGoogleDocForms(INITIAL_GOOGLE_DOC_FORMS);
+    setDispatchedEmails(INITIAL_DISPATCHED_EMAILS);
     setSkippedMeals({});
   };
 
@@ -1680,6 +2000,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         updateIdCardConfig,
         complaintClusters,
         resolveComplaintClusterWithAi,
+        googleDocForms,
+        dispatchedEmails,
+        sendGoogleDocFormToStudent,
+        submitGoogleDocVerificationForm,
+        verifyAndApproveGoogleDocForm,
+        rejectGoogleDocForm,
         resetToDefaults
       }}
     >

@@ -37,10 +37,12 @@ import {
   Settings,
   FileCheck,
   RefreshCw,
-  Save
+  Save,
+  ExternalLink
 } from 'lucide-react';
-import { UserRole } from '@/types';
+import { UserRole, GoogleDocVerificationForm } from '@/types';
 import { LocationBadge } from '@/components/LocationBadge';
+import { GoogleDocModal } from '@/components/GoogleDocModal';
 
 export function WardenPortal() {
   const { 
@@ -68,10 +70,13 @@ export function WardenPortal() {
     idCardConfig,
     updateIdCardConfig,
     complaintClusters,
-    resolveComplaintClusterWithAi
+    resolveComplaintClusterWithAi,
+    googleDocForms,
+    switchUser
   } = useApp();
 
   const [activeTab, setActiveTab] = useState<'units' | 'mess' | 'incharges' | 'students' | 'sis' | 'ai_ingest' | 'idcard_designer' | 'fees' | 'complaints' | 'notices'>('units');
+  const [viewingDocForm, setViewingDocForm] = useState<GoogleDocVerificationForm | null>(null);
 
   // SIS state
   const [sisSearch, setSisSearch] = useState('');
@@ -885,6 +890,56 @@ export function WardenPortal() {
             </div>
           </div>
 
+          {/* Google Document Onboarding Tracker Banner */}
+          <div className="bg-gradient-to-r from-blue-900 to-indigo-950 p-5 rounded-2xl border border-blue-400/30 text-white space-y-3 shadow-md">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 pb-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-blue-500/20 border border-blue-400/30 flex items-center justify-center text-blue-300">
+                  <FileText className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-sm text-white">
+                    17-Point Google Document Onboarding & Fee Incharge Flow
+                  </h3>
+                  <p className="text-xs text-blue-200">
+                    Allocated students receive an official Google Document link. The Fees Incharge ({users.find(u => u.role === 'fees_incharge')?.name || 'Mr. Satish Chandra'}) audits 17 details & fee payment proof, then dispatches credentials from hostel email.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const feeIncharge = users.find(u => u.role === 'fees_incharge');
+                    if (feeIncharge) {
+                      switchUser(feeIncharge.id);
+                    }
+                  }}
+                  className="bg-teal-500 hover:bg-teal-600 text-slate-950 font-bold px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 shadow-md transition-all shrink-0"
+                >
+                  <CreditCard className="w-3.5 h-3.5" />
+                  <span>⚡ Switch to Fee Incharge Portal</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+              <div className="bg-white/10 p-3 rounded-xl border border-white/10">
+                <span className="text-blue-200 text-[10px] uppercase font-bold block">1. Room Allocation</span>
+                <p className="text-white font-medium mt-0.5">Google Document dispatched to registered student email.</p>
+              </div>
+              <div className="bg-white/10 p-3 rounded-xl border border-white/10">
+                <span className="text-blue-200 text-[10px] uppercase font-bold block">2. Student Submits 17 Points</span>
+                <p className="text-white font-medium mt-0.5">Photos, parents, local guardian, mother tongue, ID proof & fee slip.</p>
+              </div>
+              <div className="bg-white/10 p-3 rounded-xl border border-white/10">
+                <span className="text-blue-200 text-[10px] uppercase font-bold block">3. Fees Incharge & Email</span>
+                <p className="text-white font-medium mt-0.5">Audits proof, applies to profile, and emails Username & DOB password.</p>
+              </div>
+            </div>
+          </div>
+
           {/* SIS Students Table */}
           <div className="bg-white rounded-2xl p-5 border border-gray-200 shadow-xs space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -956,7 +1011,20 @@ export function WardenPortal() {
                         </td>
                         <td className="py-2.5 px-3">
                           {stu.hostelEnrolled ? (
-                            <span className="text-[11px] text-gray-400 font-semibold">Active Profile</span>
+                            <div className="flex items-center gap-1.5">
+                              <span className="text-[11px] text-emerald-700 font-bold">Active</span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const matchingForm = googleDocForms.find(f => f.collegeRegisterNumber === stu.rollNumber) || googleDocForms[0];
+                                  setViewingDocForm(matchingForm);
+                                }}
+                                className="bg-blue-50 text-blue-800 hover:bg-blue-100 border border-blue-200 px-2 py-0.5 rounded text-[10px] font-bold flex items-center gap-1"
+                              >
+                                <FileText className="w-3 h-3" />
+                                <span>Google Doc</span>
+                              </button>
+                            </div>
                           ) : (
                             <button
                               type="button"
@@ -967,7 +1035,7 @@ export function WardenPortal() {
                               className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-2.5 py-1 rounded-lg text-[11px] shadow-xs flex items-center gap-1"
                             >
                               <Plus className="w-3 h-3" />
-                              <span>Allocate Room</span>
+                              <span>Allocate & Send Doc</span>
                             </button>
                           )}
                         </td>
@@ -1856,6 +1924,16 @@ BT22IT056, Ananya Nair, 2005-12-19, Unit 3 (Block-C), Room 316, +91 98765 99881,
             </form>
           </div>
         </div>
+      )}
+
+      {/* 17-Point Google Document Verification Modal */}
+      {viewingDocForm && (
+        <GoogleDocModal
+          isOpen={!!viewingDocForm}
+          onClose={() => setViewingDocForm(null)}
+          form={viewingDocForm}
+          readOnly={false}
+        />
       )}
     </div>
   );

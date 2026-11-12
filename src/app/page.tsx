@@ -8,6 +8,7 @@ import { MessInchargePortal } from '@/components/MessInchargePortal';
 import { CleaningInchargePortal } from '@/components/CleaningInchargePortal';
 import { MaintenanceInchargePortal } from '@/components/MaintenanceInchargePortal';
 import { SecurityGuardPortal } from '@/components/SecurityGuardPortal';
+import { FeeInchargePortal } from '@/components/FeeInchargePortal';
 import { WardenPortal } from '@/components/WardenPortal';
 import { LoginModal } from '@/components/LoginModal';
 import { CreateHostelModal } from '@/components/CreateHostelModal';
@@ -52,6 +53,8 @@ export default function Home() {
         return <StudentPortal />;
       case 'mess_incharge':
         return <MessInchargePortal />;
+      case 'fees_incharge':
+        return <FeeInchargePortal />;
       case 'cleaning_incharge':
         return <CleaningInchargePortal />;
       case 'maintenance_incharge':

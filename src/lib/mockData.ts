@@ -17,7 +17,9 @@ import {
   CollegeSisStudent,
   MenuPoll,
   HostelIdCardConfig,
-  ComplaintCluster
+  ComplaintCluster,
+  GoogleDocVerificationForm,
+  HostelDispatchedEmail
 } from '@/types';
 
 export const INITIAL_HOSTEL: HostelDetails = {
@@ -241,6 +243,19 @@ export const INITIAL_USERS: User[] = [
     phone: '+91 98555 66778',
     avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&auto=format&fit=crop&q=80',
     roleTitle: 'Chief Warden & Executive Rector'
+  },
+  {
+    id: 'user_fees_incharge',
+    loginId: 'INC-FEES',
+    dateOfBirth: '1980-04-10', // Password is DOB!
+    name: 'Mr. Satish Chandra',
+    email: 'fees@hostelvoice.edu',
+    role: 'fees_incharge',
+    inchargeDepartment: 'fees',
+    age: 46,
+    phone: '+91 98777 12345',
+    avatar: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=150&auto=format&fit=crop&q=80',
+    roleTitle: 'Chief Accounts & Fee Incharge'
   }
 ];
 
@@ -1195,6 +1210,101 @@ export const INITIAL_COMPLAINT_CLUSTERS: ComplaintCluster[] = [
     aiActionPlan: '1. Descale 50L heating element. 2. Reset MCB and balance phase load with floor 2 feed. 3. Extend heating cycle timer by 45 minutes.',
     suggestedAction: '1. Descale 50L heating element. 2. Reset MCB and balance phase load with floor 2 feed. 3. Extend heating cycle timer by 45 minutes.',
     status: 'open'
+  }
+];
+
+// 6. 17-Point Google Document Onboarding & Fee Verification Forms
+export const INITIAL_GOOGLE_DOC_FORMS: GoogleDocVerificationForm[] = [
+  {
+    id: 'doc_form_vikram',
+    googleDocUrl: 'https://docs.google.com/document/d/1BxiMVs0XRA5nFMdKvBdBZj2x-Onboarding-Vikram-2026/edit?usp=sharing',
+    status: 'submitted',
+    allocatedRoomNumber: '301',
+    allocatedBlock: 'Block-A',
+    unitId: 'unit_1',
+    course: 'B.Tech Mechanical Engineering',
+    dateOfBirth: '2005-11-20',
+    // 17 Fields
+    studentName: 'Vikram Malhotra',
+    mobileNumber: '+91 98450 11223',
+    email: 'vikram.m@college.edu',
+    studentPhoto: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300&auto=format&fit=crop&q=80',
+    fatherName: 'Harish Malhotra',
+    motherName: 'Sunita Malhotra',
+    parentsPhoto: 'https://images.unsplash.com/photo-1511895426328-dc8714191300?w=300&auto=format&fit=crop&q=80',
+    parentsMobileNumber: '+91 98450 99887',
+    localGuardianName: 'Mr. Rajesh Khanna (Uncle)',
+    localGuardianMobile: '+91 98111 77665',
+    localGuardianPhoto: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300&auto=format&fit=crop&q=80',
+    motherTongue: 'Hindi',
+    collegeRegisterNumber: '2026-ENG-309',
+    collegeIdPhoto: 'https://images.unsplash.com/photo-1589386417686-0d34b5903d23?w=300&auto=format&fit=crop&q=80',
+    proofOfIdentityType: 'Aadhaar Card',
+    proofOfIdentityDocument: 'https://images.unsplash.com/photo-1557804506-669a67965ba0?w=300&auto=format&fit=crop&q=80',
+    feePaymentMethod: 'Online',
+    feePaymentProof: 'https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?w=300&auto=format&fit=crop&q=80',
+    feeAmount: 37000,
+    transactionRef: 'UPI/2026/99418294/HDFC',
+    sentAt: '2026-11-12T09:30:00Z',
+    submittedAt: '2026-11-12T14:15:00Z'
+  },
+  {
+    id: 'doc_form_rahul',
+    googleDocUrl: 'https://docs.google.com/document/d/1BxiMVs0XRA5nFMdKvBdBZj2x-Onboarding-Rahul-2026/edit?usp=sharing',
+    status: 'verified',
+    allocatedRoomNumber: '304',
+    allocatedBlock: 'Block-B',
+    unitId: 'unit_2',
+    course: 'B.Tech Computer Science',
+    dateOfBirth: '2005-04-12',
+    studentName: 'Rahul Sharma',
+    mobileNumber: '+91 98765 43210',
+    email: 'rahul.s@hostel.edu',
+    studentPhoto: 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=300&auto=format&fit=crop&q=80',
+    fatherName: 'Mahesh Sharma',
+    motherName: 'Kavita Sharma',
+    parentsPhoto: 'https://images.unsplash.com/photo-1511895426328-dc8714191300?w=300&auto=format&fit=crop&q=80',
+    parentsMobileNumber: '+91 98765 11223',
+    localGuardianName: 'Sanjay Sharma',
+    localGuardianMobile: '+91 98220 44556',
+    localGuardianPhoto: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300&auto=format&fit=crop&q=80',
+    motherTongue: 'Hindi',
+    collegeRegisterNumber: '2026-ENG-201',
+    collegeIdPhoto: 'https://images.unsplash.com/photo-1589386417686-0d34b5903d23?w=300&auto=format&fit=crop&q=80',
+    proofOfIdentityType: 'Aadhaar Card',
+    proofOfIdentityDocument: 'https://images.unsplash.com/photo-1557804506-669a67965ba0?w=300&auto=format&fit=crop&q=80',
+    feePaymentMethod: 'Net Banking',
+    feePaymentProof: 'https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?w=300&auto=format&fit=crop&q=80',
+    feeAmount: 37000,
+    transactionRef: 'NEFT-2026-SBIN004812',
+    sentAt: '2026-08-10T10:00:00Z',
+    submittedAt: '2026-08-12T16:00:00Z',
+    verifiedAt: '2026-08-14T11:30:00Z',
+    verifiedBy: 'Mr. Satish Chandra (Fee Incharge)',
+    generatedLoginId: 'STU-304',
+    generatedPasswordDob: '2005-04-12',
+    emailDispatchedAt: '2026-08-14T11:45:00Z',
+    emailDispatchedTo: 'rahul.s@hostel.edu'
+  }
+];
+
+// 7. Official Dispatched Emails from Linked Hostel Email (fees@hostelvoice.edu)
+export const INITIAL_DISPATCHED_EMAILS: HostelDispatchedEmail[] = [
+  {
+    id: 'email_disp_101',
+    formId: 'doc_form_rahul',
+    fromEmail: 'Aryabhata Hostel Accounts Desk <fees@hostelvoice.edu>',
+    toEmail: 'rahul.s@hostel.edu',
+    studentName: 'Rahul Sharma',
+    allocatedRoom: 'Room 304, Unit 2 (Block-B)',
+    loginUsername: 'STU-304',
+    loginPasswordDob: '2005-04-12',
+    subject: '🎓 Official Hostel Admission & Credentials — Room 304 (Block-B)',
+    feeAmountPaid: 37000,
+    paymentMethod: 'Net Banking (IMPS / NEFT)',
+    receiptNumber: 'RCP-2026-7841',
+    dispatchedAt: '2026-08-14T11:45:00Z',
+    contentSummary: 'Welcome to Aryabhata Central Engineering Hostel. Your 17-point onboarding verification and semester fee payment of ₹37,000 has been verified by the Accounts & Fee Incharge. Your official resident login username is STU-304 and password is your Date of Birth (2005-04-12).'
   }
 ];
 

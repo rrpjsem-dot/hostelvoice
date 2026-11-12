@@ -4,6 +4,7 @@ export type UserRole =
   | 'cleaning_incharge' 
   | 'maintenance_incharge' 
   | 'security_guard' 
+  | 'fees_incharge'
   | 'chief_warden';
 
 export interface User {
@@ -24,13 +25,30 @@ export interface User {
   year?: string;
   isAdult?: boolean;
   roleTitle: string;
-  inchargeDepartment?: 'mess' | 'water_maintenance' | 'cleaning' | 'security' | 'general';
+  inchargeDepartment?: 'mess' | 'water_maintenance' | 'cleaning' | 'security' | 'fees' | 'general';
   liveLocation?: string;
   liveZone?: string;
   rollNumber?: string;
   bloodGroup?: string;
   guardianContact?: string;
   contactNumber?: string;
+  // 17-Point Verification Attributes
+  fatherName?: string;
+  motherName?: string;
+  parentsPhoto?: string;
+  parentsContact?: string;
+  localGuardianName?: string;
+  localGuardianContact?: string;
+  localGuardianPhoto?: string;
+  motherTongue?: string;
+  collegeRollNumber?: string;
+  collegeIdPhoto?: string;
+  idProofType?: 'Aadhaar Card' | 'PAN Card' | 'Voter ID' | 'Driving License' | 'Passport';
+  idProofDocumentUrl?: string;
+  feePaymentMethod?: 'Online' | 'Cash' | 'Net Banking' | 'Cheque or DD';
+  feePaymentProofUrl?: string;
+  onboardingVerificationStatus?: 'pending_document' | 'form_submitted' | 'verified_active';
+  formDocId?: string;
 }
 
 export interface HostelUnit {
@@ -93,6 +111,10 @@ export interface StudentFeeRecord {
   dueDate: string;
   receiptNumber?: string;
   paidAt?: string;
+  paymentMethod?: 'Online' | 'Cash' | 'Net Banking' | 'Cheque or DD';
+  transactionProofUrl?: string;
+  verifiedByInchargeName?: string;
+  verifiedAt?: string;
 }
 
 export interface GroceryItem {
@@ -435,5 +457,88 @@ export interface PasswordResetSession {
   maskedDestination: string;
   otp: string;
   expiresAt: number;
+}
+
+// 6. 17-Point Google Document Onboarding & Fee Verification Form
+export interface GoogleDocVerificationForm {
+  id: string; // e.g. doc_form_101
+  googleDocUrl: string; // e.g. https://docs.google.com/document/d/1BxiMVs0XRA5nFMdKvBdBZj2x...
+  status: 'form_sent' | 'submitted' | 'verified' | 'rejected';
+  studentTempId?: string;
+  allocatedRoomNumber: string;
+  allocatedBlock: string;
+  unitId?: string;
+  course: string;
+  dateOfBirth: string; // Used to generate student password!
+  
+  // 17 Specific Fields requested:
+  // 1. Name of student
+  studentName: string;
+  // 2. Mobile number
+  mobileNumber: string;
+  // 3. Email
+  email: string;
+  // 4. Photo of student
+  studentPhoto: string;
+  // 5. Father and mother name
+  fatherName: string;
+  motherName: string;
+  // 6. Photo of parents
+  parentsPhoto: string;
+  // 7. Mobile number of parents
+  parentsMobileNumber: string;
+  // 8. Name of local guardian
+  localGuardianName: string;
+  // 9. Mobile number of local guardian
+  localGuardianMobile: string;
+  // 10. Photo of local guardian
+  localGuardianPhoto: string;
+  // 11. Mother tongue of student
+  motherTongue: string;
+  // 12. College registered number
+  collegeRegisterNumber: string;
+  // 13. College ID photo
+  collegeIdPhoto: string;
+  // 14. Proof of identity options (Aadhaar, PAN, Voter ID, Driving License, Passport)
+  proofOfIdentityType: 'Aadhaar Card' | 'PAN Card' | 'Voter ID' | 'Driving License' | 'Passport';
+  // 15. Photo or PDF of proof of identity
+  proofOfIdentityDocument: string;
+  // 16. Hostel fee payment method options (Online, Cash, Net Banking, Cheque or DD)
+  feePaymentMethod: 'Online' | 'Cash' | 'Net Banking' | 'Cheque or DD';
+  // 17. Fee payment proof
+  feePaymentProof: string;
+  
+  // Financial & Metadata
+  feeAmount: number;
+  transactionRef?: string;
+  sentAt: string;
+  submittedAt?: string;
+  verifiedAt?: string;
+  verifiedBy?: string;
+  rejectionReason?: string;
+  
+  // Credentials Generated & Dispatched
+  generatedLoginId?: string;
+  generatedPasswordDob?: string;
+  emailDispatchedAt?: string;
+  emailDispatchedTo?: string;
+}
+
+// 7. Dispatched Official Hostel Admission & Credentials Email
+export interface HostelDispatchedEmail {
+  id: string;
+  formId: string;
+  fromEmail: string; // e.g. "Aryabhata Hostel Accounts Desk <fees@hostelvoice.edu>"
+  toEmail: string;
+  studentName: string;
+  allocatedRoom: string;
+  loginUsername: string;
+  loginPasswordDob: string;
+  subject: string;
+  feeAmountPaid: number;
+  paymentMethod: string;
+  receiptNumber: string;
+  dispatchedAt: string;
+  contentSummary: string;
 }
 
