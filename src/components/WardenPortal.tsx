@@ -23,7 +23,21 @@ import {
   Eye, 
   DollarSign, 
   FileText,
-  MapPin 
+  MapPin,
+  GraduationCap,
+  Upload,
+  FileSpreadsheet,
+  Zap,
+  RotateCw,
+  Printer,
+  Download,
+  Check,
+  Navigation,
+  Layers,
+  Settings,
+  FileCheck,
+  RefreshCw,
+  Save
 } from 'lucide-react';
 import { UserRole } from '@/types';
 import { LocationBadge } from '@/components/LocationBadge';
@@ -46,10 +60,42 @@ export function WardenPortal() {
     approveGroceryRequisition, 
     updateComplaintStatus, 
     addComplaintComment, 
-    addAnnouncement 
+    addAnnouncement,
+    sisStudents,
+    syncCollegeSis,
+    enrollStudentFromSis,
+    parseAndIngestRoomRegisterDocument,
+    idCardConfig,
+    updateIdCardConfig,
+    complaintClusters,
+    resolveComplaintClusterWithAi
   } = useApp();
 
-  const [activeTab, setActiveTab] = useState<'units' | 'mess' | 'incharges' | 'students' | 'fees' | 'complaints' | 'notices'>('units');
+  const [activeTab, setActiveTab] = useState<'units' | 'mess' | 'incharges' | 'students' | 'sis' | 'ai_ingest' | 'idcard_designer' | 'fees' | 'complaints' | 'notices'>('units');
+
+  // SIS state
+  const [sisSearch, setSisSearch] = useState('');
+
+  // AI Document Ingestion state
+  const [docUploadText, setDocUploadText] = useState('');
+  const [docFileName, setDocFileName] = useState('Room_Allotment_Register_2026.xlsx');
+  const [isAiIngesting, setIsAiIngesting] = useState(false);
+  const [ingestionResult, setIngestionResult] = useState<any | null>(null);
+
+  // Virtual ID Card Customizer state
+  const [cardHostelName, setCardHostelName] = useState(idCardConfig.hostelName);
+  const [cardCollegeName, setCardCollegeName] = useState(idCardConfig.collegeName);
+  const [cardAffiliation, setCardAffiliation] = useState(idCardConfig.affiliationText);
+  const [cardTheme, setCardTheme] = useState(idCardConfig.themeColor);
+  const [showBloodGroup, setShowBloodGroup] = useState(idCardConfig.showBloodGroup);
+  const [showEmergencyContact, setShowEmergencyContact] = useState(idCardConfig.showEmergencyContact);
+  const [showAddress, setShowAddress] = useState(idCardConfig.showAddress);
+  const [showWardenSignature, setShowWardenSignature] = useState(idCardConfig.showWardenSignature);
+  const [wardenSigText, setWardenSigText] = useState(idCardConfig.wardenSignatureText);
+  const [wardenTitleText, setWardenTitleText] = useState(idCardConfig.wardenTitle);
+  const [emergencyPhone, setEmergencyPhone] = useState(idCardConfig.emergencyHelpline);
+  const [rulesPolicy, setRulesPolicy] = useState(idCardConfig.rulesText);
+  const [previewCardSide, setPreviewCardSide] = useState<'front' | 'back'>('front');
 
   // Modals state
   const [showStudentModal, setShowStudentModal] = useState(false);
@@ -264,13 +310,43 @@ export function WardenPortal() {
         </button>
 
         <button
+          onClick={() => setActiveTab('sis')}
+          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl transition-all ${
+            activeTab === 'sis' ? 'bg-sky-700 text-white shadow-xs' : 'text-gray-600 hover:bg-gray-100'
+          }`}
+        >
+          <GraduationCap className="w-4 h-4" />
+          <span>5. College SIS Sync</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab('ai_ingest')}
+          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl transition-all ${
+            activeTab === 'ai_ingest' ? 'bg-violet-700 text-white shadow-xs' : 'text-gray-600 hover:bg-gray-100'
+          }`}
+        >
+          <Sparkles className="w-4 h-4" />
+          <span>6. AI Register Ingestion (PDF/Excel)</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab('idcard_designer')}
+          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl transition-all ${
+            activeTab === 'idcard_designer' ? 'bg-teal-700 text-white shadow-xs' : 'text-gray-600 hover:bg-gray-100'
+          }`}
+        >
+          <CreditCard className="w-4 h-4" />
+          <span>7. Virtual ID Card Customizer</span>
+        </button>
+
+        <button
           onClick={() => setActiveTab('fees')}
           className={`flex items-center gap-2 px-3.5 py-2 rounded-xl transition-all ${
             activeTab === 'fees' ? 'bg-indigo-600 text-white shadow-xs' : 'text-gray-600 hover:bg-gray-100'
           }`}
         >
           <CreditCard className="w-4 h-4" />
-          <span>5. Fees & Accounts</span>
+          <span>8. Fees & Accounts</span>
         </button>
 
         <button
@@ -280,7 +356,7 @@ export function WardenPortal() {
           }`}
         >
           <AlertTriangle className="w-4 h-4" />
-          <span>6. Incharge SLA Oversight</span>
+          <span>9. Incharge SLA & AI Majority Oversight</span>
           <span className="bg-white/20 text-white px-1.5 py-0.2 rounded-full text-[10px]">
             {complaints.filter(c => c.isBreached).length} Breached
           </span>
@@ -731,7 +807,554 @@ export function WardenPortal() {
       )}
 
       {/* ========================================================================= */}
-      {/* TAB 5: FEES & ACCOUNTS                                                    */}
+      {/* TAB 5: COLLEGE SIS (STUDENT INFORMATION SYSTEM) INTEGRATION               */}
+      {/* ========================================================================= */}
+      {activeTab === 'sis' && (
+        <div className="space-y-6">
+          <div className="bg-gradient-to-r from-sky-900 via-indigo-950 to-slate-900 text-white p-6 rounded-2xl shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-xl font-bold">College Student Information System (SIS)</span>
+                <span className="bg-sky-400 text-slate-950 text-xs px-2.5 py-0.5 rounded-full font-bold flex items-center gap-1">
+                  <GraduationCap className="w-3.5 h-3.5" />
+                  ERP Connected
+                </span>
+              </div>
+              <p className="text-sky-100 text-xs mt-1 max-w-2xl">
+                Directly retrieve admitted student records from the Central College Academic ERP (<code>api.college.edu/sis/v2/students</code>). 1-click enroll students into hostel rooms and automatically initialize login profiles with Date of Birth passwords.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  syncCollegeSis();
+                  alert("✓ Synchronized latest 6 verified student records from College Central SIS database!");
+                }}
+                className="bg-white/10 hover:bg-white/20 text-white border border-white/20 font-bold px-3.5 py-2 rounded-xl text-xs flex items-center gap-1.5 transition-all"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Pull Latest SIS Records</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  let enrolledCount = 0;
+                  sisStudents.forEach(stu => {
+                    if (!stu.hostelEnrolled) {
+                      const res = enrollStudentFromSis(stu.rollNumber);
+                      if (res.success) enrolledCount++;
+                    }
+                  });
+                  alert(`⚡ Auto-enrolled ${enrolledCount} unallocated college students into hostel rooms! User accounts created with DOB passwords.`);
+                }}
+                className="bg-sky-500 hover:bg-sky-600 text-slate-950 font-bold px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 shadow-md transition-all"
+              >
+                <Zap className="w-3.5 h-3.5" />
+                <span>⚡ Auto-Enroll All Unallocated</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Quick Metrics */}
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+            <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-xs">
+              <span className="text-gray-500 text-xs uppercase font-bold">Total SIS Records</span>
+              <p className="text-2xl font-bold text-gray-900 mt-1">{sisStudents.length}</p>
+              <span className="text-[10px] text-gray-400">Verified by University Registrar</span>
+            </div>
+            <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-xs">
+              <span className="text-gray-500 text-xs uppercase font-bold">Hostel Enrolled</span>
+              <p className="text-2xl font-bold text-emerald-600 mt-1">
+                {sisStudents.filter(s => s.hostelEnrolled).length}
+              </p>
+              <span className="text-[10px] text-emerald-700 font-semibold">Active Room Allocations</span>
+            </div>
+            <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-xs">
+              <span className="text-gray-500 text-xs uppercase font-bold">Pending Allocation</span>
+              <p className="text-2xl font-bold text-amber-600 mt-1">
+                {sisStudents.filter(s => !s.hostelEnrolled).length}
+              </p>
+              <span className="text-[10px] text-amber-700 font-semibold">Awaiting Room Assignment</span>
+            </div>
+            <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-xs">
+              <span className="text-gray-500 text-xs uppercase font-bold">ERP Endpoint</span>
+              <p className="text-xs font-mono font-bold text-blue-700 mt-2 truncate">v2/academic/students</p>
+              <span className="text-[10px] text-gray-400">Status: 200 OK Live</span>
+            </div>
+          </div>
+
+          {/* SIS Students Table */}
+          <div className="bg-white rounded-2xl p-5 border border-gray-200 shadow-xs space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 className="font-bold text-gray-900 text-base">Verified College Students Directory</h3>
+                <p className="text-xs text-gray-500">Student information fetched directly from College Central SIS database.</p>
+              </div>
+
+              <input
+                type="text"
+                placeholder="Search Roll No, Name, Branch..."
+                value={sisSearch}
+                onChange={(e) => setSisSearch(e.target.value)}
+                className="border border-gray-300 rounded-xl px-3 py-1.5 text-xs font-medium w-full sm:w-64"
+              />
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs text-left">
+                <thead className="bg-gray-50 text-gray-500 uppercase tracking-wider font-semibold border-b border-gray-200">
+                  <tr>
+                    <th className="py-2.5 px-3">Roll Number</th>
+                    <th className="py-2.5 px-3">Student Name</th>
+                    <th className="py-2.5 px-3">Branch & Sem</th>
+                    <th className="py-2.5 px-3">CGPA</th>
+                    <th className="py-2.5 px-3">Date of Birth (Password)</th>
+                    <th className="py-2.5 px-3">Official Email</th>
+                    <th className="py-2.5 px-3">Hostel Allocation</th>
+                    <th className="py-2.5 px-3">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {sisStudents
+                    .filter(s => 
+                      (s.rollNumber || '').toLowerCase().includes(sisSearch.toLowerCase()) ||
+                      (s.fullName || s.name || '').toLowerCase().includes(sisSearch.toLowerCase()) ||
+                      (s.department || s.course || '').toLowerCase().includes(sisSearch.toLowerCase())
+                    )
+                    .map(stu => (
+                      <tr key={stu.rollNumber} className="hover:bg-gray-50">
+                        <td className="py-2.5 px-3 font-mono font-bold text-sky-800 bg-sky-50/50">
+                          {stu.rollNumber}
+                        </td>
+                        <td className="py-2.5 px-3 font-medium text-gray-900">
+                          {stu.fullName || stu.name}
+                        </td>
+                        <td className="py-2.5 px-3 text-gray-600">
+                          {stu.department || stu.course} (Sem {stu.semester ?? '3'})
+                        </td>
+                        <td className="py-2.5 px-3 font-mono font-bold text-gray-700">
+                          {stu.cgpa !== undefined ? stu.cgpa.toFixed(2) : '8.50'}
+                        </td>
+                        <td className="py-2.5 px-3 font-mono text-purple-700 font-bold">
+                          {stu.dateOfBirth}
+                        </td>
+                        <td className="py-2.5 px-3 text-gray-500 font-mono text-[11px]">
+                          {stu.officialCollegeEmail || stu.email}
+                        </td>
+                        <td className="py-2.5 px-3">
+                          {stu.hostelEnrolled ? (
+                            <span className="bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded text-[10px]">
+                              ✓ Allocated ({stu.allocatedRoom || 'Room 304'})
+                            </span>
+                          ) : (
+                            <span className="bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded text-[10px]">
+                              Pending Allocation
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-2.5 px-3">
+                          {stu.hostelEnrolled ? (
+                            <span className="text-[11px] text-gray-400 font-semibold">Active Profile</span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const res = enrollStudentFromSis(stu.rollNumber);
+                                alert(res.message);
+                              }}
+                              className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-2.5 py-1 rounded-lg text-[11px] shadow-xs flex items-center gap-1"
+                            >
+                              <Plus className="w-3 h-3" />
+                              <span>Allocate Room</span>
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* TAB 6: AI ROOM ALLOCATION DOCUMENT INGESTION (PDF / EXCEL / CSV)          */}
+      {/* ========================================================================= */}
+      {activeTab === 'ai_ingest' && (
+        <div className="space-y-6">
+          <div className="bg-gradient-to-r from-violet-900 via-indigo-950 to-slate-900 text-white p-6 rounded-2xl shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-xl font-bold">AI Soft-Copy Room Allocation Ingestion</span>
+                <span className="bg-violet-400 text-slate-950 text-xs px-2.5 py-0.5 rounded-full font-bold flex items-center gap-1">
+                  <Sparkles className="w-3.5 h-3.5" />
+                  PDF / Excel / CSV Intelligence
+                </span>
+              </div>
+              <p className="text-violet-100 text-xs mt-1 max-w-2xl">
+                Have an existing room allocation register in Excel, CSV, or PDF? Submit the soft copy. AI automatically parses student names, roll numbers, DOBs, units, and room allocations, generates student profiles with DOB passwords, and auto-allocates rooms.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setDocFileName('Imperial_Hostel_Room_Allocation_Register_2026.xlsx');
+                setDocUploadText(`Roll No, Student Name, DOB (Password), Unit/Block, Room No, Mobile, Email
+BT22CSE042, Rahul Sharma, 2005-04-12, Unit 1 (Block-A), Room 304, +91 98765 43210, rahul.s@campus.edu
+BT22ECE018, Priya Patel, 2005-08-25, Unit 1 (Block-A), Room 304, +91 98765 11223, priya.p@campus.edu
+BT22MEC091, Amit Verma, 2004-11-03, Unit 2 (Block-B), Room 102, +91 98765 88990, amit.v@campus.edu
+BT22CIV033, Sneha Deshmukh, 2005-02-14, Unit 2 (Block-B), Room 103, +91 98765 44332, sneha.d@campus.edu
+BT22EEE074, Vikram Aditya, 2004-09-30, Unit 3 (Block-C), Room 215, +91 98765 77665, vikram.a@campus.edu
+BT22IT056, Ananya Nair, 2005-12-19, Unit 3 (Block-C), Room 316, +91 98765 99881, ananya.n@campus.edu`);
+              }}
+              className="bg-violet-500 hover:bg-violet-600 text-slate-950 font-bold px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 shadow-md transition-all shrink-0"
+            >
+              <FileSpreadsheet className="w-3.5 h-3.5" />
+              <span>📄 Load Sample Room Register (Excel/PDF)</span>
+            </button>
+          </div>
+
+          <div className="bg-white rounded-2xl p-6 border border-gray-200 shadow-xs space-y-4">
+            <div>
+              <label className="block text-xs font-bold text-gray-700 uppercase mb-1">
+                Room Allocation Soft Copy Content (Excel / CSV / Scanned PDF Extract):
+              </label>
+              <textarea
+                rows={8}
+                value={docUploadText}
+                onChange={(e) => setDocUploadText(e.target.value)}
+                placeholder="Paste tabular register text from Excel, CSV, or OCR PDF here..."
+                className="w-full border border-gray-300 rounded-xl p-3 text-xs font-mono focus:ring-2 focus:ring-violet-500 bg-gray-50/50"
+              />
+            </div>
+
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
+              <div className="text-xs text-gray-500">
+                Active Source: <strong className="text-gray-800 font-mono">{docFileName}</strong>
+              </div>
+
+              <button
+                type="button"
+                disabled={!docUploadText.trim() || isAiIngesting}
+                onClick={() => {
+                  setIsAiIngesting(true);
+                  setTimeout(() => {
+                    const res = parseAndIngestRoomRegisterDocument(docUploadText, docFileName);
+                    setIngestionResult(res);
+                    setIsAiIngesting(false);
+                  }, 600);
+                }}
+                className="bg-violet-600 hover:bg-violet-700 disabled:opacity-50 text-white font-bold px-5 py-2.5 rounded-xl text-xs flex items-center gap-2 shadow-md transition-all"
+              >
+                <Sparkles className="w-4 h-4" />
+                <span>{isAiIngesting ? 'AI Ingesting Register...' : '✨ Ingest Document & Allocate Rooms'}</span>
+              </button>
+            </div>
+
+            {ingestionResult && (
+              <div className="p-4 bg-emerald-50 rounded-2xl border border-emerald-200 space-y-3 pt-3">
+                <div className="flex items-center gap-2 text-emerald-900 font-bold text-sm">
+                  <CheckCircle2 className="w-5 h-5 text-emerald-600" />
+                  <span>{ingestionResult.message}</span>
+                </div>
+
+                <div className="grid grid-cols-3 gap-3 text-xs">
+                  <div className="bg-white p-2.5 rounded-xl border border-emerald-200 text-emerald-950 font-medium">
+                    Total Rows Parsed: <strong>{ingestionResult.totalParsed}</strong>
+                  </div>
+                  <div className="bg-white p-2.5 rounded-xl border border-emerald-200 text-emerald-950 font-medium">
+                    Student Profiles Created: <strong>{ingestionResult.createdStudents}</strong>
+                  </div>
+                  <div className="bg-white p-2.5 rounded-xl border border-emerald-200 text-emerald-950 font-medium">
+                    Rooms Allocated: <strong>{ingestionResult.allocatedRooms}</strong>
+                  </div>
+                </div>
+
+                <div className="text-[11px] text-emerald-800 font-semibold">
+                  ✓ Rule Applied: Student login passwords have been configured to their Date of Birth (YYYY-MM-DD). Room numbers can exceed 12 according to register.
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* TAB 7: VIRTUAL ID CARD DESIGNER & WARDEN CUSTOMIZER                      */}
+      {/* ========================================================================= */}
+      {activeTab === 'idcard_designer' && (
+        <div className="space-y-6">
+          <div className="bg-gradient-to-r from-teal-800 via-cyan-950 to-slate-900 text-white p-6 rounded-2xl shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-xl font-bold">Virtual ID Card Authority Designer</span>
+                <span className="bg-teal-400 text-slate-950 text-xs px-2.5 py-0.5 rounded-full font-bold">
+                  Chief Warden Settings
+                </span>
+              </div>
+              <p className="text-teal-100 text-xs mt-1 max-w-2xl">
+                Configure what details appear on all students&apos; Virtual ID Cards: custom college header, accreditation, theme color, blood groups, warden signature, emergency hotline, and adult independent resident rules.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                updateIdCardConfig({
+                  hostelName: cardHostelName,
+                  collegeName: cardCollegeName,
+                  affiliationText: cardAffiliation,
+                  themeColor: cardTheme as any,
+                  showBloodGroup,
+                  showEmergencyContact,
+                  showAddress,
+                  showWardenSignature,
+                  wardenSignatureText: wardenSigText,
+                  wardenTitle: wardenTitleText,
+                  emergencyHelpline: emergencyPhone,
+                  rulesText: rulesPolicy
+                });
+                alert("✓ Virtual ID Card configuration saved! All student resident ID cards have been updated in real-time.");
+              }}
+              className="bg-teal-500 hover:bg-teal-600 text-slate-950 font-bold px-4 py-2.5 rounded-xl text-xs flex items-center gap-1.5 shadow-md transition-all shrink-0"
+            >
+              <Save className="w-3.5 h-3.5" />
+              <span>Save & Publish ID Card Design</span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Left: Designer Form */}
+            <div className="bg-white rounded-2xl p-6 border border-gray-200 shadow-xs space-y-4 text-xs">
+              <h3 className="font-bold text-gray-900 text-sm border-b pb-2">1. College & Hostel Branding</h3>
+
+              <div>
+                <label className="block font-bold text-gray-700 uppercase mb-1">College / Institute Name:</label>
+                <input
+                  type="text"
+                  value={cardCollegeName}
+                  onChange={(e) => setCardCollegeName(e.target.value)}
+                  className="w-full border border-gray-300 rounded-xl px-3 py-2 text-xs bg-white"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-gray-700 uppercase mb-1">Hostel Complex Name:</label>
+                <input
+                  type="text"
+                  value={cardHostelName}
+                  onChange={(e) => setCardHostelName(e.target.value)}
+                  className="w-full border border-gray-300 rounded-xl px-3 py-2 text-xs bg-white"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-gray-700 uppercase mb-1">Affiliation / Sub-heading:</label>
+                <input
+                  type="text"
+                  value={cardAffiliation}
+                  onChange={(e) => setCardAffiliation(e.target.value)}
+                  className="w-full border border-gray-300 rounded-xl px-3 py-2 text-xs bg-white"
+                />
+              </div>
+
+              <h3 className="font-bold text-gray-900 text-sm border-b pb-2 pt-2">2. Visual Theme & Fields</h3>
+
+              <div>
+                <label className="block font-bold text-gray-700 uppercase mb-1">ID Card Color Theme:</label>
+                <div className="grid grid-cols-5 gap-2">
+                  {[
+                    { id: 'blue', label: 'Navy Blue', bg: 'bg-blue-600' },
+                    { id: 'emerald', label: 'Emerald', bg: 'bg-emerald-600' },
+                    { id: 'crimson', label: 'Crimson', bg: 'bg-rose-600' },
+                    { id: 'indigo', label: 'Indigo', bg: 'bg-indigo-600' },
+                    { id: 'slate', label: 'Slate', bg: 'bg-slate-700' }
+                  ].map(t => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setCardTheme(t.id as any)}
+                      className={`p-2 rounded-xl text-center border font-semibold ${
+                        cardTheme === t.id ? 'ring-2 ring-teal-500 border-teal-500 bg-gray-50' : 'border-gray-200'
+                      }`}
+                    >
+                      <div className={`w-5 h-5 rounded-full mx-auto mb-1 ${t.bg}`} />
+                      <span className="text-[10px] block">{t.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-2 pt-1">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={showBloodGroup}
+                    onChange={(e) => setShowBloodGroup(e.target.checked)}
+                    className="rounded text-teal-600"
+                  />
+                  <span>Show Resident Blood Group on Card Front</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={showEmergencyContact}
+                    onChange={(e) => setShowEmergencyContact(e.target.checked)}
+                    className="rounded text-teal-600"
+                  />
+                  <span>Show Guardian & Personal Phone Numbers</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={showAddress}
+                    onChange={(e) => setShowAddress(e.target.checked)}
+                    className="rounded text-teal-600"
+                  />
+                  <span>Show Hostel Campus Address on Card Back</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={showWardenSignature}
+                    onChange={(e) => setShowWardenSignature(e.target.checked)}
+                    className="rounded text-teal-600"
+                  />
+                  <span>Display Official Warden Signature & Authority Stamp</span>
+                </label>
+              </div>
+
+              <h3 className="font-bold text-gray-900 text-sm border-b pb-2 pt-2">3. Warden Authority & Helpline</h3>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-gray-700 uppercase mb-1">Warden Sign Name:</label>
+                  <input
+                    type="text"
+                    value={wardenSigText}
+                    onChange={(e) => setWardenSigText(e.target.value)}
+                    className="w-full border border-gray-300 rounded-xl px-3 py-2 text-xs bg-white"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-gray-700 uppercase mb-1">Official Title:</label>
+                  <input
+                    type="text"
+                    value={wardenTitleText}
+                    onChange={(e) => setWardenTitleText(e.target.value)}
+                    className="w-full border border-gray-300 rounded-xl px-3 py-2 text-xs bg-white"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-bold text-gray-700 uppercase mb-1">24x7 Emergency Helpline:</label>
+                <input
+                  type="text"
+                  value={emergencyPhone}
+                  onChange={(e) => setEmergencyPhone(e.target.value)}
+                  className="w-full border border-gray-300 rounded-xl px-3 py-2 text-xs bg-white font-mono"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-gray-700 uppercase mb-1">Resident Rules & Rights Notice:</label>
+                <textarea
+                  rows={2}
+                  value={rulesPolicy}
+                  onChange={(e) => setRulesPolicy(e.target.value)}
+                  className="w-full border border-gray-300 rounded-xl px-3 py-2 text-xs"
+                />
+              </div>
+            </div>
+
+            {/* Right: Live Preview */}
+            <div className="bg-gray-50 rounded-2xl p-6 border border-gray-200 flex flex-col items-center justify-between space-y-4">
+              <div className="w-full flex items-center justify-between border-b pb-2">
+                <span className="font-bold text-gray-700 text-xs">Live Student Card Preview</span>
+                <button
+                  type="button"
+                  onClick={() => setPreviewCardSide(prev => prev === 'front' ? 'back' : 'front')}
+                  className="bg-white border border-gray-300 text-gray-700 text-xs font-bold px-3 py-1 rounded-lg flex items-center gap-1 hover:bg-gray-100"
+                >
+                  <RotateCw className="w-3 h-3" />
+                  <span>Preview {previewCardSide === 'front' ? 'Back Side' : 'Front Side'}</span>
+                </button>
+              </div>
+
+              {/* Preview Card */}
+              <div className="w-full max-w-sm">
+                {previewCardSide === 'front' ? (
+                  <div className="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white rounded-3xl p-5 shadow-xl border-2 border-teal-500/40 space-y-3">
+                    <div className="text-center border-b border-white/10 pb-2">
+                      <span className="text-[9px] text-teal-300 font-bold uppercase tracking-wider block">{cardCollegeName}</span>
+                      <h4 className="text-sm font-black text-white">{cardHostelName}</h4>
+                      <span className="text-[8px] text-gray-400 block">{cardAffiliation}</span>
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      <div className="w-20 h-24 bg-white/10 rounded-xl border border-teal-400/50 flex items-center justify-center text-gray-400 text-[10px] shrink-0 font-bold">
+                        STUDENT PHOTO
+                      </div>
+                      <div className="space-y-1 text-xs flex-1">
+                        <p className="font-bold text-white text-sm">Rahul Sharma</p>
+                        <p className="text-teal-300 font-mono text-[10px]">Roll: BT22CSE042</p>
+                        <p className="text-gray-300 text-[10px]">Room: Room 304 (Unit 1)</p>
+                        <p className="text-emerald-300 text-[9px] font-bold">Age 21+ Resident</p>
+                        {showBloodGroup && <p className="text-rose-300 text-[9px] font-bold">Blood: O+</p>}
+                      </div>
+                    </div>
+
+                    <div className="border-t border-white/10 pt-2 flex items-end justify-between text-[10px]">
+                      <span className="font-mono text-gray-400 text-[9px]">ID: HV-STU-304-AUTH</span>
+                      {showWardenSignature && (
+                        <div className="text-right">
+                          <span className="font-serif italic text-teal-300 text-xs block font-bold">{wardenSigText}</span>
+                          <span className="text-[8px] text-gray-400 block uppercase">{wardenTitleText}</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="bg-gradient-to-br from-slate-900 via-slate-950 to-indigo-950 text-white rounded-3xl p-5 shadow-xl border-2 border-teal-500/40 space-y-3">
+                    <div className="border-b border-white/10 pb-2 flex justify-between">
+                      <span className="text-[9px] text-teal-300 font-bold uppercase">HOSTEL RESIDENT COMPLIANCE</span>
+                      <span className="text-[9px] bg-teal-500/20 text-teal-300 px-1 rounded">CARD BACK</span>
+                    </div>
+                    <div className="space-y-2 text-[11px]">
+                      <div className="bg-white/5 p-2 rounded-lg">
+                        <span className="text-[9px] text-gray-400 uppercase font-bold block">24x7 Emergency Contact:</span>
+                        <p className="font-mono text-amber-300 font-bold">{emergencyPhone}</p>
+                      </div>
+                      {showAddress && (
+                        <div className="bg-white/5 p-2 rounded-lg">
+                          <span className="text-[9px] text-gray-400 uppercase font-bold block">Campus Address:</span>
+                          <p className="text-gray-200 text-[10px]">{cardHostelName}, Boulevard Road, Sector 4.</p>
+                        </div>
+                      )}
+                      <div className="bg-teal-950/40 p-2 rounded-lg border border-teal-500/20">
+                        <span className="text-[9px] text-teal-300 uppercase font-bold block">Terms:</span>
+                        <p className="text-teal-100 text-[10px]">{rulesPolicy}</p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <span className="text-[11px] text-gray-400 text-center">
+                Updates saved here are immediately visible to all students on their Virtual ID Card tab.
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* TAB 8: FEES & ACCOUNTS                                                    */}
       {/* ========================================================================= */}
       {activeTab === 'fees' && (
         <div className="space-y-6">
@@ -808,10 +1431,85 @@ export function WardenPortal() {
       )}
 
       {/* ========================================================================= */}
-      {/* TAB 6: INCHARGE SLA OVERSIGHT                                            */}
+      {/* TAB 9: INCHARGE SLA OVERSIGHT & AI MAJORITY RESOLVER                     */}
       {/* ========================================================================= */}
       {activeTab === 'complaints' && (
         <div className="space-y-6">
+          {/* AI Complaint Majority Detection & Resolver */}
+          <div className="bg-gradient-to-r from-red-50 via-purple-50 to-indigo-50 p-5 rounded-2xl border-2 border-purple-200 shadow-xs space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-purple-200/60 pb-3">
+              <div>
+                <span className="bg-purple-600 text-white text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded flex items-center gap-1 w-fit">
+                  <Sparkles className="w-3 h-3" />
+                  Chief Warden AI Oversight
+                </span>
+                <h3 className="font-bold text-gray-900 text-base mt-1">
+                  AI Grievance Majority Clusters ({complaintClusters.length} Active Systemic Issues)
+                </h3>
+                <p className="text-xs text-gray-600">
+                  AI continuously clusters common grievances across food, water, and cleaning. Resolve recurring issues at the root cause level in bulk!
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {complaintClusters.map(cluster => {
+                const isClusterResolved = cluster.status === 'resolved';
+
+                return (
+                  <div key={cluster.id} className="bg-white p-4 rounded-xl border border-purple-200 shadow-xs space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="bg-red-100 text-red-800 text-[10px] font-bold px-2 py-0.5 rounded">
+                        {cluster.affectedStudentsCount} Students • {cluster.majorityScore}% Severity
+                      </span>
+                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase ${
+                        isClusterResolved ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                      }`}>
+                        {isClusterResolved ? '✓ Resolved' : 'Active Majority Issue'}
+                      </span>
+                    </div>
+
+                    <h4 className="font-bold text-gray-900 text-sm">{cluster.title}</h4>
+
+                    <div className="text-xs space-y-1 bg-gray-50 p-2.5 rounded-lg border border-gray-100">
+                      <p><strong className="text-gray-900">Assigned Incharge:</strong> <span className="text-purple-700 font-semibold uppercase">{(cluster.targetInchargeRole || 'incharge').replace('_', ' ')}</span></p>
+                      <p><strong className="text-gray-900">Root Cause:</strong> <span className="text-gray-700">{cluster.rootCause}</span></p>
+                      <p><strong className="text-gray-900">AI Suggested Fix:</strong> <span className="text-purple-800">{cluster.suggestedAction}</span></p>
+                      {cluster.resolutionNotes && (
+                        <p className="text-emerald-800 font-semibold pt-1 border-t border-gray-200 mt-1">
+                          ✓ Fix Logged: {cluster.resolutionNotes}
+                        </p>
+                      )}
+                    </div>
+
+                    {!isClusterResolved && (
+                      <div className="flex items-center justify-between pt-1">
+                        <span className="text-[10px] text-gray-500">Mass-resolves {cluster.affectedStudentsCount} student tickets</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const fix = prompt(
+                              `Enter Warden corrective directive for ${cluster.affectedStudentsCount} students:`,
+                              cluster.suggestedAction
+                            );
+                            if (fix) {
+                              resolveComplaintClusterWithAi(cluster.id, fix);
+                              alert(`✓ AI mass-resolved cluster for ${cluster.affectedStudentsCount} students!`);
+                            }
+                          }}
+                          className="bg-purple-600 hover:bg-purple-700 text-white font-bold px-3 py-1.5 rounded-lg text-xs flex items-center gap-1.5 shadow-xs"
+                        >
+                          <Zap className="w-3.5 h-3.5" />
+                          <span>⚡ AI Mass Resolve Cluster</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
           <div className="bg-white rounded-2xl p-5 border border-gray-200 shadow-xs space-y-4">
             <div>
               <h3 className="font-bold text-gray-900 text-base flex items-center gap-2">
@@ -1097,7 +1795,28 @@ export function WardenPortal() {
             <h3 className="font-bold text-gray-900 text-base">Issue Official Hostel Directive</h3>
             <form onSubmit={handleCreateNoticeSubmit} className="space-y-3 text-xs">
               <div>
-                <label className="block font-bold text-gray-700 uppercase mb-1">Title:</label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block font-bold text-gray-700 uppercase">Title:</label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (typeof window !== 'undefined' && 'geolocation' in navigator) {
+                        navigator.geolocation.getCurrentPosition(
+                          (pos) => {
+                            setNoticeContent(prev => `${prev}\n\n[📍 Issued from Chief Warden Office, GPS: ${pos.coords.latitude.toFixed(4)}°N, ${pos.coords.longitude.toFixed(4)}°E]`);
+                          },
+                          () => {
+                            setNoticeContent(prev => `${prev}\n\n[📍 Issued from Chief Warden Office, Main Campus]`);
+                          }
+                        );
+                      }
+                    }}
+                    className="text-[10px] font-bold text-purple-700 hover:text-purple-900 bg-purple-50 px-2 py-0.5 rounded flex items-center gap-1 transition-all"
+                  >
+                    <Navigation className="w-2.5 h-2.5" />
+                    <span>Autofill Current Location</span>
+                  </button>
+                </div>
                 <input
                   type="text"
                   required

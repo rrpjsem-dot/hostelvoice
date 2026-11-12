@@ -13,7 +13,11 @@ import {
   StudentFeeRecord,
   GroceryRequisition,
   DutyMember,
-  FoodInspectionRecord
+  FoodInspectionRecord,
+  CollegeSisStudent,
+  MenuPoll,
+  HostelIdCardConfig,
+  ComplaintCluster
 } from '@/types';
 
 export const INITIAL_HOSTEL: HostelDetails = {
@@ -924,3 +928,273 @@ export const INITIAL_ANNOUNCEMENTS: Announcement[] = [
     badge: 'GATE POLICY'
   }
 ];
+
+// College Student Information System (SIS / ERP Database)
+export const INITIAL_SIS_STUDENTS: CollegeSisStudent[] = [
+  {
+    rollNumber: '2023-CS-304',
+    name: 'Rahul Sharma',
+    fullName: 'Rahul Sharma',
+    email: 'rahul.sharma@hostel.edu',
+    officialCollegeEmail: 'rahul.cs23@college.edu',
+    phone: '+91 98765 43210',
+    dateOfBirth: '2005-08-15',
+    gender: 'Male',
+    course: 'B.Tech Computer Science',
+    department: 'Computer Science & Engineering',
+    year: '4th Year (Final Year)',
+    semester: 7,
+    cgpa: 8.92,
+    bloodGroup: 'O+ Positive',
+    parentContact: '+91 98100 54321',
+    emergencyContact: '+91 98765 99880',
+    hostelEligible: true,
+    hostelAllocated: true,
+    hostelEnrolled: true,
+    allocatedRoomNumber: '304',
+    allocatedRoom: 'Room 304',
+    homeCity: 'Indore, MP'
+  },
+  {
+    rollNumber: '2023-EC-205',
+    name: 'Priyanka Sen',
+    fullName: 'Priyanka Sen',
+    email: 'priyanka.ec23@college.edu',
+    officialCollegeEmail: 'priyanka.ec23@college.edu',
+    phone: '+91 97222 33445',
+    dateOfBirth: '2005-09-28',
+    gender: 'Female',
+    course: 'B.Tech Electronics & Comm.',
+    department: 'Electronics & Communication',
+    year: '3rd Year',
+    semester: 5,
+    cgpa: 9.15,
+    bloodGroup: 'O+ Positive',
+    parentContact: '+91 93344 55667',
+    emergencyContact: '+91 97222 88776',
+    hostelEligible: true,
+    hostelAllocated: false,
+    hostelEnrolled: false,
+    homeCity: 'Kolkata, WB'
+  },
+  {
+    rollNumber: '2024-ME-312',
+    name: 'Manish Choudhary',
+    fullName: 'Manish Choudhary',
+    email: 'manish.me24@college.edu',
+    officialCollegeEmail: 'manish.me24@college.edu',
+    phone: '+91 96333 44556',
+    dateOfBirth: '2006-01-15',
+    gender: 'Male',
+    course: 'B.Tech Mechanical Engineering',
+    department: 'Mechanical Engineering',
+    year: '2nd Year',
+    semester: 3,
+    cgpa: 8.35,
+    bloodGroup: 'A+ Positive',
+    parentContact: '+91 98221 44556',
+    emergencyContact: '+91 96333 77665',
+    hostelEligible: true,
+    hostelAllocated: false,
+    hostelEnrolled: false,
+    homeCity: 'Jaipur, Rajasthan'
+  },
+  {
+    rollNumber: '2024-EE-418',
+    name: 'Rohan Deshmukh',
+    fullName: 'Rohan Deshmukh',
+    email: 'rohan.ee24@college.edu',
+    officialCollegeEmail: 'rohan.ee24@college.edu',
+    phone: '+91 95444 55667',
+    dateOfBirth: '2005-11-20',
+    gender: 'Male',
+    course: 'B.Tech Electrical Engineering',
+    department: 'Electrical Engineering',
+    year: '2nd Year',
+    semester: 3,
+    cgpa: 8.65,
+    bloodGroup: 'AB+ Positive',
+    parentContact: '+91 94220 88990',
+    emergencyContact: '+91 95444 66554',
+    hostelEligible: true,
+    hostelAllocated: false,
+    hostelEnrolled: false,
+    homeCity: 'Pune, Maharashtra'
+  },
+  {
+    rollNumber: '2023-IT-508',
+    name: 'Sneha Kulkarni',
+    fullName: 'Sneha Kulkarni',
+    email: 'sneha.it23@college.edu',
+    officialCollegeEmail: 'sneha.it23@college.edu',
+    phone: '+91 94555 66778',
+    dateOfBirth: '2005-07-04',
+    gender: 'Female',
+    course: 'B.Tech Information Technology',
+    department: 'Information Technology',
+    year: '3rd Year',
+    semester: 5,
+    cgpa: 9.40,
+    bloodGroup: 'A- Negative',
+    parentContact: '+91 98201 33445',
+    emergencyContact: '+91 94555 55443',
+    hostelEligible: true,
+    hostelAllocated: false,
+    hostelEnrolled: false,
+    homeCity: 'Nagpur, Maharashtra'
+  }
+];
+
+// Student Majority Menu Voting Polls
+export const INITIAL_MENU_POLLS: MenuPoll[] = [
+  {
+    id: 'poll_wed_dinner',
+    day: 'Wednesday',
+    mealType: 'dinner',
+    pollTitle: 'Wednesday Dinner Main Course Voting',
+    description: 'Vote for this Wednesday’s dinner centerpiece. The dish receiving the student majority will be adopted into the official mess menu.',
+    options: [
+      {
+        id: 'opt_paneer_butter',
+        dishName: 'Paneer Butter Masala + Butter Garlic Naan + Jeera Rice',
+        category: 'dinner',
+        description: 'Rich cottage cheese in creamy tomato-cashew gravy with fresh tandoor naans.',
+        calories: 680,
+        protein: '24g',
+        votesCount: 84,
+        dietTags: ['High Protein', 'Student Favorite', 'Vegetarian Feast'],
+        voters: ['user_student_1']
+      },
+      {
+        id: 'opt_dal_tadka_slow',
+        dishName: 'Slow-Cooked Yellow Dal Tadka in Desi Ghee + Jeera Pulao',
+        category: 'dinner',
+        description: 'Traditional homestyle moong-arhar dal with cumin, garlic and hing tadka.',
+        calories: 520,
+        protein: '18g',
+        votesCount: 31,
+        dietTags: ['Light Dinner', 'Gut Friendly', 'High Fiber'],
+        voters: []
+      },
+      {
+        id: 'opt_egg_curry',
+        dishName: 'Dhaba-Style Egg Curry (2 Eggs) / Soya Chaap Masala + Rotis',
+        category: 'dinner',
+        description: 'Spicy brown onion gravy with boiled eggs or textured soya chunks.',
+        calories: 620,
+        protein: '28g',
+        votesCount: 46,
+        dietTags: ['Gym Diet', 'Maximum Protein'],
+        voters: []
+      }
+    ],
+    totalVotes: 161,
+    winningOptionId: 'opt_paneer_butter',
+    isAdoptedToMenu: false,
+    votedUserIds: ['user_student_1'],
+    endsAt: '2026-11-13T18:00:00Z'
+  },
+  {
+    id: 'poll_fri_lunch',
+    day: 'Friday',
+    mealType: 'lunch',
+    pollTitle: 'Friday Lunch Student Choice Poll',
+    description: 'Choose your comfort lunch for Friday. Winner decided strictly by majority vote tally.',
+    options: [
+      {
+        id: 'opt_rajma_chawal',
+        dishName: 'Kashmiri Rajma Masala + Basmati Rice + Boondi Raita',
+        category: 'lunch',
+        description: 'Slow-cooked red kidney beans with whole spices, served with long-grain rice.',
+        calories: 640,
+        protein: '22g',
+        votesCount: 96,
+        dietTags: ['Classic North Indian', 'Fiber Rich', 'Student Top Pick'],
+        voters: []
+      },
+      {
+        id: 'opt_chana_poori',
+        dishName: 'Amritsari Pindi Chole + Whole Wheat Bhature / Poori',
+        category: 'lunch',
+        description: 'Tangy dark chickpeas tempered with carom seeds and dried pomegranate.',
+        calories: 720,
+        protein: '19g',
+        votesCount: 52,
+        dietTags: ['Weekend Cheat Feast', 'Flavor Rich'],
+        voters: []
+      }
+    ],
+    totalVotes: 148,
+    winningOptionId: 'opt_rajma_chawal',
+    isAdoptedToMenu: false,
+    votedUserIds: [],
+    endsAt: '2026-11-14T11:00:00Z'
+  }
+];
+
+// Virtual ID Card Configuration by Warden
+export const INITIAL_ID_CARD_CONFIG: HostelIdCardConfig = {
+  hostelName: 'Aryabhata Boys Hostel',
+  collegeName: 'National Institute of Engineering & Technology',
+  affiliationText: 'Autonomous Campus | Affiliated to State Technical University',
+  themeColor: 'indigo',
+  cardTheme: 'indigo',
+  showBloodGroup: true,
+  showParentContact: true,
+  showEmergencyContact: true,
+  showEmergencyPhone: true,
+  showDob: true,
+  showAddress: true,
+  showWardenSignature: true,
+  wardenSignatureText: 'Dr. Ramesh Sharma (Chief Warden)',
+  wardenTitle: 'Chief Warden & Student Welfare Incharge',
+  emergencyHelpline: '+91 98765 43210 / 112',
+  validUntil: 'July 2027',
+  validityAcademicYear: 'Academic Year 2026 - 2027',
+  rulesText: '1. This card is non-transferable. 2. Campus gate clearance uses high-contrast numeric pass codes. 3. Resident must present this ID whenever asked by campus security.',
+  issuingAuthority: 'Office of the Chief Warden, Aryabhata Engineering Hostel',
+  showCampusCoordinates: true
+};
+
+// AI Complaint Majority Clusters
+export const INITIAL_COMPLAINT_CLUSTERS: ComplaintCluster[] = [
+  {
+    id: 'cluster_mess_dal',
+    category: 'mess_food',
+    coreIssue: 'Tasteless watery dal & hard dry rotis in evening mess',
+    title: 'Tasteless watery dal & hard dry rotis in evening mess',
+    targetInchargeRole: 'incharge_mess',
+    complaintIds: ['comp_1', 'comp_food_101'],
+    affectedCount: 28,
+    affectedStudentsCount: 28,
+    majorityScore: 92,
+    totalUpvotes: 28,
+    isMajority: true,
+    severity: 'critical',
+    aiRootCause: 'Mess kitchen using rapid high-pressure boil without tempering. Dal water separates from pulse. Roti dough resting time insufficient (< 2 minutes).',
+    rootCause: 'Mess kitchen using rapid high-pressure boil without tempering. Dal water separates from pulse. Roti dough resting time insufficient (< 2 minutes).',
+    aiActionPlan: '1. Switch dal preparation to slow-simmer moong + arhar with ghee hing-jeera tadka. 2. Enforce 10-minute wheat dough resting. 3. Adopt Paneer Butter Masala from student majority vote on Wednesday.',
+    suggestedAction: '1. Switch dal preparation to slow-simmer moong + arhar with ghee hing-jeera tadka. 2. Enforce 10-minute wheat dough resting. 3. Adopt Paneer Butter Masala from student majority vote on Wednesday.',
+    status: 'open'
+  },
+  {
+    id: 'cluster_hotwater_b3',
+    category: 'hot_water',
+    coreIssue: '3rd Floor Block-B central geyser delivering cold water during morning hours',
+    title: '3rd Floor Block-B central geyser delivering cold water during morning hours',
+    targetInchargeRole: 'incharge_water',
+    complaintIds: ['comp_2', 'comp_hw_302'],
+    affectedCount: 14,
+    affectedStudentsCount: 14,
+    majorityScore: 88,
+    totalUpvotes: 14,
+    isMajority: true,
+    severity: 'high',
+    aiRootCause: 'Main 32A MCB breaker on 3rd floor distribution box trips during peak 7:00 AM heating cycle due to scale buildup on lower heating element.',
+    rootCause: 'Main 32A MCB breaker on 3rd floor distribution box trips during peak 7:00 AM heating cycle due to scale buildup on lower heating element.',
+    aiActionPlan: '1. Descale 50L heating element. 2. Reset MCB and balance phase load with floor 2 feed. 3. Extend heating cycle timer by 45 minutes.',
+    suggestedAction: '1. Descale 50L heating element. 2. Reset MCB and balance phase load with floor 2 feed. 3. Extend heating cycle timer by 45 minutes.',
+    status: 'open'
+  }
+];
+

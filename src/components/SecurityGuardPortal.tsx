@@ -4,7 +4,6 @@ import React, { useState } from 'react';
 import { useApp } from '@/context/AppContext';
 import { 
   ShieldCheck, 
-  QrCode, 
   Search, 
   CheckCircle2, 
   LogOut, 
@@ -13,10 +12,11 @@ import {
   AlertCircle, 
   Users,
   Building2,
-  Camera,
-  MapPin 
+  MapPin,
+  KeyRound,
+  Sparkles,
+  Check
 } from 'lucide-react';
-import { CameraCaptureModal } from '@/components/CameraCaptureModal';
 import { LocationBadge } from '@/components/LocationBadge';
 
 export function SecurityGuardPortal() {
@@ -28,7 +28,8 @@ export function SecurityGuardPortal() {
   } = useApp();
 
   const [searchTerm, setSearchTerm] = useState('');
-  const [showScannerModal, setShowScannerModal] = useState(false);
+  const [quickPassInput, setQuickPassInput] = useState('');
+  const [quickActionMsg, setQuickActionMsg] = useState<string | null>(null);
   const [guardLocation, setGuardLocation] = useState<string>('Main Gate Post [19.0760°N, 72.8777°E]');
 
   // Filter gate passes by search
@@ -41,6 +42,41 @@ export function SecurityGuardPortal() {
 
   const currentlyOutCount = gatePasses.filter(gp => gp.status === 'departed').length;
   const returnedTodayCount = gatePasses.filter(gp => gp.status === 'returned').length;
+
+  const handleQuickCodeClearance = (action: 'departure' | 'arrival') => {
+    setQuickActionMsg(null);
+    const cleanedCode = quickPassInput.trim().toUpperCase();
+    if (!cleanedCode) return;
+
+    const matched = gatePasses.find(
+      gp => gp.passCode.toUpperCase() === cleanedCode ||
+            gp.passCode.toUpperCase().endsWith(cleanedCode) ||
+            gp.studentName.toLowerCase().includes(cleanedCode.toLowerCase())
+    );
+
+    if (!matched) {
+      setQuickActionMsg(`❌ No gate pass found for "${quickPassInput}". Please check the code or room number.`);
+      return;
+    }
+
+    if (action === 'departure') {
+      if (matched.status === 'departed') {
+        setQuickActionMsg(`⚠️ Student ${matched.studentName} is already recorded as OUT since ${matched.actualOutTime}.`);
+      } else {
+        markGateDeparture(matched.id, guardLocation);
+        setQuickActionMsg(`✅ DEPARTURE LOGGED: ${matched.studentName} (${matched.passCode}, Room ${matched.roomNumber}) checked OUT safely.`);
+        setQuickPassInput('');
+      }
+    } else {
+      if (matched.status === 'returned') {
+        setQuickActionMsg(`⚠️ Student ${matched.studentName} is already checked IN back.`);
+      } else {
+        markGateArrival(matched.id, guardLocation);
+        setQuickActionMsg(`✅ ARRIVAL LOGGED: ${matched.studentName} (${matched.passCode}, Room ${matched.roomNumber}) checked IN back safely.`);
+        setQuickPassInput('');
+      }
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -95,39 +131,72 @@ export function SecurityGuardPortal() {
         </div>
       </div>
 
-      {/* Fast Pass Scanner & Search Terminal */}
+      {/* Fast Pass Clearance & Numeric Search Terminal */}
       <div className="bg-white rounded-2xl p-5 border border-gray-200 shadow-xs space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h2 className="text-base font-bold text-gray-900 flex items-center gap-2">
-              <QrCode className="w-4 h-4 text-indigo-600" />
-              <span>Gate Pass Fast Verification Terminal</span>
-            </h2>
-            <p className="text-xs text-gray-500">
-              Search by pass code (e.g. <code>HV-PASS-8841</code>), student name, or room number to check out/in.
+        {/* Quick Numeric Pass Entry Bar */}
+        <div className="bg-slate-900 text-white p-4 rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="space-y-0.5">
+            <span className="text-xs font-bold text-amber-400 uppercase tracking-wider flex items-center gap-1.5">
+              <KeyRound className="w-3.5 h-3.5" />
+              <span>Instant Pass Code Entry (No QR Required)</span>
+            </span>
+            <p className="text-[11px] text-gray-300">
+              Student announces or shows pass code (e.g. <strong>HV-PASS-8841</strong> or just <strong>8841</strong>).
             </p>
           </div>
 
-          <div className="flex items-center gap-2 w-full sm:w-auto">
+          <div className="flex items-center gap-2">
+            <input
+              type="text"
+              placeholder="e.g. HV-PASS-8841"
+              value={quickPassInput}
+              onChange={(e) => setQuickPassInput(e.target.value)}
+              className="bg-white/10 text-white placeholder-gray-400 font-mono text-xs px-3 py-2 rounded-lg border border-white/20 focus:outline-hidden focus:ring-2 focus:ring-amber-400 w-44"
+            />
             <button
-              onClick={() => setShowScannerModal(true)}
-              className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-3 py-2 rounded-xl text-xs flex items-center gap-1.5 shadow-xs shrink-0"
-              title="Activate Camera to scan pass"
+              onClick={() => handleQuickCodeClearance('departure')}
+              className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold px-3 py-2 rounded-lg text-xs flex items-center gap-1 transition-all"
             >
-              <Camera className="w-3.5 h-3.5" />
-              <span>📷 Camera Scanner</span>
+              <LogOut className="w-3.5 h-3.5" />
+              <span>Log OUT</span>
             </button>
+            <button
+              onClick={() => handleQuickCodeClearance('arrival')}
+              className="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold px-3 py-2 rounded-lg text-xs flex items-center gap-1 transition-all"
+            >
+              <LogIn className="w-3.5 h-3.5" />
+              <span>Log IN</span>
+            </button>
+          </div>
+        </div>
 
-            <div className="relative w-full sm:w-64">
-              <Search className="w-4 h-4 text-gray-400 absolute left-3 top-2.5" />
-              <input
-                type="text"
-                placeholder="Search Pass Code / Room..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-xl text-xs focus:ring-2 focus:ring-indigo-500"
-              />
-            </div>
+        {quickActionMsg && (
+          <div className="p-3 bg-blue-50 border border-blue-200 text-blue-900 rounded-xl text-xs font-medium flex items-center justify-between">
+            <span>{quickActionMsg}</span>
+            <button onClick={() => setQuickActionMsg(null)} className="text-blue-500 hover:text-blue-700 text-xs font-bold ml-2">Dismiss</button>
+          </div>
+        )}
+
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+          <div>
+            <h2 className="text-base font-bold text-gray-900 flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-indigo-600" />
+              <span>Registered Student Outpasses Directory</span>
+            </h2>
+            <p className="text-xs text-gray-500">
+              Filter by numeric code, student name, or room number to check out/in.
+            </p>
+          </div>
+
+          <div className="relative w-full sm:w-72">
+            <Search className="w-4 h-4 text-gray-400 absolute left-3 top-2.5" />
+            <input
+              type="text"
+              placeholder="Search Pass Code / Room / Name..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-xl text-xs focus:ring-2 focus:ring-indigo-500"
+            />
           </div>
         </div>
 
@@ -261,21 +330,6 @@ export function SecurityGuardPortal() {
           )}
         </div>
       </div>
-
-      {/* Camera QR Scanner Modal */}
-      <CameraCaptureModal
-        isOpen={showScannerModal}
-        onClose={() => setShowScannerModal(false)}
-        onCapture={(img) => {
-          setShowScannerModal(false);
-          // Auto select first active pass or notify guard
-          if (gatePasses.length > 0) {
-            alert("✓ QR Code detected via camera: Pass verified successfully!");
-          }
-        }}
-        title="Live Camera QR Gate Scanner"
-        subtitle="Hold student outpass or mobile screen in front of camera to verify departure/arrival"
-      />
     </div>
   );
 }

@@ -27,6 +27,10 @@ export interface User {
   inchargeDepartment?: 'mess' | 'water_maintenance' | 'cleaning' | 'security' | 'general';
   liveLocation?: string;
   liveZone?: string;
+  rollNumber?: string;
+  bloodGroup?: string;
+  guardianContact?: string;
+  contactNumber?: string;
 }
 
 export interface HostelUnit {
@@ -319,3 +323,117 @@ export interface Announcement {
   isPinned: boolean;
   badge?: string;
 }
+
+// 1. College Student Information System (SIS / ERP)
+export interface CollegeSisStudent {
+  rollNumber: string;
+  name: string;
+  fullName?: string;
+  email: string;
+  officialCollegeEmail?: string;
+  phone: string;
+  dateOfBirth: string; // YYYY-MM-DD
+  gender: 'Male' | 'Female' | 'Other';
+  course: string;
+  department?: string;
+  year: string;
+  semester?: number | string;
+  cgpa?: number;
+  bloodGroup: string;
+  parentContact: string;
+  emergencyContact: string;
+  hostelEligible: boolean;
+  hostelAllocated: boolean;
+  hostelEnrolled?: boolean;
+  allocatedRoomNumber?: string;
+  allocatedRoom?: string;
+  homeCity: string;
+}
+
+// 2. Student Menu Majority Voting System
+export interface MenuPollOption {
+  id: string;
+  dishName: string;
+  category: MealType;
+  description: string;
+  calories: number;
+  protein: string;
+  votesCount: number;
+  dietTags: string[];
+  voters?: string[];
+}
+
+export interface MenuPoll {
+  id: string;
+  day: DayOfWeek;
+  mealType: MealType;
+  pollTitle: string;
+  title?: string;
+  description: string;
+  options: MenuPollOption[];
+  totalVotes: number;
+  winningOptionId?: string;
+  isAdoptedToMenu: boolean;
+  status?: 'active' | 'closed' | 'adopted';
+  votedUserIds: string[];
+  votingDeadline?: string;
+  endsAt: string;
+}
+
+// 3. Virtual ID Card Configuration by Warden
+export interface HostelIdCardConfig {
+  hostelName?: string;
+  collegeName?: string;
+  affiliationText?: string;
+  themeColor?: 'blue' | 'emerald' | 'crimson' | 'indigo' | 'purple' | 'slate';
+  cardTheme?: 'indigo' | 'emerald' | 'purple' | 'blue' | 'crimson' | 'slate';
+  showBloodGroup: boolean;
+  showParentContact?: boolean;
+  showEmergencyContact?: boolean;
+  showEmergencyPhone?: boolean;
+  showDob?: boolean;
+  showAddress?: boolean;
+  showWardenSignature: boolean;
+  wardenSignatureText?: string;
+  wardenTitle?: string;
+  emergencyHelpline?: string;
+  validUntil?: string;
+  validityAcademicYear?: string;
+  rulesText?: string;
+  issuingAuthority?: string;
+  showCampusCoordinates?: boolean;
+}
+
+// 4. AI Complaint Clustering & Majority Resolution
+export interface ComplaintCluster {
+  id: string;
+  category: ComplaintCategory;
+  coreIssue: string;
+  title?: string;
+  targetInchargeRole?: string;
+  complaintIds: string[];
+  affectedCount: number;
+  affectedStudentsCount?: number;
+  majorityScore?: number;
+  totalUpvotes: number;
+  isMajority: boolean;
+  severity: 'critical' | 'high' | 'medium';
+  aiRootCause: string;
+  rootCause?: string;
+  aiActionPlan: string;
+  suggestedAction?: string;
+  resolutionNotes?: string;
+  status: 'open' | 'resolving' | 'resolved';
+}
+
+// 5. Password Reset with OTP
+export interface PasswordResetSession {
+  userId: string;
+  loginId: string;
+  name: string;
+  contactMethod: 'email' | 'phone';
+  maskedDestination: string;
+  otp: string;
+  expiresAt: number;
+}
+

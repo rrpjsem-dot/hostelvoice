@@ -24,7 +24,13 @@ import {
   GroceryRequisition,
   DutyMember,
   FoodInspectionRecord,
-  GroceryItem
+  GroceryItem,
+  CollegeSisStudent,
+  MenuPoll,
+  MenuPollOption,
+  HostelIdCardConfig,
+  ComplaintCluster,
+  PasswordResetSession
 } from '@/types';
 import {
   INITIAL_HOSTEL,
@@ -41,7 +47,11 @@ import {
   INITIAL_CLEANING_REQUESTS,
   INITIAL_HOT_WATER_STATUS,
   INITIAL_GATE_PASSES,
-  INITIAL_ANNOUNCEMENTS
+  INITIAL_ANNOUNCEMENTS,
+  INITIAL_SIS_STUDENTS,
+  INITIAL_MENU_POLLS,
+  INITIAL_ID_CARD_CONFIG,
+  INITIAL_COMPLAINT_CLUSTERS
 } from '@/lib/mockData';
 
 interface AppContextType {
@@ -196,6 +206,33 @@ interface AppContextType {
     isPinned?: boolean;
   }) => void;
 
+  // 1. College SIS Integration
+  sisStudents: CollegeSisStudent[];
+  syncCollegeSis: () => Promise<{ importedCount: number; message: string }>;
+  enrollStudentFromSis: (rollNumber: string, unitId?: string, roomId?: string) => { success: boolean; message: string; user?: User };
+
+  // 2. Password Reset with OTP
+  requestPasswordResetOtp: (loginIdOrContact: string) => { success: boolean; message: string; otp?: string; maskedDestination?: string };
+  verifyOtpAndResetPassword: (loginId: string, otp: string, newPassword: string) => { success: boolean; message: string };
+
+  // 6. AI Document Ingestion (Soft copy Excel / PDF parser)
+  parseAndIngestRoomRegisterDocument: (docText: string, fileName?: string) => Promise<{ success: boolean; enrolledCount: number; message: string; createdStudents: number; allocatedRooms: number; rows: any[] }>;
+
+  // 7. Student Menu Majority Voting
+  menuPolls: MenuPoll[];
+  voteMenuOption: (pollId: string, optionId: string, voterId?: string) => void;
+  createMenuPoll: (poll: Omit<MenuPoll, 'id' | 'totalVotes' | 'votedUserIds' | 'isAdoptedToMenu'>) => void;
+  adoptWinningVoteIntoMenu: (pollId: string) => void;
+  aiAutoAdoptAllWinningVotes: () => void;
+
+  // 8. Virtual ID Card Configuration
+  idCardConfig: HostelIdCardConfig;
+  updateIdCardConfig: (updates: Partial<HostelIdCardConfig>) => void;
+
+  // 9. AI Grievance Majority Clustering & Mass Resolution
+  complaintClusters: ComplaintCluster[];
+  resolveComplaintClusterWithAi: (clusterId: string, customNotes?: string) => void;
+
   // Reset demo
   resetToDefaults: () => void;
 }
@@ -228,6 +265,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [gatePasses, setGatePasses] = useState<GatePass[]>(INITIAL_GATE_PASSES);
   const [announcements, setAnnouncements] = useState<Announcement[]>(INITIAL_ANNOUNCEMENTS);
   const [skippedMeals, setSkippedMeals] = useState<Record<string, boolean>>({});
+  const [sisStudents, setSisStudents] = useState<CollegeSisStudent[]>(INITIAL_SIS_STUDENTS);
+  const [menuPolls, setMenuPolls] = useState<MenuPoll[]>(INITIAL_MENU_POLLS);
+  const [idCardConfig, setIdCardConfig] = useState<HostelIdCardConfig>(INITIAL_ID_CARD_CONFIG);
+  const [complaintClusters, setComplaintClusters] = useState<ComplaintCluster[]>(INITIAL_COMPLAINT_CLUSTERS);
+  const [resetSessions, setResetSessions] = useState<Record<string, PasswordResetSession>>({});
   const [isLoaded, setIsLoaded] = useState(false);
 
   // Load from LocalStorage
@@ -246,6 +288,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const savedMenu = localStorage.getItem('hv_menu_v2');
       const savedGatePasses = localStorage.getItem('hv_gatePasses_v2');
       const savedAnnounce = localStorage.getItem('hv_announcements_v2');
+      const savedSis = localStorage.getItem('hv_sis_v2');
+      const savedPolls = localStorage.getItem('hv_polls_v2');
+      const savedIdCard = localStorage.getItem('hv_idcard_v2');
+      const savedClusters = localStorage.getItem('hv_clusters_v2');
 
       if (savedHostel) setHostel(JSON.parse(savedHostel));
       if (savedUnits) setUnits(JSON.parse(savedUnits));
@@ -260,6 +306,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (savedMenu) setWeeklyMenu(JSON.parse(savedMenu));
       if (savedGatePasses) setGatePasses(JSON.parse(savedGatePasses));
       if (savedAnnounce) setAnnouncements(JSON.parse(savedAnnounce));
+      if (savedSis) setSisStudents(JSON.parse(savedSis));
+      if (savedPolls) setMenuPolls(JSON.parse(savedPolls));
+      if (savedIdCard) setIdCardConfig(JSON.parse(savedIdCard));
+      if (savedClusters) setComplaintClusters(JSON.parse(savedClusters));
     } catch (e) {
       console.error('Failed to load from localStorage', e);
     } finally {
@@ -284,6 +334,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       localStorage.setItem('hv_menu_v2', JSON.stringify(weeklyMenu));
       localStorage.setItem('hv_gatePasses_v2', JSON.stringify(gatePasses));
       localStorage.setItem('hv_announcements_v2', JSON.stringify(announcements));
+      localStorage.setItem('hv_sis_v2', JSON.stringify(sisStudents));
+      localStorage.setItem('hv_polls_v2', JSON.stringify(menuPolls));
+      localStorage.setItem('hv_idcard_v2', JSON.stringify(idCardConfig));
+      localStorage.setItem('hv_clusters_v2', JSON.stringify(complaintClusters));
     } catch (e) {
       console.error('Failed to save to localStorage', e);
     }
@@ -301,6 +355,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     weeklyMenu, 
     gatePasses, 
     announcements, 
+    sisStudents,
+    menuPolls,
+    idCardConfig,
+    complaintClusters,
     isLoaded
   ]);
 
@@ -1118,6 +1176,412 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setAnnouncements(prev => [newAnn, ...prev]);
   };
 
+  // 1. College SIS Integration
+  const syncCollegeSis = async () => {
+    await new Promise(r => setTimeout(r, 600));
+    return {
+      importedCount: sisStudents.length,
+      message: `Synchronized with College SIS. ${sisStudents.length} official student records available.`
+    };
+  };
+
+  const enrollStudentFromSis = (rollNumber: string, unitId?: string, roomId?: string): { success: boolean; message: string; user?: User } => {
+    const sisStudent = sisStudents.find(s => s.rollNumber === rollNumber);
+    if (!sisStudent) {
+      return { success: false, message: 'Student not found in College SIS database.' };
+    }
+
+    const assignedUnitId = unitId || units[0]?.id || 'unit_1';
+    const targetUnit = units.find(u => u.id === assignedUnitId) || units[0];
+
+    const assignedRoomId = roomId || rooms.find(r => r.allocatedStudentIds.length < r.capacity)?.id || rooms[0]?.id || 'room_1';
+    const targetRoom = rooms.find(r => r.id === assignedRoomId) || rooms[0];
+
+    const birthYear = parseInt(sisStudent.dateOfBirth.split('-')[0], 10) || 2005;
+    const age = new Date().getFullYear() - birthYear;
+
+    const studentName = sisStudent.fullName || sisStudent.name;
+    const cleanLogin = `STU-${sisStudent.rollNumber.replace(/[^a-zA-Z0-9]/g, '')}`;
+
+    const newStudentUser: User = {
+      id: `user_stu_${Date.now()}_${Math.random()}`,
+      loginId: cleanLogin,
+      dateOfBirth: sisStudent.dateOfBirth,
+      name: studentName,
+      email: sisStudent.officialCollegeEmail || sisStudent.email,
+      role: 'student',
+      roomNumber: targetRoom?.roomNumber || '101',
+      block: targetUnit?.name?.includes('Block-A') ? 'Block-A' : (targetUnit?.name?.includes('Block-B') ? 'Block-B' : 'Block-C'),
+      unitId: assignedUnitId,
+      unitName: targetUnit?.name || 'Unit 1',
+      age,
+      phone: sisStudent.phone,
+      avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
+      course: sisStudent.department || sisStudent.course,
+      year: sisStudent.year || '2nd Year',
+      isAdult: age >= 21,
+      roleTitle: age >= 21 ? 'Resident Student (Adult 21+)' : 'Resident Student',
+      rollNumber: sisStudent.rollNumber,
+      bloodGroup: sisStudent.bloodGroup,
+      guardianContact: sisStudent.parentContact,
+      contactNumber: sisStudent.phone
+    };
+
+    if (targetRoom) {
+      setRooms(prev => prev.map(r => {
+        if (r.id !== targetRoom.id) return r;
+        return {
+          ...r,
+          allocatedStudentIds: [...r.allocatedStudentIds, newStudentUser.id],
+          allocatedStudentNames: [...r.allocatedStudentNames, `${newStudentUser.name} (Age ${newStudentUser.age})`]
+        };
+      }));
+    }
+
+    const newFeeRecord: StudentFeeRecord = {
+      id: `fee_${Date.now()}_${Math.random()}`,
+      studentId: newStudentUser.id,
+      studentLoginId: newStudentUser.loginId,
+      studentName: newStudentUser.name,
+      roomNumber: newStudentUser.roomNumber || '101',
+      unitName: newStudentUser.unitName || 'Unit 1',
+      semester: `Semester ${sisStudent.semester || '3'} 2026`,
+      hostelRent: 18000,
+      messFees: 16500,
+      maintenanceFee: 2500,
+      totalAmount: 37000,
+      paidAmount: 0,
+      status: 'pending',
+      dueDate: '2026-12-15'
+    };
+
+    setSisStudents(prev => prev.map(s => {
+      if (s.rollNumber !== rollNumber) return s;
+      return { 
+        ...s, 
+        hostelAllocated: true, 
+        hostelEnrolled: true,
+        allocatedRoomNumber: targetRoom?.roomNumber || '101',
+        allocatedRoom: targetRoom?.roomNumber || '101'
+      };
+    }));
+
+    setUsers(prev => [newStudentUser, ...prev]);
+    setFees(prev => [newFeeRecord, ...prev]);
+
+    return {
+      success: true,
+      message: `Enrolled ${studentName} (${sisStudent.rollNumber}) to Room ${targetRoom?.roomNumber || '101'}! Login ID: ${newStudentUser.loginId}, Password: DOB (${sisStudent.dateOfBirth})`,
+      user: newStudentUser
+    };
+  };
+
+  // 2. Forgot Password Reset with OTP
+  const requestPasswordResetOtp = (loginIdOrContact: string) => {
+    const query = loginIdOrContact.trim().toLowerCase();
+    const user = users.find(u => 
+      u.loginId.toLowerCase() === query || 
+      u.email.toLowerCase() === query || 
+      u.phone.replace(/\s+/g, '') === query.replace(/\s+/g, '')
+    );
+
+    if (!user) {
+      return {
+        success: false,
+        message: 'No user account found matching that User ID, Email, or Phone number.'
+      };
+    }
+
+    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    const contactMethod: 'email' | 'phone' = user.email.toLowerCase().includes(query) ? 'email' : 'phone';
+
+    let maskedDestination = '';
+    if (contactMethod === 'email') {
+      const [userPart, domain] = user.email.split('@');
+      maskedDestination = `${userPart.slice(0, 2)}***@${domain}`;
+    } else {
+      maskedDestination = `${user.phone.slice(0, 4)}***${user.phone.slice(-3)}`;
+    }
+
+    const session: PasswordResetSession = {
+      userId: user.id,
+      loginId: user.loginId,
+      name: user.name,
+      contactMethod,
+      maskedDestination,
+      otp,
+      expiresAt: Date.now() + 10 * 60 * 1000
+    };
+
+    setResetSessions(prev => ({ ...prev, [user.loginId.toUpperCase()]: session }));
+
+    return {
+      success: true,
+      message: `OTP delivered successfully to registered ${contactMethod.toUpperCase()} (${maskedDestination}).`,
+      otp,
+      maskedDestination
+    };
+  };
+
+  const verifyOtpAndResetPassword = (loginId: string, otp: string, newPassword: string) => {
+    const key = loginId.trim().toUpperCase();
+    const session = resetSessions[key];
+
+    if (!session) {
+      return { success: false, message: 'No active OTP reset request found for this ID.' };
+    }
+
+    if (Date.now() > session.expiresAt) {
+      return { success: false, message: 'OTP has expired. Please request a fresh OTP.' };
+    }
+
+    if (session.otp.trim() !== otp.trim()) {
+      return { success: false, message: 'Invalid OTP code entered. Please check the 6-digit code.' };
+    }
+
+    if (!newPassword || newPassword.trim().length < 4) {
+      return { success: false, message: 'New password must be at least 4 characters long.' };
+    }
+
+    setUsers(prev => prev.map(u => {
+      if (u.loginId.toUpperCase() !== key) return u;
+      return {
+        ...u,
+        dateOfBirth: newPassword.trim()
+      };
+    }));
+
+    if (currentUser.loginId.toUpperCase() === key) {
+      setCurrentUser(prev => ({ ...prev, dateOfBirth: newPassword.trim() }));
+    }
+
+    setResetSessions(prev => {
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+
+    return {
+      success: true,
+      message: 'Password successfully reset! You can now log in with your new password.'
+    };
+  };
+
+  // 6. AI Document Soft-Copy Ingestion
+  const parseAndIngestRoomRegisterDocument = async (docText: string, fileName?: string) => {
+    await new Promise(r => setTimeout(r, 600));
+
+    const lines = docText.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+    const parsedStudents: Array<{
+      name: string;
+      rollNumber: string;
+      dob: string;
+      roomNumber: string;
+      block: string;
+      course: string;
+      phone: string;
+    }> = [];
+
+    for (const line of lines) {
+      const parts = line.split(/[,|\t;]+/).map(p => p.trim());
+      if (parts.length >= 4) {
+        if (parts[0].toLowerCase().includes('name') || parts[0].toLowerCase().includes('roll')) continue;
+        parsedStudents.push({
+          name: parts[0],
+          rollNumber: parts[1] || `2026-ENG-${Math.floor(100 + Math.random() * 900)}`,
+          dob: parts[2] || '2005-06-15',
+          roomNumber: parts[3] || '101',
+          block: parts[4] || 'Block-A',
+          course: parts[5] || 'B.Tech Engineering',
+          phone: parts[6] || `+91 ${Math.floor(9000000000 + Math.random() * 999999999)}`
+        });
+      }
+    }
+
+    if (parsedStudents.length === 0) {
+      return {
+        success: false,
+        enrolledCount: 0,
+        createdStudents: 0,
+        allocatedRooms: 0,
+        message: 'AI parser could not find valid student rows. Please provide format: Name, Roll Number, DOB, Room Number.',
+        rows: []
+      };
+    }
+
+    const createdUsers: User[] = [];
+    const createdFees: StudentFeeRecord[] = [];
+
+    parsedStudents.forEach(item => {
+      const birthYear = parseInt(item.dob.split('-')[0], 10) || 2005;
+      const age = new Date().getFullYear() - birthYear;
+      const cleanLogin = `STU-${item.rollNumber.replace(/[^a-zA-Z0-9]/g, '')}`;
+
+      const newUser: User = {
+        id: `user_ai_${Date.now()}_${Math.random()}`,
+        loginId: cleanLogin,
+        dateOfBirth: item.dob,
+        name: item.name,
+        email: `${item.name.toLowerCase().replace(/\s+/g, '.')}@hostel.edu`,
+        role: 'student',
+        roomNumber: item.roomNumber,
+        block: item.block,
+        unitId: units[0]?.id || 'unit_1',
+        unitName: units[0]?.name || 'Unit 1',
+        age,
+        phone: item.phone,
+        avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80',
+        course: item.course,
+        year: '2nd Year',
+        isAdult: age >= 21,
+        roleTitle: age >= 21 ? 'Resident Student (Adult 21+)' : 'Resident Student'
+      };
+
+      createdUsers.push(newUser);
+
+      createdFees.push({
+        id: `fee_ai_${Date.now()}_${Math.random()}`,
+        studentId: newUser.id,
+        studentLoginId: newUser.loginId,
+        studentName: newUser.name,
+        roomNumber: item.roomNumber,
+        unitName: 'Unit 1',
+        semester: 'Semester 2026',
+        hostelRent: 18000,
+        messFees: 16500,
+        maintenanceFee: 2500,
+        totalAmount: 37000,
+        paidAmount: 0,
+        status: 'pending',
+        dueDate: '2026-12-15'
+      });
+    });
+
+    setUsers(prev => [...createdUsers, ...prev]);
+    setFees(prev => [...createdFees, ...prev]);
+
+    return {
+      success: true,
+      enrolledCount: createdUsers.length,
+      createdStudents: createdUsers.length,
+      allocatedRooms: createdUsers.length,
+      message: `AI successfully extracted ${createdUsers.length} student records from ${fileName || 'document register'}, allocated rooms, and generated credentials!`,
+      rows: parsedStudents
+    };
+  };
+
+  // 7. Student Menu Majority Voting
+  const voteMenuOption = (pollId: string, optionId: string, voterId?: string) => {
+    const activeVoterId = voterId || currentUser.id;
+    setMenuPolls(prev => prev.map(poll => {
+      if (poll.id !== pollId) return poll;
+      if (poll.votedUserIds.includes(activeVoterId)) {
+        alert('You have already cast your vote for this meal poll!');
+        return poll;
+      }
+
+      const updatedOptions = poll.options.map(opt => {
+        if (opt.id !== optionId) return opt;
+        return { 
+          ...opt, 
+          votesCount: opt.votesCount + 1,
+          voters: [...(opt.voters || []), activeVoterId]
+        };
+      });
+
+      const winning = [...updatedOptions].sort((a, b) => b.votesCount - a.votesCount)[0];
+
+      return {
+        ...poll,
+        options: updatedOptions,
+        totalVotes: poll.totalVotes + 1,
+        winningOptionId: winning?.id,
+        votedUserIds: [...poll.votedUserIds, activeVoterId]
+      };
+    }));
+  };
+
+  const createMenuPoll = (pollData: Omit<MenuPoll, 'id' | 'totalVotes' | 'votedUserIds' | 'isAdoptedToMenu'>) => {
+    const newPoll: MenuPoll = {
+      ...pollData,
+      id: `poll_${Date.now()}`,
+      totalVotes: 0,
+      votedUserIds: [],
+      isAdoptedToMenu: false
+    };
+    setMenuPolls(prev => [newPoll, ...prev]);
+  };
+
+  const adoptWinningVoteIntoMenu = (pollId: string) => {
+    const poll = menuPolls.find(p => p.id === pollId);
+    if (!poll) return;
+
+    const winningOption = poll.options.find(o => o.id === poll.winningOptionId) || poll.options[0];
+    if (!winningOption) return;
+
+    updateMealItem(poll.day, poll.mealType, {
+      items: [winningOption.dishName],
+      time: poll.mealType === 'breakfast' ? '07:30 AM - 09:30 AM' : (poll.mealType === 'lunch' ? '12:30 PM - 02:30 PM' : '07:30 PM - 09:45 PM'),
+      calories: winningOption.calories,
+      protein: winningOption.protein,
+      carbs: '75g',
+      isSpecialDiet: true,
+      dietTags: [...winningOption.dietTags, '👑 Student Majority Voted'],
+      description: `Adopted from Student Majority Vote (${winningOption.votesCount} votes): ${winningOption.description}`
+    });
+
+    setMenuPolls(prev => prev.map(p => p.id === pollId ? { ...p, isAdoptedToMenu: true } : p));
+  };
+
+  const aiAutoAdoptAllWinningVotes = () => {
+    menuPolls.forEach(poll => {
+      adoptWinningVoteIntoMenu(poll.id);
+    });
+  };
+
+  // 8. Virtual ID Card Configuration
+  const updateIdCardConfig = (updates: Partial<HostelIdCardConfig>) => {
+    setIdCardConfig(prev => ({ ...prev, ...updates }));
+  };
+
+  // 9. AI Grievance Majority Clustering
+  const resolveComplaintClusterWithAi = (clusterId: string, customNotes?: string) => {
+    const targetCluster = complaintClusters.find(c => c.id === clusterId);
+    if (!targetCluster) return;
+
+    const resolutionText = customNotes || targetCluster.aiActionPlan;
+
+    setComplaints(prev => prev.map(comp => {
+      if (!targetCluster.complaintIds.includes(comp.id) && comp.category !== targetCluster.category) return comp;
+      return {
+        ...comp,
+        status: 'resolved',
+        resolvedAt: new Date().toISOString(),
+        resolutionNotes: `AI Majority Resolution: ${resolutionText}`,
+        comments: [
+          ...comp.comments,
+          {
+            id: `comm_cluster_${Date.now()}`,
+            authorId: currentUser.id,
+            authorName: currentUser.name,
+            authorRole: currentUser.role,
+            text: `⚡ MAJORITY GRIEVANCE RESOLVED BY AI: ${resolutionText}`,
+            createdAt: new Date().toISOString()
+          }
+        ]
+      };
+    }));
+
+    if (targetCluster.category === 'hot_water') {
+      const b3Geyser = hotWaterStatus.find(h => h.block === 'Block-B' && h.floor === 3);
+      if (b3Geyser) {
+        updateGeyserStatus(b3Geyser.id, 'operational', 48);
+      }
+    }
+
+    setComplaintClusters(prev => prev.map(c => c.id === clusterId ? { ...c, status: 'resolved' } : c));
+  };
+
   const resetToDefaults = () => {
     localStorage.clear();
     setHostel(INITIAL_HOSTEL);
@@ -1138,6 +1602,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setHotWaterStatus(INITIAL_HOT_WATER_STATUS);
     setGatePasses(INITIAL_GATE_PASSES);
     setAnnouncements(INITIAL_ANNOUNCEMENTS);
+    setSisStudents(INITIAL_SIS_STUDENTS);
+    setMenuPolls(INITIAL_MENU_POLLS);
+    setIdCardConfig(INITIAL_ID_CARD_CONFIG);
+    setComplaintClusters(INITIAL_COMPLAINT_CLUSTERS);
     setSkippedMeals({});
   };
 
@@ -1197,6 +1665,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         markGateArrival,
         cancelGatePass,
         addAnnouncement,
+        sisStudents,
+        syncCollegeSis,
+        enrollStudentFromSis,
+        requestPasswordResetOtp,
+        verifyOtpAndResetPassword,
+        parseAndIngestRoomRegisterDocument,
+        menuPolls,
+        voteMenuOption,
+        createMenuPoll,
+        adoptWinningVoteIntoMenu,
+        aiAutoAdoptAllWinningVotes,
+        idCardConfig,
+        updateIdCardConfig,
+        complaintClusters,
+        resolveComplaintClusterWithAi,
         resetToDefaults
       }}
     >

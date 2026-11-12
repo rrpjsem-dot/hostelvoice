@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useApp } from '@/context/AppContext';
-import { Building2, CheckCircle2, X, Plus, Sparkles, Shield, User, Calendar, MapPin, Phone, Mail } from 'lucide-react';
+import { Building2, CheckCircle2, X, Plus, Sparkles, Shield, User, Calendar, MapPin, Phone, Mail, Navigation } from 'lucide-react';
 import { LocationBadge } from '@/components/LocationBadge';
 
 interface Props {
@@ -16,15 +16,38 @@ export function CreateHostelModal({ isOpen, onClose }: Props) {
   const [name, setName] = useState('Imperial Engineering Campus Hostel');
   const [campus, setCampus] = useState('North Tech Campus, Sector 4');
   const [address, setAddress] = useState('Hostel Enclave, University Boulevard, Pin 400076');
+  const [isLocating, setIsLocating] = useState(false);
   const [totalUnits, setTotalUnits] = useState(3);
   const [floorsPerUnit, setFloorsPerUnit] = useState(3);
-  const [roomsPerFloor, setRoomsPerFloor] = useState(6);
+  const [roomsPerFloor, setRoomsPerFloor] = useState(16); // Can be > 12
   const [wardenName, setWardenName] = useState('Dr. S. Kulkarni');
   const [wardenDob, setWardenDob] = useState('1970-05-15');
   const [wardenContact, setWardenContact] = useState('+91 98555 66778');
   const [wardenEmail, setWardenEmail] = useState('chief.warden@hostel.edu');
 
   if (!isOpen) return null;
+
+  const handleAutofillLocation = () => {
+    setIsLocating(true);
+    if (typeof window !== 'undefined' && 'geolocation' in navigator) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const coords = `${pos.coords.latitude.toFixed(4)}°N, ${pos.coords.longitude.toFixed(4)}°E (±${Math.round(pos.coords.accuracy)}m)`;
+          setAddress(`Hostel Complex, Main Campus [Live GPS: ${coords}]`);
+          setCampus(`Campus Sector A [GPS: ${pos.coords.latitude.toFixed(3)}°N, ${pos.coords.longitude.toFixed(3)}°E]`);
+          setIsLocating(false);
+        },
+        () => {
+          setAddress(`Hostel Complex, University Boulevard [GPS: 19.0760°N, 72.8777°E]`);
+          setIsLocating(false);
+        },
+        { timeout: 7000 }
+      );
+    } else {
+      setAddress(`Hostel Complex, University Boulevard [GPS: 19.0760°N, 72.8777°E]`);
+      setIsLocating(false);
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -105,7 +128,18 @@ export function CreateHostelModal({ isOpen, onClose }: Props) {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Address / Landmark:</label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-xs font-semibold text-gray-700">Address / Landmark:</label>
+                  <button
+                    type="button"
+                    onClick={handleAutofillLocation}
+                    disabled={isLocating}
+                    className="text-[10px] bg-purple-100 hover:bg-purple-200 text-purple-700 px-2 py-0.5 rounded-md font-bold flex items-center gap-1 transition-all"
+                  >
+                    <Navigation className="w-2.5 h-2.5" />
+                    <span>{isLocating ? 'Locating...' : 'Autofill Current Location'}</span>
+                  </button>
+                </div>
                 <input
                   type="text"
                   required
@@ -121,7 +155,7 @@ export function CreateHostelModal({ isOpen, onClose }: Props) {
           <div className="space-y-3 bg-blue-50/50 p-4 rounded-2xl border border-blue-100">
             <h3 className="text-xs font-bold uppercase tracking-wider text-blue-900 flex items-center gap-1.5">
               <Sparkles className="w-4 h-4 text-blue-600" />
-              2. Units & Rooms Configuration
+              2. Units & Rooms Configuration (Uncapped Room Count)
             </h3>
 
             <div className="grid grid-cols-3 gap-3">
@@ -130,13 +164,13 @@ export function CreateHostelModal({ isOpen, onClose }: Props) {
                 <input
                   type="number"
                   min={1}
-                  max={6}
+                  max={20}
                   required
                   value={totalUnits}
                   onChange={(e) => setTotalUnits(Number(e.target.value))}
                   className="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 bg-white"
                 />
-                <span className="text-[10px] text-gray-400">e.g. Unit 1 (Block-A), Unit 2 (Block-B)</span>
+                <span className="text-[10px] text-gray-400">e.g. Unit 1 (Block-A)</span>
               </div>
 
               <div>
@@ -144,7 +178,7 @@ export function CreateHostelModal({ isOpen, onClose }: Props) {
                 <input
                   type="number"
                   min={1}
-                  max={6}
+                  max={20}
                   required
                   value={floorsPerUnit}
                   onChange={(e) => setFloorsPerUnit(Number(e.target.value))}
@@ -158,13 +192,13 @@ export function CreateHostelModal({ isOpen, onClose }: Props) {
                 <input
                   type="number"
                   min={1}
-                  max={12}
+                  max={200}
                   required
                   value={roomsPerFloor}
                   onChange={(e) => setRoomsPerFloor(Number(e.target.value))}
                   className="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 bg-white"
                 />
-                <span className="text-[10px] text-gray-400">e.g. 6 rooms (101-106)</span>
+                <span className="text-[10px] text-emerald-700 font-semibold">Uncapped (Can be &gt;12 rooms)</span>
               </div>
             </div>
 

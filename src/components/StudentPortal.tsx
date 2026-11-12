@@ -8,7 +8,6 @@ import {
   Sparkles, 
   Wrench, 
   ShieldCheck, 
-  QrCode, 
   Flame, 
   Clock, 
   ThumbsUp, 
@@ -30,7 +29,13 @@ import {
   CreditCard,
   Download,
   Bell,
-  Users
+  Users,
+  Ticket,
+  RotateCw,
+  Printer,
+  Navigation,
+  Vote,
+  Award
 } from 'lucide-react';
 import { 
   MealType, 
@@ -72,19 +77,26 @@ export function StudentPortal() {
     createGatePass,
     markGateDeparture,
     markGateArrival,
-    cancelGatePass
+    cancelGatePass,
+    menuPolls,
+    voteMenuOption,
+    idCardConfig
   } = useApp();
 
-  const [activeTab, setActiveTab] = useState<'room' | 'complaints' | 'mess' | 'fees' | 'gatepass' | 'notices'>('room');
+  const [activeTab, setActiveTab] = useState<'room' | 'complaints' | 'mess' | 'fees' | 'gatepass' | 'notices' | 'idcard'>('room');
   const [selectedDay, setSelectedDay] = useState<DayOfWeek>('Monday');
+  const [idCardSide, setIdCardSide] = useState<'front' | 'back'>('front');
   
   // Modals state
   const [showNewComplaintModal, setShowNewComplaintModal] = useState(false);
   const [showCameraModal, setShowCameraModal] = useState(false);
   const [compLocation, setCompLocation] = useState<string | null>(null);
+  const [compCustomLocation, setCompCustomLocation] = useState('');
   const [gpLocation, setGpLocation] = useState<string | null>(null);
   const [mealLocation, setMealLocation] = useState<string | null>(null);
+  const [mealCustomLocation, setMealCustomLocation] = useState('');
   const [cleanLocation, setCleanLocation] = useState<string | null>(null);
+  const [cleanCustomLocation, setCleanCustomLocation] = useState('');
   const [studentLiveLocation, setStudentLiveLocation] = useState<string | null>(null);
   const [showMealFeedbackModal, setShowMealFeedbackModal] = useState<{ open: boolean; mealType: MealType; day: DayOfWeek }>({
     open: false,
@@ -100,6 +112,37 @@ export function StudentPortal() {
   const [newCompCategory, setNewCompCategory] = useState<ComplaintCategory>('mess_food');
   const [newCompPriority, setNewCompPriority] = useState<ComplaintPriority>('high');
   const [newCompPhoto, setNewCompPhoto] = useState('');
+
+  const handleAutofillLocationFor = (type: 'complaint' | 'gatepass' | 'mess' | 'clean') => {
+    if (typeof window !== 'undefined' && 'geolocation' in navigator) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const locStr = `${pos.coords.latitude.toFixed(4)}°N, ${pos.coords.longitude.toFixed(4)}°E (±${Math.round(pos.coords.accuracy)}m)`;
+          if (type === 'complaint') {
+            setCompCustomLocation(`Room ${myRoom?.roomNumber || '304'} [Live GPS: ${locStr}]`);
+            setCompLocation(locStr);
+          } else if (type === 'gatepass') {
+            setGpDestination((prev) => prev ? `${prev} [Exit GPS: ${locStr}]` : `City Library [Exit GPS: ${locStr}]`);
+            setGpLocation(locStr);
+          } else if (type === 'mess') {
+            setMealCustomLocation(`Mess Dining Table [GPS: ${locStr}]`);
+            setMealLocation(locStr);
+          } else if (type === 'clean') {
+            setCleanCustomLocation(`Room ${myRoom?.roomNumber || '304'}, Floor 3 [GPS: ${locStr}]`);
+            setCleanLocation(locStr);
+          }
+        },
+        () => {
+          const fallback = 'Hostel Complex [19.0760°N, 72.8777°E]';
+          if (type === 'complaint') setCompCustomLocation(`Room ${myRoom?.roomNumber || '304'} [${fallback}]`);
+          if (type === 'gatepass') setGpDestination((prev) => prev ? `${prev} [${fallback}]` : `City Library [${fallback}]`);
+          if (type === 'mess') setMealCustomLocation(`Mess Dining Hall [${fallback}]`);
+          if (type === 'clean') setCleanCustomLocation(`Room ${myRoom?.roomNumber || '304'} [${fallback}]`);
+        },
+        { timeout: 6000 }
+      );
+    }
+  };
 
   const handleGetGeoLocation = () => {
     if (typeof window !== 'undefined' && navigator.geolocation) {
@@ -176,8 +219,9 @@ export function StudentPortal() {
     e.preventDefault();
     if (!newCompTitle.trim() || !newCompDesc.trim()) return;
 
-    const finalDesc = compLocation
-      ? `${newCompDesc}\n\n[📍 Verified GPS Location: ${compLocation}]`
+    const locTag = compCustomLocation || compLocation;
+    const finalDesc = locTag
+      ? `${newCompDesc}\n\n[📍 Incident Location: ${locTag}]`
       : newCompDesc;
 
     addComplaint({
@@ -186,18 +230,20 @@ export function StudentPortal() {
       category: newCompCategory,
       priority: newCompPriority,
       photoUrl: newCompPhoto || undefined,
-      locationCoords: compLocation || undefined
+      locationCoords: locTag || undefined
     });
 
     setNewCompTitle('');
     setNewCompDesc('');
     setNewCompPhoto('');
     setCompLocation(null);
+    setCompCustomLocation('');
     setShowNewComplaintModal(false);
   };
 
   const handleMealFeedbackSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const locTag = mealCustomLocation || mealLocation || studentLiveLocation || undefined;
     addMealFeedback({
       day: showMealFeedbackModal.day,
       mealType: showMealFeedbackModal.mealType,
@@ -207,24 +253,27 @@ export function StudentPortal() {
       hygieneRating: mealHygieneVal,
       tags: mealTagsVal,
       comment: mealCommentVal,
-      locationCoords: mealLocation || studentLiveLocation || undefined
+      locationCoords: locTag
     });
 
     setShowMealFeedbackModal({ open: false, mealType: 'lunch', day: 'Monday' });
     setMealCommentVal('');
     setMealLocation(null);
+    setMealCustomLocation('');
   };
 
   const handleCleaningSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const locTag = cleanCustomLocation || cleanLocation || studentLiveLocation || undefined;
     requestCleaning({
       date: cleanDate,
       timeSlot: cleanTimeSlot,
       specialInstructions: cleanNotes,
-      locationCoords: cleanLocation || studentLiveLocation || undefined
+      locationCoords: locTag
     });
     setCleanNotes('');
     setCleanLocation(null);
+    setCleanCustomLocation('');
     setShowCleaningModal(false);
   };
 
@@ -315,7 +364,7 @@ export function StudentPortal() {
             <div className="p-3 rounded-xl border border-white/15 bg-white/5 text-xs backdrop-blur-xs text-blue-200">
               <div className="flex items-center justify-between font-semibold">
                 <span className="flex items-center gap-1">
-                  <QrCode className="w-3.5 h-3.5" /> Gate Outpass
+                  <Ticket className="w-3.5 h-3.5" /> Gate Outpass
                 </span>
                 <span className="text-[10px] bg-blue-500/30 text-blue-200 px-1 rounded">21+ Self</span>
               </div>
@@ -398,7 +447,7 @@ export function StudentPortal() {
             activeTab === 'gatepass' ? 'bg-emerald-600 text-white shadow-xs' : 'text-gray-600 hover:bg-gray-100'
           }`}
         >
-          <QrCode className="w-4 h-4" />
+          <Ticket className="w-4 h-4" />
           <span>5. Instant 21+ Gate Pass</span>
           {myActivePass && <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>}
         </button>
@@ -411,6 +460,16 @@ export function StudentPortal() {
         >
           <Bell className="w-4 h-4" />
           <span>6. Notifications ({announcements.length})</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab('idcard')}
+          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl transition-all ${
+            activeTab === 'idcard' ? 'bg-teal-700 text-white shadow-xs' : 'text-gray-600 hover:bg-gray-100'
+          }`}
+        >
+          <CreditCard className="w-4 h-4" />
+          <span>7. Virtual ID Card</span>
         </button>
       </div>
 
@@ -736,6 +795,104 @@ export function StudentPortal() {
             </button>
           </div>
 
+          {/* Democratic Student Majority Menu Voting */}
+          <div className="bg-white rounded-2xl p-6 border-2 border-amber-200 shadow-xs space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 pb-3">
+              <div>
+                <h3 className="text-base font-bold text-gray-950 flex items-center gap-2">
+                  <Vote className="w-5 h-5 text-amber-600" />
+                  <span>Student Mess Menu Majority Voting (Democratic Food Choice)</span>
+                </h3>
+                <p className="text-xs text-gray-600 mt-0.5">
+                  Vote for your favorite dishes. The dish with the highest student majority is adopted by the Mess Incharge &amp; AI into the weekly diet plan!
+                </p>
+              </div>
+              <span className="bg-amber-100 text-amber-900 text-xs font-bold px-3 py-1 rounded-full self-start sm:self-auto">
+                🗳️ {menuPolls.filter(p => p.status === 'active').length} Active Polls
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {menuPolls.map(poll => {
+                const totalVotes = poll.totalVotes || 1;
+                const winnerOption = [...poll.options].sort((a, b) => b.votesCount - a.votesCount)[0];
+
+                return (
+                  <div key={poll.id} className="bg-gradient-to-br from-amber-50/50 to-orange-50/40 p-4 rounded-xl border border-amber-200/80 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <span className="text-[10px] uppercase font-bold tracking-wider text-amber-800 bg-amber-200/60 px-2 py-0.5 rounded">
+                          {poll.day} • {poll.mealType.toUpperCase()}
+                        </span>
+                        <h4 className="font-bold text-gray-900 text-sm mt-1">{poll.title}</h4>
+                      </div>
+                      <span className="text-[11px] font-mono text-gray-500">
+                        Total: <strong>{poll.totalVotes}</strong> votes
+                      </span>
+                    </div>
+
+                    <p className="text-xs text-gray-600">{poll.description}</p>
+
+                    <div className="space-y-2 pt-1">
+                      {poll.options.map(opt => {
+                        const pct = Math.round((opt.votesCount / totalVotes) * 100);
+                        const isUserVoted = (opt.voters || []).includes(currentUser.id);
+                        const isLeading = winnerOption && winnerOption.id === opt.id && opt.votesCount > 0;
+
+                        return (
+                          <div 
+                            key={opt.id}
+                            className={`p-3 rounded-xl border transition-all ${
+                              isUserVoted ? 'bg-amber-100/80 border-amber-400 ring-1 ring-amber-300' : 'bg-white border-gray-200 hover:border-amber-300'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between text-xs mb-1.5">
+                              <span className="font-bold text-gray-900 flex items-center gap-1.5">
+                                {opt.dishName}
+                                {isLeading && (
+                                  <span className="bg-amber-500 text-slate-950 text-[10px] px-1.5 py-0.2 rounded font-bold">
+                                    👑 Majority Leader
+                                  </span>
+                                )}
+                              </span>
+                              <div className="flex items-center gap-2">
+                                <span className="font-mono text-xs font-bold text-gray-700">{opt.votesCount} ({pct}%)</span>
+                                <button
+                                  type="button"
+                                  onClick={() => voteMenuOption(poll.id, opt.id, currentUser.id)}
+                                  className={`text-[11px] font-bold px-2.5 py-1 rounded-lg transition-all ${
+                                    isUserVoted 
+                                      ? 'bg-emerald-600 text-white' 
+                                      : 'bg-amber-600 hover:bg-amber-700 text-white shadow-xs'
+                                  }`}
+                                >
+                                  {isUserVoted ? '✓ Voted' : 'Vote'}
+                                </button>
+                              </div>
+                            </div>
+
+                            {/* Progress Bar */}
+                            <div className="w-full bg-gray-200 h-2 rounded-full overflow-hidden">
+                              <div 
+                                className={`h-full transition-all duration-500 ${isLeading ? 'bg-amber-500' : 'bg-blue-500'}`}
+                                style={{ width: `${pct}%` }}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    <div className="text-[11px] text-gray-500 flex items-center justify-between pt-1 border-t border-amber-200/50">
+                      <span>Deadline: {poll.votingDeadline}</span>
+                      <span className="font-semibold text-amber-800">Winning choice prepares in mess</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
           {/* Day of Week Selector */}
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1 bg-white p-2 rounded-2xl border border-gray-200">
             {(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] as DayOfWeek[]).map(day => (
@@ -1002,23 +1159,47 @@ export function StudentPortal() {
                   />
                 </div>
 
-                {/* QR Simulation */}
-                <div className="flex flex-col items-center p-4 bg-slate-900 text-white rounded-2xl shrink-0 w-64 text-center">
-                  <div className="w-28 h-28 bg-white p-2 rounded-xl grid grid-cols-5 gap-1">
-                    {Array.from({ length: 25 }).map((_, i) => (
-                      <div key={i} className={i % 2 === 0 ? 'bg-black' : 'bg-white'} />
-                    ))}
+                {/* Digital High-Contrast Passcard (No QR Required) */}
+                <div className="flex flex-col justify-between p-5 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white rounded-2xl shrink-0 w-72 text-center border-2 border-emerald-400/50 shadow-xl">
+                  <div className="space-y-1">
+                    <span className="text-[10px] uppercase tracking-widest text-emerald-400 font-bold block">
+                      OFFICIAL DIGITAL GATE PASS
+                    </span>
+                    <span className="text-[11px] text-gray-300">Fast Numeric Verification</span>
                   </div>
-                  <span className="text-xs font-mono font-bold mt-2 text-emerald-300">
-                    {myActivePass.passCode}
-                  </span>
-                  <p className="text-[10px] text-gray-400 mt-1">Show to Gate Security Guard</p>
+
+                  <div className="my-3 py-3 px-2 bg-white/10 rounded-xl border border-white/20">
+                    <span className="text-[10px] text-gray-400 uppercase tracking-wider block font-semibold">Pass Identification Code</span>
+                    <span className="text-xl font-mono font-black tracking-wider text-emerald-300 select-all block mt-0.5">
+                      {myActivePass.passCode}
+                    </span>
+                  </div>
+
+                  <div className="space-y-1.5 text-[11px] text-left border-t border-white/10 pt-2.5">
+                    <div className="flex justify-between">
+                      <span className="text-gray-400">Resident:</span>
+                      <span className="font-semibold">{myActivePass.studentName}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-400">Age Status:</span>
+                      <span className="text-emerald-300 font-bold">21+ Independent</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-400">Verification:</span>
+                      <span className="text-blue-300 font-mono">No QR • Direct Code</span>
+                    </div>
+                  </div>
+
+                  <div className="mt-3 pt-2 border-t border-white/10 flex items-center justify-center gap-1.5 text-[10px] text-emerald-400">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>State this Code to Gate Security</span>
+                  </div>
                 </div>
               </div>
             </div>
           ) : (
             <div className="bg-white rounded-2xl p-8 border border-gray-200 text-center space-y-3">
-              <QrCode className="w-12 h-12 text-emerald-600 mx-auto" />
+              <Ticket className="w-12 h-12 text-emerald-600 mx-auto" />
               <h3 className="font-bold text-gray-900 text-base">No Active Gate Pass</h3>
               <p className="text-xs text-gray-500 max-w-md mx-auto">
                 Generate your 21+ adult gate outpass in 10 seconds without waiting for any approvals.
@@ -1056,6 +1237,214 @@ export function StudentPortal() {
               </p>
             </div>
           ))}
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* TAB 7: VIRTUAL HOSTEL ID CARD (Warden Configured)                        */}
+      {/* ========================================================================= */}
+      {activeTab === 'idcard' && (
+        <div className="space-y-6">
+          <div className="bg-gradient-to-r from-teal-800 via-cyan-900 to-slate-900 text-white p-6 rounded-2xl shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-xl font-bold">Official Digital Hostel Resident ID Card</span>
+                <span className="bg-white/20 text-teal-200 text-xs px-2.5 py-0.5 rounded-full font-semibold">
+                  Warden Verified • Double-Sided
+                </span>
+              </div>
+              <p className="text-teal-100 text-xs mt-1 max-w-2xl">
+                Configured and authorized by <strong>Chief Warden ({idCardConfig.wardenSignatureText})</strong>. Contains your official hostel room allotment, emergency contacts, and independent resident verification.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setIdCardSide(prev => prev === 'front' ? 'back' : 'front')}
+                className="bg-white/10 hover:bg-white/20 text-white border border-white/20 font-bold px-3.5 py-2 rounded-xl text-xs flex items-center gap-1.5 transition-all"
+              >
+                <RotateCw className="w-3.5 h-3.5" />
+                <span>Flip to {idCardSide === 'front' ? 'Back' : 'Front'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="bg-teal-500 hover:bg-teal-600 text-slate-950 font-bold px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 shadow-md transition-all"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                <span>Print / Download</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Double Sided ID Card Display */}
+          <div className="flex justify-center p-4">
+            <div className="w-full max-w-md">
+              {idCardSide === 'front' ? (
+                /* FRONT SIDE */
+                <div className="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white rounded-3xl p-6 shadow-2xl border-2 border-teal-500/40 relative overflow-hidden space-y-4">
+                  {/* Watermark / Pattern */}
+                  <div className="absolute -right-8 -top-8 w-40 h-40 bg-teal-500/10 rounded-full blur-2xl pointer-events-none" />
+
+                  {/* Header */}
+                  <div className="text-center border-b border-white/10 pb-3">
+                    <span className="text-[10px] text-teal-300 font-bold uppercase tracking-widest block">
+                      {idCardConfig.collegeName}
+                    </span>
+                    <h3 className="text-base font-black tracking-wide text-white mt-0.5">
+                      {idCardConfig.hostelName}
+                    </h3>
+                    <span className="text-[9px] text-gray-400 block">
+                      {idCardConfig.affiliationText}
+                    </span>
+                  </div>
+
+                  {/* Photo & Main Resident Details */}
+                  <div className="flex items-center gap-4">
+                    <div className="relative shrink-0">
+                      <img 
+                        src={currentUser.avatar} 
+                        alt={currentUser.name} 
+                        className="w-24 h-28 object-cover rounded-2xl border-2 border-teal-400/60 shadow-lg"
+                      />
+                      <span className="absolute -bottom-2 inset-x-0 mx-auto text-center bg-teal-500 text-slate-950 text-[8px] font-black uppercase px-1 py-0.2 rounded-full w-20 shadow-xs">
+                        VERIFIED
+                      </span>
+                    </div>
+
+                    <div className="space-y-1 text-xs flex-1">
+                      <h4 className="text-base font-bold text-white leading-tight">{currentUser.name}</h4>
+                      <p className="text-teal-300 font-mono text-[11px] font-bold">
+                        Roll: {currentUser.rollNumber || 'BT22CSE042'}
+                      </p>
+                      <p className="text-gray-300 text-[11px]">
+                        Login ID: <strong className="text-white font-mono">{currentUser.loginId}</strong>
+                      </p>
+                      <p className="text-gray-300 text-[11px]">
+                        Room: <strong className="text-amber-400 font-bold">{myRoom ? `Room ${myRoom.roomNumber} (${myRoom.unitName})` : 'Room 304 (Unit 1)'}</strong>
+                      </p>
+                      <p className="text-emerald-300 text-[10px] font-bold">
+                        ✓ Age 21+ Resident (DOB: {currentUser.dateOfBirth})
+                      </p>
+                      {idCardConfig.showBloodGroup && (
+                        <p className="text-rose-300 text-[10px] font-bold">
+                          Blood Group: {currentUser.bloodGroup || 'O+'}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Barcode & Warden Signature Seal */}
+                  <div className="border-t border-white/10 pt-3 flex items-end justify-between">
+                    <div>
+                      {/* Barcode representation */}
+                      <div className="h-6 flex items-end gap-1 opacity-80">
+                        {Array.from({ length: 24 }).map((_, i) => (
+                          <div 
+                            key={i} 
+                            className={`bg-white ${i % 3 === 0 ? 'w-1 h-6' : i % 2 === 0 ? 'w-0.5 h-5' : 'w-0.5 h-4'}`} 
+                          />
+                        ))}
+                      </div>
+                      <span className="text-[9px] font-mono text-gray-400 block mt-1">
+                        ID: HV-{currentUser.loginId}-AUTH
+                      </span>
+                    </div>
+
+                    {idCardConfig.showWardenSignature && (
+                      <div className="text-right">
+                        <span className="font-serif italic text-teal-300 text-xs block font-bold">
+                          {idCardConfig.wardenSignatureText}
+                        </span>
+                        <span className="text-[9px] text-gray-400 uppercase tracking-wider block">
+                          {idCardConfig.wardenTitle}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex items-center justify-between text-[10px] text-gray-400 pt-1 border-t border-white/5">
+                    <span>Valid Until: <strong>{idCardConfig.validUntil}</strong></span>
+                    <button 
+                      onClick={() => setIdCardSide('back')}
+                      className="text-teal-400 hover:text-teal-300 font-bold flex items-center gap-1"
+                    >
+                      <span>Show Card Back</span>
+                      <ChevronRight className="w-3 h-3" />
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                /* BACK SIDE */
+                <div className="bg-gradient-to-br from-slate-900 via-slate-950 to-indigo-950 text-white rounded-3xl p-6 shadow-2xl border-2 border-teal-500/40 space-y-4">
+                  <div className="border-b border-white/10 pb-3 flex items-center justify-between">
+                    <div>
+                      <span className="text-[10px] text-teal-400 font-bold uppercase tracking-wider">
+                        HOSTEL RESIDENCE COMPLIANCE
+                      </span>
+                      <h4 className="text-sm font-bold text-white">Emergency & Terms of Stay</h4>
+                    </div>
+                    <span className="bg-teal-500/20 text-teal-300 text-[10px] px-2 py-0.5 rounded font-mono font-bold">
+                      SIDE 2
+                    </span>
+                  </div>
+
+                  <div className="space-y-2.5 text-xs">
+                    <div className="bg-white/5 p-3 rounded-xl border border-white/10">
+                      <span className="text-[10px] text-gray-400 uppercase font-bold block mb-1">
+                        24x7 Emergency Contact Numbers:
+                      </span>
+                      <p className="font-mono text-amber-300 font-bold">
+                        Helpline: {idCardConfig.emergencyHelpline}
+                      </p>
+                      {idCardConfig.showEmergencyContact && (
+                        <>
+                          <p className="font-mono text-gray-300 text-[11px] mt-0.5">
+                            Guardian: {currentUser.guardianContact || '+91 98220 11223'}
+                          </p>
+                          <p className="font-mono text-gray-300 text-[11px]">
+                            Student Phone: {currentUser.contactNumber || '+91 98765 43210'}
+                          </p>
+                        </>
+                      )}
+                    </div>
+
+                    {idCardConfig.showAddress && (
+                      <div className="bg-white/5 p-3 rounded-xl border border-white/10">
+                        <span className="text-[10px] text-gray-400 uppercase font-bold block mb-1">
+                          Official Campus Address:
+                        </span>
+                        <p className="text-gray-200 text-[11px] leading-relaxed">
+                          {idCardConfig.hostelName}, University Campus Enclave, Sector 4, Boulevard Road, Pin 400076.
+                        </p>
+                      </div>
+                    )}
+
+                    <div className="bg-teal-950/50 p-3 rounded-xl border border-teal-500/30">
+                      <span className="text-[10px] text-teal-300 uppercase font-bold block mb-1">
+                        Official Directives & Gate Policy:
+                      </span>
+                      <p className="text-teal-100 text-[11px] leading-relaxed">
+                        {idCardConfig.rulesText}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between text-[10px] text-gray-400 pt-2 border-t border-white/10">
+                    <span className="font-mono text-[9px] text-gray-500">Security Checkpoint Verified</span>
+                    <button 
+                      onClick={() => setIdCardSide('front')}
+                      className="text-teal-400 hover:text-teal-300 font-bold flex items-center gap-1"
+                    >
+                      <RotateCw className="w-3 h-3" />
+                      <span>Flip to Front</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
         </div>
       )}
 
@@ -1100,6 +1489,27 @@ export function StudentPortal() {
                   placeholder="e.g. Tasteless watery dal in dinner or Cold water on 3rd floor"
                   value={newCompTitle}
                   onChange={(e) => setNewCompTitle(e.target.value)}
+                  className="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block font-bold text-gray-700 uppercase text-xs">Incident Location / Room:</label>
+                  <button
+                    type="button"
+                    onClick={() => handleAutofillLocationFor('complaint')}
+                    className="text-[10px] font-bold text-blue-600 hover:text-blue-800 bg-blue-50 px-2 py-0.5 rounded flex items-center gap-1 transition-all"
+                  >
+                    <Navigation className="w-2.5 h-2.5" />
+                    <span>Autofill Current Location</span>
+                  </button>
+                </div>
+                <input
+                  type="text"
+                  placeholder="e.g. Room 304, Unit 1 or Mess Hall Table 4"
+                  value={compCustomLocation}
+                  onChange={(e) => setCompCustomLocation(e.target.value)}
                   className="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500"
                 />
               </div>
@@ -1236,6 +1646,27 @@ export function StudentPortal() {
                 />
               </div>
 
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block font-bold text-gray-700 uppercase text-xs">Dining Table / Mess Spot:</label>
+                  <button
+                    type="button"
+                    onClick={() => handleAutofillLocationFor('mess')}
+                    className="text-[10px] font-bold text-amber-700 hover:text-amber-900 bg-amber-50 px-2 py-0.5 rounded flex items-center gap-1 transition-all"
+                  >
+                    <Navigation className="w-2.5 h-2.5" />
+                    <span>Autofill Current Location</span>
+                  </button>
+                </div>
+                <input
+                  type="text"
+                  placeholder="e.g. Mess Hall Table 5 or North Dining Wing"
+                  value={mealCustomLocation}
+                  onChange={(e) => setMealCustomLocation(e.target.value)}
+                  className="w-full border border-gray-300 rounded-xl px-3 py-2 text-xs"
+                />
+              </div>
+
               {/* Mess Dining Live GPS Verification */}
               <LocationBadge 
                 autoRequest={true}
@@ -1271,7 +1702,17 @@ export function StudentPortal() {
             <h3 className="font-bold text-gray-900 text-base">Generate 21+ Gate Outpass</h3>
             <form onSubmit={handleGatePassSubmit} className="space-y-4 text-xs">
               <div>
-                <label className="block font-bold text-gray-700 uppercase mb-1">Destination:</label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block font-bold text-gray-700 uppercase">Destination:</label>
+                  <button
+                    type="button"
+                    onClick={() => handleAutofillLocationFor('gatepass')}
+                    className="text-[10px] font-bold text-emerald-700 hover:text-emerald-900 bg-emerald-50 px-2 py-0.5 rounded flex items-center gap-1 transition-all"
+                  >
+                    <Navigation className="w-2.5 h-2.5" />
+                    <span>Autofill Current Location</span>
+                  </button>
+                </div>
                 <input
                   type="text"
                   required
@@ -1301,7 +1742,7 @@ export function StudentPortal() {
               />
 
               <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-100 text-emerald-900">
-                <strong>✓ Auto-Approved:</strong> Age 21 verified. Instant QR outpass registered for Gate Security.
+                <strong>✓ Auto-Approved:</strong> Age 21 verified. Instant digital pass code generated for Gate Security (No QR code required).
               </div>
 
               <div className="flex justify-end gap-2 pt-2">
@@ -1342,6 +1783,27 @@ export function StudentPortal() {
                   <option value="02:00 PM - 04:00 PM">Afternoon (02:00 PM - 04:00 PM)</option>
                   <option value="04:00 PM - 06:00 PM">Evening (04:00 PM - 06:00 PM)</option>
                 </select>
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block font-bold text-gray-700 uppercase">Room Spot / Balcony:</label>
+                  <button
+                    type="button"
+                    onClick={() => handleAutofillLocationFor('clean')}
+                    className="text-[10px] font-bold text-cyan-700 hover:text-cyan-900 bg-cyan-50 px-2 py-0.5 rounded flex items-center gap-1 transition-all"
+                  >
+                    <Navigation className="w-2.5 h-2.5" />
+                    <span>Autofill Current Location</span>
+                  </button>
+                </div>
+                <input
+                  type="text"
+                  placeholder="e.g. Room 304, Unit 1"
+                  value={cleanCustomLocation}
+                  onChange={(e) => setCleanCustomLocation(e.target.value)}
+                  className="w-full border border-gray-300 rounded-xl px-3 py-2 text-xs"
+                />
               </div>
 
               <div>

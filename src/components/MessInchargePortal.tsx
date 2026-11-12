@@ -22,7 +22,12 @@ import {
   Sparkles,
   Send,
   CheckSquare,
-  MapPin
+  MapPin,
+  Vote,
+  Zap,
+  Navigation,
+  Award,
+  Layers
 } from 'lucide-react';
 import { DayOfWeek, MealType, DayMenu, GroceryItem } from '@/types';
 import { LocationBadge } from '@/components/LocationBadge';
@@ -43,10 +48,33 @@ export function MessInchargePortal() {
     submitGroceryRequisition,
     addDutyMember,
     recordFoodInspection,
-    addAnnouncement 
+    addAnnouncement,
+    menuPolls,
+    adoptWinningVoteIntoMenu,
+    aiAutoAdoptAllWinningVotes,
+    complaintClusters,
+    resolveComplaintClusterWithAi
   } = useApp();
 
   const [activeTab, setActiveTab] = useState<'complaints' | 'menu' | 'grocery' | 'duty' | 'ai' | 'inspection'>('complaints');
+  const [inspCustomLocation, setInspCustomLocation] = useState('Central Kitchen & Mess Counter');
+  const [grocDeliveryLocation, setGrocDeliveryLocation] = useState('Mess Store Room 1');
+
+  const handleAutofillLocation = (setter: (val: string) => void, prefix: string) => {
+    if (typeof window !== 'undefined' && 'geolocation' in navigator) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          setter(`${prefix} [GPS: ${pos.coords.latitude.toFixed(4)}°N, ${pos.coords.longitude.toFixed(4)}°E (±${Math.round(pos.coords.accuracy)}m)]`);
+        },
+        () => {
+          setter(`${prefix} [Central Kitchen, 19.0760°N, 72.8777°E]`);
+        },
+        { timeout: 6000 }
+      );
+    } else {
+      setter(`${prefix} [Central Kitchen, 19.0760°N, 72.8777°E]`);
+    }
+  };
 
   const [selectedDay, setSelectedDay] = useState<DayOfWeek>('Monday');
   const [selectedMealType, setSelectedMealType] = useState<MealType>('dinner');
@@ -180,7 +208,7 @@ export function MessInchargePortal() {
       tastedByIncharge: inspTasted,
       remarks: inspRemarks,
       isHygienePassed: inspPassed,
-      locationCoords: inspLocation || undefined
+      locationCoords: inspCustomLocation || inspLocation || undefined
     });
     setInspLocation(null);
     setShowInspectionModal(false);
@@ -345,6 +373,88 @@ export function MessInchargePortal() {
               </span>
             </div>
 
+            {/* AI Majority Grievance Intelligence & Bulk Resolver */}
+            {complaintClusters.filter(c => c.category === 'mess_food' || c.targetInchargeRole === 'mess_incharge').length > 0 && (
+              <div className="bg-gradient-to-r from-purple-50 via-indigo-50 to-blue-50 p-5 rounded-2xl border-2 border-purple-200 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-purple-200/60 pb-3">
+                  <div>
+                    <span className="bg-purple-600 text-white text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded flex items-center gap-1 w-fit">
+                      <Sparkles className="w-3 h-3" />
+                      AI Grievance Intelligence (Majority Detection)
+                    </span>
+                    <h3 className="font-bold text-gray-900 text-sm mt-1">
+                      Student Majority Food Clusters ({complaintClusters.filter(c => c.category === 'mess_food').length} Active Issues)
+                    </h3>
+                    <p className="text-xs text-gray-600">
+                      AI grouped individual student feedback into high-impact majority clusters. Mass-resolve in 1 click!
+                    </p>
+                  </div>
+                </div>
+
+                <div className="space-y-3">
+                  {complaintClusters
+                    .filter(c => c.category === 'mess_food' || c.targetInchargeRole === 'mess_incharge')
+                    .map(cluster => {
+                      const isClusterResolved = cluster.status === 'resolved';
+
+                      return (
+                        <div key={cluster.id} className="bg-white p-4 rounded-xl border border-purple-200 shadow-xs space-y-3">
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div className="flex items-center gap-2">
+                              <span className="bg-red-100 text-red-800 text-[10px] font-bold px-2 py-0.5 rounded">
+                                {cluster.affectedStudentsCount} Students Majority ({cluster.majorityScore}% Severity)
+                              </span>
+                              <h4 className="font-bold text-gray-900 text-sm">{cluster.title}</h4>
+                            </div>
+
+                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase ${
+                              isClusterResolved ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                            }`}>
+                              {isClusterResolved ? '✓ Cluster Resolved' : 'Needs Corrective Action'}
+                            </span>
+                          </div>
+
+                          <div className="text-xs space-y-1 bg-gray-50 p-3 rounded-lg border border-gray-100">
+                            <p><strong className="text-gray-900">Root Cause:</strong> <span className="text-gray-700">{cluster.rootCause}</span></p>
+                            <p><strong className="text-gray-900">AI Suggested Action:</strong> <span className="text-purple-700 font-semibold">{cluster.suggestedAction}</span></p>
+                            {cluster.resolutionNotes && (
+                              <p className="text-emerald-800 font-semibold pt-1 border-t border-gray-200 mt-1">
+                                ✓ Resolution Applied: {cluster.resolutionNotes}
+                              </p>
+                            )}
+                          </div>
+
+                          {!isClusterResolved && (
+                            <div className="flex items-center justify-between pt-1">
+                              <span className="text-[11px] text-gray-500">
+                                Will automatically close all {cluster.affectedStudentsCount} student grievances.
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const fix = prompt(
+                                    `Enter resolution action for ${cluster.affectedStudentsCount} students:`,
+                                    cluster.suggestedAction
+                                  );
+                                  if (fix) {
+                                    resolveComplaintClusterWithAi(cluster.id, fix);
+                                    alert(`✓ Resolved cluster for ${cluster.affectedStudentsCount} students!`);
+                                  }
+                                }}
+                                className="bg-purple-600 hover:bg-purple-700 text-white font-bold px-3.5 py-1.5 rounded-lg text-xs flex items-center gap-1.5 shadow-xs"
+                              >
+                                <Zap className="w-3.5 h-3.5" />
+                                <span>⚡ AI Mass Resolve Cluster</span>
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                </div>
+              </div>
+            )}
+
             <div className="space-y-3">
               {messComplaints.map(comp => {
                 const isResolved = comp.status === 'resolved';
@@ -414,6 +524,104 @@ export function MessInchargePortal() {
       {/* ========================================================================= */}
       {activeTab === 'menu' && (
         <div className="space-y-6">
+          {/* Democratic Student Majority Menu Voting Adoption Panel */}
+          <div className="bg-gradient-to-r from-amber-500/10 via-orange-500/10 to-amber-500/5 p-5 rounded-2xl border-2 border-amber-300 shadow-xs space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-amber-200 pb-3">
+              <div>
+                <span className="bg-amber-600 text-white text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded flex items-center gap-1 w-fit">
+                  <Vote className="w-3 h-3" />
+                  Democratic Menu Decision System
+                </span>
+                <h3 className="font-bold text-gray-900 text-sm mt-1">
+                  Student Majority Menu Polls ({menuPolls.length} Polls Active)
+                </h3>
+                <p className="text-xs text-gray-600">
+                  Students vote on upcoming dishes. Mess incharge can adopt majority choices individually or use AI to auto-adopt all winners!
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  const count = aiAutoAdoptAllWinningVotes();
+                  alert(`✨ AI adopted ${count} winning student majority dishes into the official Weekly Menu!`);
+                }}
+                className="bg-amber-600 hover:bg-amber-700 text-white font-bold px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 shadow-md transition-all shrink-0"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>🤖 AI Auto-Adopt All Student Majority Winners</span>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {menuPolls.map(poll => {
+                const totalVotes = poll.totalVotes || 1;
+                const winnerOption = [...poll.options].sort((a, b) => b.votesCount - a.votesCount)[0];
+                const isAdopted = poll.status === 'adopted';
+
+                return (
+                  <div key={poll.id} className="bg-white p-4 rounded-xl border border-amber-200 shadow-xs space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <span className="text-[10px] uppercase font-bold tracking-wider text-amber-800 bg-amber-100 px-2 py-0.5 rounded">
+                          {poll.day} • {poll.mealType.toUpperCase()}
+                        </span>
+                        <h4 className="font-bold text-gray-900 text-sm mt-1">{poll.title}</h4>
+                      </div>
+                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase ${
+                        isAdopted ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-100 text-blue-800'
+                      }`}>
+                        {isAdopted ? '✓ Menu Updated' : 'Voting Open'}
+                      </span>
+                    </div>
+
+                    <div className="space-y-2">
+                      {poll.options.map(opt => {
+                        const pct = Math.round((opt.votesCount / totalVotes) * 100);
+                        const isLeading = winnerOption && winnerOption.id === opt.id && opt.votesCount > 0;
+
+                        return (
+                          <div key={opt.id} className="text-xs p-2 rounded-lg bg-gray-50 border border-gray-100 space-y-1">
+                            <div className="flex justify-between font-semibold">
+                              <span className="flex items-center gap-1">
+                                {opt.dishName}
+                                {isLeading && <span className="text-[9px] bg-amber-500 text-slate-950 px-1 py-0.2 rounded font-bold">Leading</span>}
+                              </span>
+                              <span className="font-mono text-gray-600">{opt.votesCount} votes ({pct}%)</span>
+                            </div>
+                            <div className="w-full bg-gray-200 h-1.5 rounded-full overflow-hidden">
+                              <div 
+                                className={`h-full ${isLeading ? 'bg-amber-500' : 'bg-gray-400'}`}
+                                style={{ width: `${pct}%` }}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    <div className="flex items-center justify-between pt-2 border-t border-gray-100 text-xs">
+                      <span className="text-gray-500 text-[11px]">
+                        Leader: <strong>{winnerOption?.dishName || 'None'}</strong>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          adoptWinningVoteIntoMenu(poll.id);
+                          alert(`✓ Adopted "${winnerOption?.dishName}" into ${poll.day} ${poll.mealType}!`);
+                        }}
+                        className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1.5 rounded-lg text-xs flex items-center gap-1 shadow-xs"
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span>Adopt Majority Choice</span>
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
           <div className="bg-white rounded-2xl p-5 border border-gray-200 shadow-xs space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
@@ -845,6 +1053,26 @@ export function MessInchargePortal() {
             <p className="text-xs text-gray-500">Chief Warden Dr. Kulkarni must grant official purchase permission.</p>
 
             <form onSubmit={handleCreateGrocerySubmit} className="space-y-3 text-xs">
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block font-bold text-gray-700 uppercase">Receiving Store Room / Pantry Spot:</label>
+                  <button
+                    type="button"
+                    onClick={() => handleAutofillLocation(setGrocDeliveryLocation, 'Mess Pantry Store')}
+                    className="text-[10px] font-bold text-amber-700 hover:text-amber-900 bg-amber-50 px-2 py-0.5 rounded flex items-center gap-1 transition-all"
+                  >
+                    <Navigation className="w-2.5 h-2.5" />
+                    <span>Autofill Current Location</span>
+                  </button>
+                </div>
+                <input
+                  type="text"
+                  value={grocDeliveryLocation}
+                  onChange={(e) => setGrocDeliveryLocation(e.target.value)}
+                  className="w-full border border-gray-300 rounded-xl px-3 py-1.5"
+                />
+              </div>
+
               <div className="space-y-2">
                 {grocItems.map((item, idx) => (
                   <div key={idx} className="flex gap-2 items-center">
@@ -922,6 +1150,26 @@ export function MessInchargePortal() {
                 label="Kitchen & Dining Audit Live GPS Stream"
                 onLocationUpdate={(loc) => setInspLocation(loc)}
               />
+
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block font-bold text-gray-700 uppercase">Inspection Spot / Cooking Counter:</label>
+                  <button
+                    type="button"
+                    onClick={() => handleAutofillLocation(setInspCustomLocation, 'Central Kitchen Cook Area')}
+                    className="text-[10px] font-bold text-amber-700 hover:text-amber-900 bg-amber-50 px-2 py-0.5 rounded flex items-center gap-1 transition-all"
+                  >
+                    <Navigation className="w-2.5 h-2.5" />
+                    <span>Autofill Current Location</span>
+                  </button>
+                </div>
+                <input
+                  type="text"
+                  value={inspCustomLocation}
+                  onChange={(e) => setInspCustomLocation(e.target.value)}
+                  className="w-full border border-gray-300 rounded-xl px-3 py-1.5"
+                />
+              </div>
 
               <div>
                 <label className="block font-bold text-gray-700 uppercase mb-1">Meal Inspected:</label>
