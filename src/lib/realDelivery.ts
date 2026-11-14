@@ -44,6 +44,68 @@ export interface RealDispatchResult {
 }
 
 /**
+ * Generate standard HTML for Password Reset Verification Code Email
+ */
+export function buildOtpEmailHtml(otp: string, userName: string = 'Resident'): string {
+  return `
+    <!DOCTYPE html>
+    <html>
+    <head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/></head>
+    <body style="margin: 0; padding: 24px; background-color: #0f172a; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+      <div style="max-width: 520px; margin: 0 auto; background: #ffffff; border-radius: 20px; overflow: hidden; box-shadow: 0 15px 30px rgba(0,0,0,0.25);">
+        
+        <!-- Header Banner -->
+        <div style="background: linear-gradient(135deg, #1e3a8a 0%, #0f172a 100%); padding: 30px 24px; text-align: center; color: #ffffff;">
+          <div style="display: inline-block; width: 44px; height: 44px; line-height: 44px; border-radius: 12px; background: rgba(255,255,255,0.12); font-size: 22px; margin-bottom: 6px;">
+            🏢
+          </div>
+          <h1 style="margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.5px;">HostelVoice Security</h1>
+          <p style="margin: 4px 0 0; color: #93c5fd; font-size: 12px; font-weight: 500;">Aryabhata Central Hostel Governance Portal</p>
+        </div>
+        
+        <!-- Main Content -->
+        <div style="padding: 32px 28px;">
+          <h2 style="margin: 0 0 12px; font-size: 18px; color: #0f172a; font-weight: 700;">Password Reset Verification Code</h2>
+          <p style="margin: 0 0 16px; font-size: 14px; color: #475569; line-height: 1.6;">
+            Hello <strong>${userName}</strong>,
+          </p>
+          <p style="margin: 0 0 24px; font-size: 14px; color: #475569; line-height: 1.6;">
+            We received a request to verify your identity and reset your <strong>HostelVoice</strong> account password. Use the following 6-digit One-Time Password (OTP):
+          </p>
+
+          <!-- OTP Display Box -->
+          <div style="background: #f8fafc; border: 2px dashed #2563eb; border-radius: 16px; padding: 24px; text-align: center; margin: 0 0 24px;">
+            <span style="font-family: 'Courier New', Courier, monospace; font-size: 40px; font-weight: 900; letter-spacing: 8px; color: #1d4ed8; display: block;">
+              ${otp}
+            </span>
+            <span style="display: block; margin-top: 8px; font-size: 11px; color: #64748b; font-weight: 600; text-transform: uppercase; letter-spacing: 1px;">
+              Valid for 10 minutes &bull; Single-Use Verification
+            </span>
+          </div>
+
+          <!-- Alert Note -->
+          <div style="background: #eff6ff; border-left: 4px solid #3b82f6; padding: 14px; border-radius: 8px; margin-bottom: 24px;">
+            <p style="margin: 0; font-size: 12px; color: #1e40af; line-height: 1.5;">
+              <strong>Security Alert:</strong> Never share this code with anyone. Hostel management, rector, wardens, or IT staff will never ask for your code.
+            </p>
+          </div>
+
+          <p style="margin: 0; font-size: 12px; color: #64748b; line-height: 1.5;">
+            If you did not request this verification code, your account is safe and you can ignore this email.
+          </p>
+        </div>
+
+        <!-- Footer -->
+        <div style="background: #f1f5f9; border-top: 1px solid #e2e8f0; padding: 20px 24px; text-align: center; font-size: 11px; color: #94a3b8;">
+          Aryabhata Central Hostel Security Bureau &bull; automated@hostelvoice.edu
+        </div>
+      </div>
+    </body>
+    </html>
+  `;
+}
+
+/**
  * Send real email to recipient using Nodemailer (SMTP/Gmail/Ethereal) or Resend API
  */
 export async function sendRealEmail(
@@ -67,6 +129,9 @@ export async function sendRealEmail(
   const resendKey = config.resendApiKey || process.env.RESEND_API_KEY;
   const from = config.fromEmail || process.env.SMTP_FROM || `"HostelVoice Security" <${user || 'security@hostelvoice.edu'}>`;
 
+  const emailHtml = buildOtpEmailHtml(otp, userName);
+  const emailText = `Hello ${userName},\n\nYour 6-digit HostelVoice password reset verification code is: ${otp}\n\nValid for 10 minutes. Do not share this code with anyone.\n\nHostelVoice Security Bureau`;
+
   // 1. Try Resend API if key is provided
   if (resendKey) {
     try {
@@ -77,22 +142,11 @@ export async function sendRealEmail(
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
-          from: 'HostelVoice <onboarding@resend.dev>',
+          from: 'HostelVoice Security <onboarding@resend.dev>',
           to: [cleanEmail],
-          subject: `Your HostelVoice Verification OTP: ${otp}`,
-          html: `
-            <div style="font-family: Arial, sans-serif; padding: 24px; background: #f8fafc; border-radius: 16px; border: 1px solid #e2e8f0; max-width: 500px; margin: 0 auto;">
-              <h2 style="color: #1e3a8a; margin-top: 0;">HostelVoice Security</h2>
-              <p style="color: #475569; font-size: 14px;">Hello <strong>${userName}</strong>,</p>
-              <p style="color: #334155; font-size: 14px;">Use the following One-Time Password (OTP) to reset your account password or verify your mobile identity:</p>
-              <div style="background: #ffffff; border: 2px dashed #2563eb; padding: 18px; text-align: center; border-radius: 12px; margin: 20px 0;">
-                <span style="font-size: 32px; font-weight: 800; letter-spacing: 6px; color: #1e40af; font-family: monospace;">${otp}</span>
-              </div>
-              <p style="color: #64748b; font-size: 12px;">This code will expire in 10 minutes. If you did not request this OTP, please contact the Chief Warden immediately.</p>
-              <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 20px 0;" />
-              <p style="color: #94a3b8; font-size: 11px; text-align: center;">HostelVoice Automated Credential Gateway &bull; Aryabhata Hostel</p>
-            </div>
-          `
+          subject: `Your HostelVoice Password Reset Code: ${otp}`,
+          html: emailHtml,
+          text: emailText
         })
       });
 
@@ -125,19 +179,9 @@ export async function sendRealEmail(
       const info = await transporter.sendMail({
         from,
         to: cleanEmail,
-        subject: `Your HostelVoice Verification OTP: ${otp}`,
-        text: `Hello ${userName},\n\nYour One-Time Password is ${otp}.\n\nValid for 10 minutes.\n\nHostelVoice Security`,
-        html: `
-          <div style="font-family: Arial, sans-serif; padding: 24px; background: #f8fafc; border-radius: 16px; border: 1px solid #e2e8f0; max-width: 500px;">
-            <h2 style="color: #1e3a8a;">HostelVoice Security Verification</h2>
-            <p>Hello <strong>${userName}</strong>,</p>
-            <p>Your 6-digit verification code is:</p>
-            <div style="background: #ffffff; border: 2px dashed #2563eb; padding: 16px; text-align: center; border-radius: 12px; margin: 16px 0;">
-              <span style="font-size: 30px; font-weight: bold; letter-spacing: 5px; color: #1e40af; font-family: monospace;">${otp}</span>
-            </div>
-            <p style="font-size: 12px; color: #64748b;">Valid for 10 minutes. Do not share this code.</p>
-          </div>
-        `
+        subject: `Your HostelVoice Password Reset Code: ${otp}`,
+        text: emailText,
+        html: emailHtml
       });
 
       return {
@@ -166,21 +210,11 @@ export async function sendRealEmail(
     });
 
     const info = await testTransporter.sendMail({
-      from: `"HostelVoice Desk" <${testAccount.user}>`,
+      from: `"HostelVoice Security Bureau" <${testAccount.user}>`,
       to: cleanEmail,
-      subject: `Your HostelVoice Verification OTP: ${otp}`,
-      text: `Hello ${userName},\n\nYour One-Time Password is ${otp}.\n\nValid for 10 minutes.`,
-      html: `
-        <div style="font-family: Arial, sans-serif; padding: 24px; background: #f8fafc; border-radius: 16px; border: 1px solid #e2e8f0; max-width: 500px;">
-          <h2 style="color: #1e3a8a;">HostelVoice Security</h2>
-          <p>Hello <strong>${userName}</strong>,</p>
-          <p>Your One-Time Password is:</p>
-          <div style="background: #ffffff; border: 2px dashed #2563eb; padding: 18px; text-align: center; border-radius: 12px; margin: 20px 0;">
-            <span style="font-size: 32px; font-weight: 800; letter-spacing: 6px; color: #1e40af; font-family: monospace;">${otp}</span>
-          </div>
-          <p style="font-size: 12px; color: #64748b;">Delivered to ${cleanEmail}. Valid for 10 minutes.</p>
-        </div>
-      `
+      subject: `Your HostelVoice Password Reset Code: ${otp}`,
+      text: emailText,
+      html: emailHtml
     });
 
     const previewUrl = nodemailer.getTestMessageUrl(info) || undefined;

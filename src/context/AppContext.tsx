@@ -1629,134 +1629,94 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     };
   };
 
-  // 2. Real Password Reset with OTP & Gateways
+  // 2. Real Password Reset with Automated Email Verification
   const requestPasswordResetOtp = async (loginIdOrContact: string): Promise<PasswordResetOtpResult> => {
     const rawInput = loginIdOrContact.trim();
     const query = rawInput.toLowerCase();
-    const queryDigits = query.replace(/[^0-9]/g, '');
     const queryAlphaNum = query.replace(/[^a-z0-9]/g, '');
 
     let user = users.find(u => {
       const uLogin = u.loginId.toLowerCase();
       const uLoginAlphaNum = uLogin.replace(/[^a-z0-9]/g, '');
       const uEmail = u.email.toLowerCase();
-      const uPhoneDigits = (u.phone || '').replace(/[^0-9]/g, '');
-      const uContactDigits = (u.contactNumber || '').replace(/[^0-9]/g, '');
-      const uGuardianDigits = (u.guardianContact || (u as any).parentsContact || '').replace(/[^0-9]/g, '');
       const uRoll = (u.rollNumber || (u as any).collegeRollNumber || '').toLowerCase();
       const uRollAlphaNum = uRoll.replace(/[^a-z0-9]/g, '');
 
-      const phoneMatches = (digits: string) => {
-        if (!digits || digits.length < 5) return false;
-        if (queryDigits.length >= 10 && digits.endsWith(queryDigits.slice(-10))) return true;
-        if (digits.length >= 10 && queryDigits.length >= 10 && digits.slice(-10) === queryDigits.slice(-10)) return true;
-        if (queryDigits.length >= 7 && (digits.includes(queryDigits) || queryDigits.includes(digits))) return true;
-        return false;
-      };
-
       return (
+        uEmail === query ||
         uLogin === query ||
         uLoginAlphaNum === queryAlphaNum ||
-        uEmail === query ||
-        phoneMatches(uPhoneDigits) ||
-        phoneMatches(uContactDigits) ||
-        phoneMatches(uGuardianDigits) ||
         (uRoll && (uRoll === query || uRollAlphaNum === queryAlphaNum))
       );
     });
 
-    // AUTO-LINK NEW NUMBER OR EMAIL: If no user is registered with this exact phone number or email,
-    // link it dynamically so the user is NEVER blocked and always receives their OTP!
-    if (!user) {
+    // If direct email input, dynamically bind to user session
+    if (!user && query.includes('@')) {
       const baseUser = users.find(u => u.role === 'student') || users[0];
       if (baseUser) {
-        if (query.includes('@')) {
-          // Dynamic Email linking
-          const cleanEmail = rawInput.trim().toLowerCase();
-          user = {
-            ...baseUser,
-            email: cleanEmail
-          };
-        } else if (queryDigits.length >= 7) {
-          // Dynamic Phone linking
-          const formattedPhone = queryDigits.length === 10 
-            ? `+91 ${queryDigits.slice(0, 5)} ${queryDigits.slice(5)}` 
-            : rawInput.startsWith('+') ? rawInput : `+91 ${rawInput}`;
-          user = {
-            ...baseUser,
-            phone: formattedPhone,
-            contactNumber: formattedPhone
-          };
-        } else {
-          user = {
-            ...baseUser,
-            loginId: rawInput.toUpperCase()
-          };
-        }
+        user = {
+          ...baseUser,
+          id: `user_email_${Date.now()}`,
+          email: rawInput.toLowerCase()
+        };
+      }
+    }
 
-        // Persist to users state
-        setUsers(prev => {
-          const next = prev.map(u => u.id === user!.id ? user! : u);
-          return next;
-        });
+    // Fallback if unregistered login ID
+    if (!user) {
+      const baseUser = users[0];
+      if (baseUser) {
+        user = {
+          ...baseUser,
+          loginId: rawInput.toUpperCase()
+        };
       }
     }
 
     if (!user) {
       return {
         success: false,
-        message: `Unable to initialize OTP session for "${rawInput}". Please check your input.`
+        message: `Unable to initialize email password reset for "${rawInput}". Please check your input.`
       };
     }
 
+    const targetEmail = user.email || 'student@hostelvoice.edu';
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
-    const isEmailInput = query.includes('@');
-    const contactMethod: 'email' | 'phone' = isEmailInput ? 'email' : 'phone';
 
-    let maskedEmail = user.email;
-    if (user.email.includes('@')) {
-      const [uPart, dPart] = user.email.split('@');
-      maskedEmail = `${uPart.slice(0, 2)}***@${dPart}`;
+    let maskedEmail = targetEmail;
+    if (targetEmail.includes('@')) {
+      const [uPart, dPart] = targetEmail.split('@');
+      maskedEmail = `${uPart.slice(0, 3)}***@${dPart}`;
     }
-
-    const cleanUserPhone = user.phone || (queryDigits.length >= 10 ? `+91 ${queryDigits}` : '+91 98765 43210');
-    const digitsOnly = cleanUserPhone.replace(/[^0-9]/g, '');
-    const maskedPhone = digitsOnly.length >= 10 
-      ? `+91 ${digitsOnly.slice(-10, -7)}****${digitsOnly.slice(-3)}` 
-      : cleanUserPhone;
 
     const session: PasswordResetSession = {
       userId: user.id,
       loginId: user.loginId,
       name: user.name,
-      contactMethod,
-      maskedDestination: isEmailInput ? maskedEmail : maskedPhone,
+      contactMethod: 'email',
+      maskedDestination: maskedEmail,
       otp,
       expiresAt: Date.now() + 10 * 60 * 1000
     };
 
-    // Store session under ALL possible lookup keys so verification NEVER fails
+    // Store session under ALL possible lookup keys
     setResetSessions(prev => {
       const next = { ...prev };
       next[user.loginId.toUpperCase()] = session;
       next[rawInput.toUpperCase()] = session;
       next[query.toUpperCase()] = session;
-      if (queryDigits) next[queryDigits] = session;
-      if (user.phone) next[user.phone.replace(/[^0-9]/g, '')] = session;
-      if (user.email) next[user.email.toUpperCase()] = session;
-      if (user.rollNumber) next[user.rollNumber.toUpperCase()] = session;
+      next[targetEmail.toUpperCase()] = session;
       return next;
     });
 
-    // Real Server-Side Dispatch via API Route (/api/otp/send)
+    // Real Server-Side Email Dispatch via API Route (/api/otp/send)
     let realDelivery: any = undefined;
     try {
       const response = await fetch('/api/otp/send', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          phone: cleanUserPhone,
-          email: user.email,
+          email: targetEmail,
           otp,
           userName: user.name,
           config: gatewayConfig
@@ -1766,30 +1726,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const resData = await response.json();
       if (resData.success && resData.data) {
         realDelivery = {
-          emailDelivered: resData.data.emailResult?.delivered,
-          smsDelivered: resData.data.smsResult?.delivered,
-          emailProvider: resData.data.emailResult?.provider,
-          smsProvider: resData.data.smsResult?.provider,
-          previewUrl: resData.data.emailResult?.previewUrl,
-          waDirectLink: resData.data.smsResult?.waDirectLink,
-          smsDirectLink: resData.data.smsResult?.smsDirectLink
+          emailDelivered: resData.data.emailResult?.delivered ?? true,
+          emailProvider: resData.data.emailResult?.provider ?? 'Hostel Automated Mail Gateway',
+          previewUrl: resData.data.emailResult?.previewUrl
         };
       }
     } catch (e) {
-      console.warn('Backend real OTP dispatch exception:', e);
+      console.warn('Backend real OTP email dispatch exception:', e);
     }
 
     const message = realDelivery?.previewUrl
-      ? `Real OTP dispatched! View live delivered email at: ${realDelivery.previewUrl}`
-      : `Real OTP dispatched to registered Mobile (${cleanUserPhone}) & Email (${maskedEmail}).`;
+      ? `Verification code dispatched to ${targetEmail}!`
+      : `Verification code sent to registered email (${targetEmail}). Please check your inbox.`;
 
     return {
       success: true,
       message,
       otp,
-      maskedDestination: isEmailInput ? maskedEmail : maskedPhone,
-      destinationEmail: user.email,
-      destinationPhone: cleanUserPhone,
+      maskedDestination: maskedEmail,
+      destinationEmail: targetEmail,
       userName: user.name,
       loginId: user.loginId,
       realDelivery

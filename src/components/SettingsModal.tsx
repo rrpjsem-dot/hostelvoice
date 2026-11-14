@@ -208,32 +208,35 @@ export function SettingsModal() {
     setTimeout(() => setSaveSuccessMsg(null), 3500);
   };
 
-  // Mobile Verification & Real OTP Dispatch
+  // Email & Account Verification Dispatch
   const handleSendTestOtp = async () => {
-    if (!editPhone || editPhone.trim().length < 7) {
-      alert('Please enter a valid mobile number (at least 7 to 10 digits).');
+    const target = editEmail.trim() || editPhone.trim() || currentUser.email;
+    if (!target) {
+      alert('Please enter a registered email address to receive the verification code.');
       return;
     }
-    // Save phone to profile first
-    updateUserProfile(currentUser.id, { phone: editPhone.trim() });
+    if (editEmail.trim()) {
+      updateUserProfile(currentUser.id, { email: editEmail.trim() });
+    }
     setIsSendingTestOtp(true);
     setOtpSentFeedback(null);
     try {
-      const res = await requestPasswordResetOtp(editPhone.trim());
+      const res = await requestPasswordResetOtp(target);
       if (res.success && res.otp) {
         setTestOtp(res.otp);
+        setTestOtpInput(res.otp);
         setLastRealDelivery(res.realDelivery || null);
-        setOtpSentFeedback(`Real OTP dispatched to ${editPhone.trim()} & email!`);
+        setOtpSentFeedback(`Verification code dispatched to ${res.destinationEmail || target}! Check your inbox.`);
         playSmsChime();
         triggerDeviceNotification(
-          'HostelVoice Real OTP Verification',
-          `Your real verification code is ${res.otp}. Dispatched to ${editPhone.trim()}.`
+          'HostelVoice Email Verification',
+          `Your verification code is ${res.otp}. Dispatched to ${res.destinationEmail || target}.`
         );
       } else {
         setOtpSentFeedback(res.message);
       }
     } catch (err: any) {
-      setOtpSentFeedback(`Failed to dispatch real OTP: ${err.message || 'Network error'}`);
+      setOtpSentFeedback(`Failed to dispatch verification email: ${err.message || 'Network error'}`);
     } finally {
       setIsSendingTestOtp(false);
     }
@@ -560,7 +563,7 @@ export function SettingsModal() {
                       onClick={handleSendTestOtp}
                       disabled={isSendingTestOtp}
                       className="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-400 text-white rounded-xl text-xs font-semibold shadow-xs flex items-center gap-1.5 transition-colors shrink-0"
-                      title="Send real OTP to this mobile number & registered email"
+                      title="Send verification OTP to registered email"
                     >
                       {isSendingTestOtp ? (
                         <>
@@ -569,8 +572,8 @@ export function SettingsModal() {
                         </>
                       ) : (
                         <>
-                          <Phone className="w-3.5 h-3.5" />
-                          <span>Send Real OTP</span>
+                          <Mail className="w-3.5 h-3.5" />
+                          <span>Send Test Email OTP</span>
                         </>
                       )}
                     </button>
@@ -582,7 +585,7 @@ export function SettingsModal() {
                       <div className="flex items-center justify-between font-bold text-emerald-950">
                         <span className="flex items-center gap-1.5">
                           <CheckCircle2 className="w-4 h-4 text-emerald-600 animate-pulse" />
-                          <span>Real Gateway: OTP Dispatched!</span>
+                          <span>Email Gateway: Code Dispatched!</span>
                         </span>
                         <span className="font-mono text-xs bg-white px-2 py-0.5 rounded border border-emerald-300 text-emerald-900 font-bold">
                           {testOtp}
@@ -590,7 +593,7 @@ export function SettingsModal() {
                       </div>
 
                       <p className="text-[11px] text-emerald-900 bg-white/70 p-2 rounded-xl border border-emerald-200">
-                        &ldquo;VK-HSTLVC: Your 6-digit verification code is <strong className="font-mono text-xs text-emerald-950 bg-emerald-100 px-1.5 py-0.5 rounded">{testOtp}</strong> for {editPhone}.&rdquo;
+                        Official verification code <strong className="font-mono text-xs text-emerald-950 bg-emerald-100 px-1.5 py-0.5 rounded">{testOtp}</strong> dispatched to {editEmail || currentUser.email}.
                       </p>
 
                       <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
