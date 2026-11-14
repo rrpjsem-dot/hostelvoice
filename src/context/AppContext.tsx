@@ -32,7 +32,8 @@ import {
   ComplaintCluster,
   PasswordResetSession,
   GoogleDocVerificationForm,
-  HostelDispatchedEmail
+  HostelDispatchedEmail,
+  AppPreferences
 } from '@/types';
 import {
   INITIAL_HOSTEL,
@@ -269,9 +270,27 @@ interface AppContextType {
   verifyAndApproveGoogleDocForm: (formId: string, feeAmountPaid?: number) => { success: boolean; message: string; user?: User; email?: HostelDispatchedEmail };
   rejectGoogleDocForm: (formId: string, reason: string) => void;
 
+  // Settings & System Preferences
+  isSettingsOpen: boolean;
+  openSettings: () => void;
+  closeSettings: () => void;
+  appPreferences: AppPreferences;
+  updateAppPreferences: (prefs: Partial<AppPreferences>) => void;
+  updateUserProfile: (userId: string, data: Partial<User>) => { success: boolean; message: string };
+
   // Reset demo
   resetToDefaults: () => void;
 }
+
+const DEFAULT_PREFERENCES: AppPreferences = {
+  fontSizeScale: 'normal',
+  enableChimeSound: true,
+  enableSmsAlerts: true,
+  enableEmailAlerts: true,
+  continuousGpsWatch: true,
+  compactView: false,
+  smoothScroll: true
+};
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
@@ -284,6 +303,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [groceries, setGroceries] = useState<GroceryRequisition[]>(INITIAL_GROCERIES);
   const [dutyMembers, setDutyMembers] = useState<DutyMember[]>(INITIAL_DUTY_MEMBERS);
   const [foodInspections, setFoodInspections] = useState<FoodInspectionRecord[]>(INITIAL_FOOD_INSPECTION);
+
+  // Settings & Preferences State
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [appPreferences, setAppPreferences] = useState<AppPreferences>(DEFAULT_PREFERENCES);
 
   // Users & Auth
   const [users, setUsers] = useState<User[]>(INITIAL_USERS);
@@ -365,12 +388,32 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (savedClusters) setComplaintClusters(JSON.parse(savedClusters));
       if (savedGDocs) setGoogleDocForms(JSON.parse(savedGDocs));
       if (savedEmails) setDispatchedEmails(JSON.parse(savedEmails));
+      
+      const savedPrefs = localStorage.getItem('hv_prefs_v3') || localStorage.getItem('hostelvoice_prefs');
+      if (savedPrefs) {
+        setAppPreferences({ ...DEFAULT_PREFERENCES, ...JSON.parse(savedPrefs) });
+      }
     } catch (e) {
       console.error('Failed to load from localStorage', e);
     } finally {
       setIsLoaded(true);
     }
   }, []);
+
+  // Sync Global Font Size & Smooth Scroll Preferences with DOM
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      const root = document.documentElement;
+      if (appPreferences.fontSizeScale === 'normal') {
+        root.style.fontSize = '16px';
+      } else if (appPreferences.fontSizeScale === 'large') {
+        root.style.fontSize = '17.5px';
+      } else if (appPreferences.fontSizeScale === 'xl') {
+        root.style.fontSize = '19px';
+      }
+      root.style.scrollBehavior = appPreferences.smoothScroll ? 'smooth' : 'auto';
+    }
+  }, [appPreferences.fontSizeScale, appPreferences.smoothScroll]);
 
   // Save to LocalStorage
   useEffect(() => {
@@ -395,6 +438,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       localStorage.setItem('hv_clusters_v3', JSON.stringify(complaintClusters));
       localStorage.setItem('hv_gdocs_v3', JSON.stringify(googleDocForms));
       localStorage.setItem('hv_emails_v3', JSON.stringify(dispatchedEmails));
+      localStorage.setItem('hv_prefs_v3', JSON.stringify(appPreferences));
     } catch (e) {
       console.error('Failed to save to localStorage', e);
     }
@@ -418,6 +462,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     complaintClusters,
     googleDocForms,
     dispatchedEmails,
+    appPreferences,
     isLoaded
   ]);
 
@@ -2136,7 +2181,39 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setComplaintClusters(INITIAL_COMPLAINT_CLUSTERS);
     setGoogleDocForms(INITIAL_GOOGLE_DOC_FORMS);
     setDispatchedEmails(INITIAL_DISPATCHED_EMAILS);
+    setAppPreferences(DEFAULT_PREFERENCES);
+    setIsSettingsOpen(false);
     setSkippedMeals({});
+  };
+
+  const openSettings = () => setIsSettingsOpen(true);
+  const closeSettings = () => setIsSettingsOpen(false);
+
+  const updateAppPreferences = (prefs: Partial<AppPreferences>) => {
+    setAppPreferences(prev => {
+      const updated = { ...prev, ...prefs };
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('hv_prefs_v3', JSON.stringify(updated));
+      }
+      return updated;
+    });
+  };
+
+  const updateUserProfile = (userId: string, data: Partial<User>): { success: boolean; message: string } => {
+    let updatedTarget: User | null = null;
+    setUsers(prev => prev.map(u => {
+      if (u.id === userId || u.loginId.toLowerCase() === userId.toLowerCase()) {
+        const updated = { ...u, ...data };
+        updatedTarget = updated;
+        return updated;
+      }
+      return u;
+    }));
+
+    if (updatedTarget && currentUser.id === (updatedTarget as User).id) {
+      setCurrentUser(updatedTarget);
+    }
+    return { success: true, message: 'Account details updated successfully' };
   };
 
   return (
@@ -2216,6 +2293,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         submitGoogleDocVerificationForm,
         verifyAndApproveGoogleDocForm,
         rejectGoogleDocForm,
+        isSettingsOpen,
+        openSettings,
+        closeSettings,
+        appPreferences,
+        updateAppPreferences,
+        updateUserProfile,
         resetToDefaults
       }}
     >

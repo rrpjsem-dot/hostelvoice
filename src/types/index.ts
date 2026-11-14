@@ -543,3 +543,14 @@ export interface HostelDispatchedEmail {
   contentSummary: string;
 }
 
+// System & User Application Preferences
+export interface AppPreferences {
+  fontSizeScale: 'normal' | 'large' | 'xl';
+  enableChimeSound: boolean;
+  enableSmsAlerts: boolean;
+  enableEmailAlerts: boolean;
+  continuousGpsWatch: boolean;
+  compactView: boolean;
+  smoothScroll: boolean;
+}
+

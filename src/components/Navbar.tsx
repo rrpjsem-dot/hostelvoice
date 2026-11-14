@@ -19,7 +19,8 @@ import {
   LogOut,
   Plus,
   CreditCard,
-  Search
+  Search,
+  Settings
 } from 'lucide-react';
 import { UserRole } from '@/types';
 import { LocationBadge } from '@/components/LocationBadge';
@@ -29,7 +30,7 @@ interface Props {
 }
 
 export function Navbar({ onOpenCreateHostel }: Props) {
-  const { currentUser, users, switchUser, resetToDefaults, complaints, logout, hostel } = useApp();
+  const { currentUser, users, switchUser, resetToDefaults, complaints, logout, hostel, openSettings } = useApp();
   const [showRoleDropdown, setShowRoleDropdown] = useState(false);
   const [showNotificationPopup, setShowNotificationPopup] = useState(false);
 
@@ -228,6 +229,15 @@ export function Navbar({ onOpenCreateHostel }: Props) {
               )}
             </div>
 
+            {/* System Settings Trigger Button */}
+            <button
+              onClick={openSettings}
+              className="p-2 rounded-xl text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition-colors relative"
+              title="Settings & System Preferences (Alt+S or Ctrl+,)"
+            >
+              <Settings className="w-5 h-5" />
+            </button>
+
             {/* Current User Card & Selector */}
             <div className="relative">
               <button
@@ -296,7 +306,23 @@ export function Navbar({ onOpenCreateHostel }: Props) {
                     ))}
                   </div>
 
-                  <div className="p-2 border-t border-gray-100">
+                  <div className="p-2 border-t border-gray-100 space-y-1">
+                    <button
+                      onClick={() => {
+                        setShowRoleDropdown(false);
+                        openSettings();
+                      }}
+                      className="w-full text-left px-3 py-2 rounded-lg text-xs text-gray-700 hover:bg-gray-100 font-semibold flex items-center justify-between transition-colors"
+                    >
+                      <div className="flex items-center gap-2">
+                        <Settings className="w-4 h-4 text-blue-600" />
+                        <span>Settings & Preferences</span>
+                      </div>
+                      <kbd className="font-mono text-[9px] bg-gray-100 text-gray-400 px-1 py-0.5 rounded border border-gray-200">
+                        Alt+S
+                      </kbd>
+                    </button>
+
                     <button
                       onClick={() => {
                         setShowRoleDropdown(false);

@@ -21,7 +21,8 @@ import {
   CheckCircle2,
   X,
   RefreshCw,
-  Lock
+  Lock,
+  Settings
 } from 'lucide-react';
 import { UserRole } from '@/types';
 
@@ -30,7 +31,7 @@ interface Props {
 }
 
 export function LoginModal({ onOpenCreateHostel }: Props) {
-  const { login, loginError, users, requestPasswordResetOtp, verifyOtpAndResetPassword } = useApp();
+  const { login, loginError, users, requestPasswordResetOtp, verifyOtpAndResetPassword, openSettings } = useApp();
 
   const [loginId, setLoginId] = useState('STU-304');
   const [dobPassword, setDobPassword] = useState('2005-04-12');
@@ -187,11 +188,22 @@ export function LoginModal({ onOpenCreateHostel }: Props) {
 
         {/* Right Side: Login Form */}
         <div className="p-6 sm:p-8 flex flex-col justify-center space-y-5">
-          <div>
-            <h2 className="text-2xl font-bold text-gray-900">Sign In to Hostel</h2>
-            <p className="text-xs text-gray-500 mt-1">
-              Enter your Student ID or Incharge ID and your Date of Birth as password.
-            </p>
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-2xl font-bold text-gray-900">Sign In to Hostel</h2>
+              <p className="text-xs text-gray-500 mt-1">
+                Enter your Student ID or Incharge ID and your Date of Birth as password.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={openSettings}
+              className="p-2 text-gray-500 hover:text-gray-900 hover:bg-gray-100 rounded-xl transition-colors flex items-center gap-1.5 text-xs font-semibold"
+              title="Settings & System Preferences (Alt+S or Ctrl+,)"
+            >
+              <Settings className="w-4 h-4 text-blue-600" />
+              <span className="hidden sm:inline">Settings</span>
+            </button>
           </div>
 
           {(errorMsg || loginError) && (

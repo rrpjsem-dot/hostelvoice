@@ -14,6 +14,7 @@ import { LoginModal } from '@/components/LoginModal';
 import { CreateHostelModal } from '@/components/CreateHostelModal';
 import { PermissionsBanner } from '@/components/PermissionsBanner';
 import { GlobalUtilities } from '@/components/GlobalUtilities';
+import { SettingsModal } from '@/components/SettingsModal';
 import { 
   Building2, 
   Utensils, 
@@ -42,6 +43,7 @@ export default function Home() {
           onClose={() => setShowCreateHostelModal(false)} 
         />
         <GlobalUtilities />
+        <SettingsModal />
       </>
     );
   }
@@ -141,8 +143,11 @@ export default function Home() {
         onClose={() => setShowCreateHostelModal(false)} 
       />
 
-      {/* GLOBAL BASIC UTILITIES: SCROLLING, SEARCH CTRL+K, PRINT, ACCESSIBILITY */}
+      {/* GLOBAL BASIC UTILITIES: SCROLLING, SEARCH CTRL+K */}
       <GlobalUtilities />
+
+      {/* SYSTEM SETTINGS & PREFERENCES MODAL */}
+      <SettingsModal />
     </div>
   );
 }

@@ -1,0 +1,919 @@
+'use client';
+
+import React, { useState, useEffect, useRef } from 'react';
+import { useApp } from '@/context/AppContext';
+import { 
+  Settings as SettingsIcon,
+  X,
+  User,
+  Key,
+  Shield,
+  Palette,
+  Maximize2,
+  Minimize2,
+  Type,
+  MapPin,
+  Camera,
+  Bell,
+  Volume2,
+  VolumeX,
+  Keyboard,
+  RotateCcw,
+  CheckCircle2,
+  AlertTriangle,
+  Mail,
+  Phone,
+  Building2,
+  Printer,
+  Compass,
+  Video,
+  Eye,
+  EyeOff
+} from 'lucide-react';
+import { AppPreferences } from '@/types';
+
+type SettingsTab = 'account' | 'appearance' | 'permissions' | 'alerts' | 'shortcuts' | 'system';
+
+export function SettingsModal() {
+  const { 
+    isSettingsOpen, 
+    closeSettings, 
+    currentUser, 
+    updateUserProfile, 
+    appPreferences, 
+    updateAppPreferences, 
+    resetToDefaults, 
+    hostel, 
+    rooms, 
+    users 
+  } = useApp();
+
+  const [activeTab, setActiveTab] = useState<SettingsTab>('account');
+  const [saveSuccessMsg, setSaveSuccessMsg] = useState<string | null>(null);
+
+  // Account Tab State
+  const [editName, setEditName] = useState(currentUser.name || '');
+  const [editPhone, setEditPhone] = useState(currentUser.phone || '');
+  const [editEmail, setEditEmail] = useState(currentUser.email || '');
+  const [oldPassword, setOldPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
+
+  // Camera Test State
+  const [cameraActive, setCameraActive] = useState(false);
+  const [cameraError, setCameraError] = useState<string | null>(null);
+  const [capturedPhoto, setCapturedPhoto] = useState<string | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+
+  // Fullscreen State
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  // Sync state with currentUser whenever modal opens
+  useEffect(() => {
+    if (isSettingsOpen) {
+      setEditName(currentUser.name || '');
+      setEditPhone(currentUser.phone || '');
+      setEditEmail(currentUser.email || '');
+      setOldPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setPasswordError(null);
+      setSaveSuccessMsg(null);
+      setCameraError(null);
+      setCapturedPhoto(null);
+    } else {
+      stopCameraTest();
+    }
+  }, [isSettingsOpen, currentUser]);
+
+  // Fullscreen change listener
+  useEffect(() => {
+    const handleFs = () => setIsFullscreen(!!document.fullscreenElement);
+    document.addEventListener('fullscreenchange', handleFs);
+    return () => document.removeEventListener('fullscreenchange', handleFs);
+  }, []);
+
+  // Keyboard shortcut listener for closing
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && isSettingsOpen) {
+        closeSettings();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isSettingsOpen, closeSettings]);
+
+  if (!isSettingsOpen) return null;
+
+  // Save Account Profile
+  const handleSaveProfile = (e: React.FormEvent) => {
+    e.preventDefault();
+    setPasswordError(null);
+
+    const updates: any = {
+      name: editName.trim() || currentUser.name,
+      phone: editPhone.trim() || currentUser.phone,
+      email: editEmail.trim() || currentUser.email
+    };
+
+    // If changing password
+    if (newPassword || oldPassword) {
+      if (oldPassword !== currentUser.dateOfBirth) {
+        setPasswordError('Current Password / Date of Birth is incorrect.');
+        return;
+      }
+      if (newPassword.length < 4) {
+        setPasswordError('New password must be at least 4 characters long.');
+        return;
+      }
+      if (newPassword !== confirmPassword) {
+        setPasswordError('New password confirmation does not match.');
+        return;
+      }
+      updates.dateOfBirth = newPassword;
+    }
+
+    updateUserProfile(currentUser.id, updates);
+    setSaveSuccessMsg('Profile and credentials updated successfully!');
+    setOldPassword('');
+    setNewPassword('');
+    setConfirmPassword('');
+    setTimeout(() => setSaveSuccessMsg(null), 3500);
+  };
+
+  // Camera Hardware Test Handlers
+  const startCameraTest = async () => {
+    setCameraError(null);
+    setCapturedPhoto(null);
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        setCameraError('Camera API is not supported in this browser environment.');
+        return;
+      }
+      const stream = await navigator.mediaDevices.getUserMedia({ 
+        video: { width: 640, height: 480, facingMode: 'user' } 
+      });
+      streamRef.current = stream;
+      setCameraActive(true);
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        videoRef.current.play();
+      }
+    } catch (err: any) {
+      console.error('Camera test error:', err);
+      setCameraError(err.message || 'Unable to access camera. Please ensure permissions are granted.');
+    }
+  };
+
+  const stopCameraTest = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach(t => t.stop());
+      streamRef.current = null;
+    }
+    setCameraActive(false);
+  };
+
+  const snapTestPhoto = () => {
+    if (videoRef.current) {
+      const canvas = document.createElement('canvas');
+      canvas.width = videoRef.current.videoWidth || 640;
+      canvas.height = videoRef.current.videoHeight || 480;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
+        setCapturedPhoto(canvas.toDataURL('image/jpeg', 0.85));
+        stopCameraTest();
+      }
+    }
+  };
+
+  const toggleFullscreen = () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {});
+      setIsFullscreen(true);
+    } else {
+      document.exitFullscreen().catch(() => {});
+      setIsFullscreen(false);
+    }
+  };
+
+  const playPreviewChime = () => {
+    try {
+      const audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(587.33, audioCtx.currentTime); // D5
+      osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.15); // A5
+      gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.35);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.35);
+    } catch (e) {
+      console.warn('AudioContext preview not allowed before user gesture', e);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 animate-in fade-in duration-150 no-print">
+      <div 
+        className="bg-white rounded-3xl max-w-3xl w-full shadow-2xl border border-gray-200 overflow-hidden flex flex-col max-h-[92vh] animate-in zoom-in-95 duration-150"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="settings-heading"
+      >
+        {/* Header */}
+        <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between bg-slate-900 text-white">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-md shadow-blue-500/20">
+              <SettingsIcon className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 id="settings-heading" className="text-base font-bold text-white flex items-center gap-2">
+                HostelVoice Settings
+                <span className="text-[10px] font-mono font-medium bg-slate-800 text-blue-300 px-2 py-0.5 rounded border border-slate-700">
+                  {hostel.code}
+                </span>
+              </h2>
+              <p className="text-[11px] text-gray-400">
+                Personal preferences, permissions, and system controls
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <kbd className="hidden sm:inline bg-slate-800 text-gray-400 text-[10px] px-2 py-0.5 rounded border border-slate-700 font-mono">
+              ESC
+            </kbd>
+            <button
+              type="button"
+              onClick={closeSettings}
+              className="text-gray-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800 transition-colors"
+              title="Close Settings (Escape)"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Tab Navigation Pill Bar */}
+        <div className="bg-slate-50 border-b border-gray-200 px-4 py-2 flex items-center gap-1.5 overflow-x-auto text-xs scrollbar-none">
+          <button
+            type="button"
+            onClick={() => setActiveTab('account')}
+            className={`px-3 py-1.5 rounded-xl font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap ${
+              activeTab === 'account'
+                ? 'bg-blue-600 text-white shadow-xs'
+                : 'text-gray-600 hover:bg-gray-200/60 hover:text-gray-900'
+            }`}
+          >
+            <User className="w-3.5 h-3.5" />
+            <span>Profile & Account</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('appearance')}
+            className={`px-3 py-1.5 rounded-xl font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap ${
+              activeTab === 'appearance'
+                ? 'bg-blue-600 text-white shadow-xs'
+                : 'text-gray-600 hover:bg-gray-200/60 hover:text-gray-900'
+            }`}
+          >
+            <Palette className="w-3.5 h-3.5" />
+            <span>Display & Zoom</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('permissions')}
+            className={`px-3 py-1.5 rounded-xl font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap ${
+              activeTab === 'permissions'
+                ? 'bg-blue-600 text-white shadow-xs'
+                : 'text-gray-600 hover:bg-gray-200/60 hover:text-gray-900'
+            }`}
+          >
+            <Camera className="w-3.5 h-3.5" />
+            <span>Permissions & GPS</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('alerts')}
+            className={`px-3 py-1.5 rounded-xl font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap ${
+              activeTab === 'alerts'
+                ? 'bg-blue-600 text-white shadow-xs'
+                : 'text-gray-600 hover:bg-gray-200/60 hover:text-gray-900'
+            }`}
+          >
+            <Bell className="w-3.5 h-3.5" />
+            <span>Alerts & Audio</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('shortcuts')}
+            className={`px-3 py-1.5 rounded-xl font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap ${
+              activeTab === 'shortcuts'
+                ? 'bg-blue-600 text-white shadow-xs'
+                : 'text-gray-600 hover:bg-gray-200/60 hover:text-gray-900'
+            }`}
+          >
+            <Keyboard className="w-3.5 h-3.5" />
+            <span>Shortcuts Guide</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('system')}
+            className={`px-3 py-1.5 rounded-xl font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap ${
+              activeTab === 'system'
+                ? 'bg-blue-600 text-white shadow-xs'
+                : 'text-gray-600 hover:bg-gray-200/60 hover:text-gray-900'
+            }`}
+          >
+            <Building2 className="w-3.5 h-3.5" />
+            <span>Hostel & Demo Data</span>
+          </button>
+        </div>
+
+        {/* Content Body (Scrollable max-h-[70vh]) */}
+        <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-6 text-sm">
+          {saveSuccessMsg && (
+            <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-800 text-xs flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              <span className="font-semibold">{saveSuccessMsg}</span>
+            </div>
+          )}
+
+          {/* TAB 1: ACCOUNT & SECURITY */}
+          {activeTab === 'account' && (
+            <form onSubmit={handleSaveProfile} className="space-y-5">
+              <div className="flex items-center gap-3 p-3 bg-blue-50/60 border border-blue-100 rounded-2xl">
+                <img 
+                  src={currentUser.avatar} 
+                  alt={currentUser.name} 
+                  className="w-12 h-12 rounded-xl object-cover border border-white shadow-xs shrink-0" 
+                />
+                <div className="flex-1 min-w-0">
+                  <div className="font-bold text-gray-900 text-base">{currentUser.name}</div>
+                  <div className="text-xs text-blue-800 font-semibold">{currentUser.roleTitle}</div>
+                  <div className="text-[11px] text-gray-500 font-mono">
+                    Login ID: <strong>{currentUser.loginId}</strong> • Password (DOB): <strong>{currentUser.dateOfBirth}</strong>
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
+                    Display Name
+                  </label>
+                  <input
+                    type="text"
+                    value={editName}
+                    onChange={(e) => setEditName(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-hidden"
+                    placeholder="Full Name"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
+                    Registered Mobile Number
+                  </label>
+                  <div className="relative">
+                    <Phone className="w-3.5 h-3.5 absolute left-3 top-3 text-gray-400" />
+                    <input
+                      type="tel"
+                      value={editPhone}
+                      onChange={(e) => setEditPhone(e.target.value)}
+                      className="w-full pl-9 pr-3 py-2 rounded-xl border border-gray-200 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-hidden"
+                      placeholder="+91 98765 43210"
+                    />
+                  </div>
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
+                    Registered Official Email
+                  </label>
+                  <div className="relative">
+                    <Mail className="w-3.5 h-3.5 absolute left-3 top-3 text-gray-400" />
+                    <input
+                      type="email"
+                      value={editEmail}
+                      onChange={(e) => setEditEmail(e.target.value)}
+                      className="w-full pl-9 pr-3 py-2 rounded-xl border border-gray-200 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-hidden"
+                      placeholder="student@hostel.edu"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Password Change Box */}
+              <div className="border border-gray-200 rounded-2xl p-4 bg-gray-50/50 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-xs font-bold text-gray-800 uppercase tracking-wider flex items-center gap-1.5">
+                    <Key className="w-3.5 h-3.5 text-blue-600" />
+                    Change Sign-In Password (Default is Date of Birth)
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="text-gray-500 hover:text-gray-700 text-xs flex items-center gap-1"
+                  >
+                    {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    <span>{showPassword ? 'Hide' : 'Show'}</span>
+                  </button>
+                </div>
+
+                {passwordError && (
+                  <p className="text-xs text-red-600 bg-red-50 p-2 rounded-lg border border-red-100 flex items-center gap-1.5">
+                    <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                    {passwordError}
+                  </p>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-medium text-gray-600 mb-1">
+                      Current Password (or DOB)
+                    </label>
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      value={oldPassword}
+                      onChange={(e) => setOldPassword(e.target.value)}
+                      placeholder="e.g. 2005-04-12"
+                      className="w-full px-3 py-1.5 rounded-xl border border-gray-200 text-xs bg-white focus:ring-2 focus:ring-blue-500 focus:outline-hidden"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-medium text-gray-600 mb-1">
+                      New Password
+                    </label>
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder="New password"
+                      className="w-full px-3 py-1.5 rounded-xl border border-gray-200 text-xs bg-white focus:ring-2 focus:ring-blue-500 focus:outline-hidden"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-medium text-gray-600 mb-1">
+                      Confirm New Password
+                    </label>
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      placeholder="Repeat new password"
+                      className="w-full px-3 py-1.5 rounded-xl border border-gray-200 text-xs bg-white focus:ring-2 focus:ring-blue-500 focus:outline-hidden"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex justify-end pt-2">
+                <button
+                  type="submit"
+                  className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold shadow-md transition-colors flex items-center gap-2"
+                >
+                  <CheckCircle2 className="w-4 h-4" />
+                  Save Profile Changes
+                </button>
+              </div>
+            </form>
+          )}
+
+          {/* TAB 2: APPEARANCE & DISPLAY */}
+          {activeTab === 'appearance' && (
+            <div className="space-y-6">
+              {/* Font Size Accessibility Scaling */}
+              <div className="border border-gray-200 rounded-2xl p-4 bg-slate-50/50 space-y-3">
+                <div>
+                  <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider flex items-center gap-1.5">
+                    <Type className="w-4 h-4 text-blue-600" />
+                    Font Size Accessibility Scaling
+                  </h3>
+                  <p className="text-xs text-gray-500 mt-0.5">
+                    Adjust text scaling globally across tables, lists, and forms.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-3 gap-3 pt-1">
+                  {[
+                    { id: 'normal', label: 'Standard (100%)', sample: '16px Default', desc: 'Optimal for desktop' },
+                    { id: 'large', label: 'Large (110%)', sample: '17.5px Scaled', desc: 'Easier reading' },
+                    { id: 'xl', label: 'Extra Large (120%)', sample: '19px Big', desc: 'High visibility' }
+                  ].map((lvl) => (
+                    <button
+                      key={lvl.id}
+                      type="button"
+                      onClick={() => updateAppPreferences({ fontSizeScale: lvl.id as any })}
+                      className={`p-3 rounded-2xl border text-left transition-all ${
+                        appPreferences.fontSizeScale === lvl.id
+                          ? 'border-blue-600 bg-blue-50/70 text-blue-900 ring-2 ring-blue-500/30'
+                          : 'border-gray-200 bg-white hover:bg-gray-50 text-gray-700'
+                      }`}
+                    >
+                      <div className="font-bold text-xs">{lvl.label}</div>
+                      <div className="text-[11px] text-gray-500 mt-1">{lvl.sample}</div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Smooth Scrolling & Density Toggles */}
+              <div className="border border-gray-200 rounded-2xl p-4 space-y-4">
+                <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider">
+                  Page Scrolling & Layout Preferences
+                </h3>
+
+                <div className="flex items-center justify-between py-2 border-b border-gray-100">
+                  <div>
+                    <span className="font-semibold text-gray-800 text-xs block">Native Smooth Scrolling</span>
+                    <span className="text-[11px] text-gray-500">Smooth animated gliding when jumping to top or bottom</span>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={appPreferences.smoothScroll}
+                    onChange={(e) => updateAppPreferences({ smoothScroll: e.target.checked })}
+                    className="w-4 h-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500"
+                  />
+                </div>
+
+                <div className="flex items-center justify-between py-2 border-b border-gray-100">
+                  <div>
+                    <span className="font-semibold text-gray-800 text-xs block">Compact Table Density</span>
+                    <span className="text-[11px] text-gray-500">Compress padding in complaint rosters and meal indents</span>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={appPreferences.compactView}
+                    onChange={(e) => updateAppPreferences({ compactView: e.target.checked })}
+                    className="w-4 h-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500"
+                  />
+                </div>
+              </div>
+
+              {/* View Utilities */}
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={toggleFullscreen}
+                  className="px-4 py-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 flex items-center gap-2 shadow-2xs"
+                >
+                  {isFullscreen ? <Minimize2 className="w-4 h-4 text-gray-600" /> : <Maximize2 className="w-4 h-4 text-gray-600" />}
+                  <span>{isFullscreen ? 'Exit Fullscreen' : 'Toggle Fullscreen Mode'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    closeSettings();
+                    setTimeout(() => window.print(), 250);
+                  }}
+                  className="px-4 py-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 flex items-center gap-2 shadow-2xs"
+                >
+                  <Printer className="w-4 h-4 text-gray-600" />
+                  <span>Print View or PDF Export (Ctrl+P)</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 3: PERMISSIONS & GPS */}
+          {activeTab === 'permissions' && (
+            <div className="space-y-5">
+              {/* Geolocation Section */}
+              <div className="border border-gray-200 rounded-2xl p-4 bg-slate-50/50 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Compass className="w-4 h-4 text-emerald-600" />
+                    <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider">
+                      Live Geolocation & GPS Tracking
+                    </h3>
+                  </div>
+                  <span className="text-[10px] bg-emerald-100 text-emerald-800 font-semibold px-2 py-0.5 rounded-full">
+                    Active
+                  </span>
+                </div>
+                <p className="text-xs text-gray-600">
+                  HostelVoice continuously checks GPS coordinates when students request gate clearance or report room maintenance to verify on-campus presence.
+                </p>
+
+                <div className="flex items-center justify-between py-2 border-t border-gray-200/60 text-xs">
+                  <div>
+                    <span className="font-semibold text-gray-800 block">Continuous GPS Watch Mode</span>
+                    <span className="text-[11px] text-gray-500">Live background coordinates updates</span>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={appPreferences.continuousGpsWatch}
+                    onChange={(e) => updateAppPreferences({ continuousGpsWatch: e.target.checked })}
+                    className="w-4 h-4 text-emerald-600 rounded border-gray-300 focus:ring-emerald-500"
+                  />
+                </div>
+              </div>
+
+              {/* Camera Hardware Section & Live Test */}
+              <div className="border border-gray-200 rounded-2xl p-4 space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Camera className="w-4 h-4 text-blue-600" />
+                    <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider">
+                      Camera Hardware & Face Verification
+                    </h3>
+                  </div>
+                  <span className="text-[10px] bg-blue-100 text-blue-800 font-semibold px-2 py-0.5 rounded-full">
+                    Ready
+                  </span>
+                </div>
+                <p className="text-xs text-gray-600">
+                  Used by Main Gate Security for contactless student exit verification, student ID snapshot, and photo document uploads.
+                </p>
+
+                {cameraError && (
+                  <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-800 text-xs flex items-center gap-2">
+                    <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+                    <span>{cameraError}</span>
+                  </div>
+                )}
+
+                {/* Camera preview area */}
+                {cameraActive && (
+                  <div className="p-3 bg-black rounded-2xl flex flex-col items-center gap-3">
+                    <video
+                      ref={videoRef}
+                      autoPlay
+                      playsInline
+                      muted
+                      className="w-full max-w-sm h-48 rounded-xl object-cover bg-slate-900 border border-slate-700"
+                    />
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={snapTestPhoto}
+                        className="px-4 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold shadow-xs flex items-center gap-1.5"
+                      >
+                        <Camera className="w-3.5 h-3.5" />
+                        Capture Test Snapshot
+                      </button>
+                      <button
+                        type="button"
+                        onClick={stopCameraTest}
+                        className="px-3 py-1.5 bg-gray-700 hover:bg-gray-600 text-white rounded-xl text-xs font-medium"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {capturedPhoto && (
+                  <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center gap-3">
+                    <img 
+                      src={capturedPhoto} 
+                      alt="Camera Hardware Test" 
+                      className="w-16 h-16 rounded-xl object-cover border border-emerald-300 shrink-0" 
+                    />
+                    <div className="flex-1 min-w-0">
+                      <span className="font-bold text-emerald-900 text-xs block">Camera Hardware Working Properly!</span>
+                      <span className="text-[11px] text-emerald-700">Snapshot captured successfully via WebRTC stream.</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setCapturedPhoto(null)}
+                      className="text-gray-400 hover:text-gray-600 p-1"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                )}
+
+                {!cameraActive && !capturedPhoto && (
+                  <button
+                    type="button"
+                    onClick={startCameraTest}
+                    className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-semibold flex items-center gap-2 shadow-xs"
+                  >
+                    <Video className="w-3.5 h-3.5" />
+                    Test Web Camera Access
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* TAB 4: ALERTS & AUDIO */}
+          {activeTab === 'alerts' && (
+            <div className="space-y-4">
+              <div className="border border-gray-200 rounded-2xl p-4 space-y-4">
+                <div className="flex items-center justify-between pb-3 border-b border-gray-100">
+                  <div>
+                    <span className="font-semibold text-gray-900 text-xs block flex items-center gap-1.5">
+                      <Volume2 className="w-4 h-4 text-blue-600" />
+                      SLA Escalation Chime Sound
+                    </span>
+                    <span className="text-[11px] text-gray-500">Play gentle audio tone when a ticket breaches resolution deadline</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={playPreviewChime}
+                      className="text-[11px] text-blue-600 hover:underline px-2 py-1 bg-blue-50 rounded-lg font-medium"
+                      title="Test Audio Chime"
+                    >
+                      Test Chime
+                    </button>
+                    <input
+                      type="checkbox"
+                      checked={appPreferences.enableChimeSound}
+                      onChange={(e) => updateAppPreferences({ enableChimeSound: e.target.checked })}
+                      className="w-4 h-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between pb-3 border-b border-gray-100">
+                  <div>
+                    <span className="font-semibold text-gray-900 text-xs block flex items-center gap-1.5">
+                      <Phone className="w-4 h-4 text-emerald-600" />
+                      SMS Gateway Alerts
+                    </span>
+                    <span className="text-[11px] text-gray-500">Send instant SMS for OTP reset and gate pass clearances</span>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={appPreferences.enableSmsAlerts}
+                    onChange={(e) => updateAppPreferences({ enableSmsAlerts: e.target.checked })}
+                    className="w-4 h-4 text-emerald-600 rounded border-gray-300 focus:ring-emerald-500"
+                  />
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <div>
+                    <span className="font-semibold text-gray-900 text-xs block flex items-center gap-1.5">
+                      <Mail className="w-4 h-4 text-purple-600" />
+                      Official Hostel Email Dispatches
+                    </span>
+                    <span className="text-[11px] text-gray-500">Send fee receipts and credentials to student/parent email</span>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={appPreferences.enableEmailAlerts}
+                    onChange={(e) => updateAppPreferences({ enableEmailAlerts: e.target.checked })}
+                    className="w-4 h-4 text-purple-600 rounded border-gray-300 focus:ring-purple-500"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 5: KEYBOARD SHORTCUTS GUIDE */}
+          {activeTab === 'shortcuts' && (
+            <div className="space-y-4">
+              <div>
+                <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider flex items-center gap-1.5">
+                  <Keyboard className="w-4 h-4 text-blue-600" />
+                  Keyboard Shortcuts Cheatsheet
+                </h3>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  Power-user hotkeys for swift hostel administration without popups.
+                </p>
+              </div>
+
+              <div className="border border-gray-200 rounded-2xl overflow-hidden text-xs">
+                <table className="w-full text-left divide-y divide-gray-200">
+                  <thead className="bg-slate-50 font-bold text-gray-600">
+                    <tr>
+                      <th className="py-2.5 px-4">Shortcut</th>
+                      <th className="py-2.5 px-4">Action</th>
+                      <th className="py-2.5 px-4">Scope</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100 bg-white">
+                    <tr>
+                      <td className="py-2 px-4 font-mono font-bold text-blue-700">
+                        <kbd className="px-2 py-0.5 bg-gray-100 rounded border text-[11px]">Ctrl + K</kbd> or <kbd className="px-1.5 py-0.5 bg-gray-100 rounded border text-[11px]">/</kbd>
+                      </td>
+                      <td className="py-2 px-4 font-medium text-gray-800">Global Search & Command Palette</td>
+                      <td className="py-2 px-4 text-gray-500">Everywhere</td>
+                    </tr>
+                    <tr>
+                      <td className="py-2 px-4 font-mono font-bold text-purple-700">
+                        <kbd className="px-2 py-0.5 bg-gray-100 rounded border text-[11px]">Alt + S</kbd> or <kbd className="px-2 py-0.5 bg-gray-100 rounded border text-[11px]">Ctrl + ,</kbd>
+                      </td>
+                      <td className="py-2 px-4 font-medium text-gray-800">Open Settings & Preferences</td>
+                      <td className="py-2 px-4 text-gray-500">Everywhere</td>
+                    </tr>
+                    <tr>
+                      <td className="py-2 px-4 font-mono font-bold text-gray-700">
+                        <kbd className="px-2 py-0.5 bg-gray-100 rounded border text-[11px]">Ctrl + P</kbd>
+                      </td>
+                      <td className="py-2 px-4 font-medium text-gray-800">Print Receipt / Save PDF</td>
+                      <td className="py-2 px-4 text-gray-500">Receipts & Rosters</td>
+                    </tr>
+                    <tr>
+                      <td className="py-2 px-4 font-mono font-bold text-gray-700">
+                        <kbd className="px-2 py-0.5 bg-gray-100 rounded border text-[11px]">Escape</kbd>
+                      </td>
+                      <td className="py-2 px-4 font-medium text-gray-800">Close Open Modal / Dialog</td>
+                      <td className="py-2 px-4 text-gray-500">All Dialogs</td>
+                    </tr>
+                    <tr>
+                      <td className="py-2 px-4 font-mono font-bold text-emerald-700">
+                        <kbd className="px-2 py-0.5 bg-gray-100 rounded border text-[11px]">Alt + 1 ... 7</kbd>
+                      </td>
+                      <td className="py-2 px-4 font-medium text-gray-800">Direct Persona Switcher</td>
+                      <td className="py-2 px-4 text-gray-500">All Views</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 6: HOSTEL & DEMO DATA */}
+          {activeTab === 'system' && (
+            <div className="space-y-5">
+              <div className="border border-gray-200 rounded-2xl p-4 bg-slate-50 space-y-3">
+                <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider">
+                  Hostel Infrastructure & Records
+                </h3>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                  <div className="p-2.5 bg-white rounded-xl border border-gray-200">
+                    <span className="text-gray-500 block text-[10px]">Hostel Code</span>
+                    <span className="font-mono font-bold text-blue-700">{hostel.code}</span>
+                  </div>
+                  <div className="p-2.5 bg-white rounded-xl border border-gray-200">
+                    <span className="text-gray-500 block text-[10px]">Total Rooms</span>
+                    <span className="font-bold text-purple-700">{rooms.length} Rooms</span>
+                  </div>
+                  <div className="p-2.5 bg-white rounded-xl border border-gray-200">
+                    <span className="text-gray-500 block text-[10px]">Registered Users</span>
+                    <span className="font-bold text-emerald-700">{users.length} Users</span>
+                  </div>
+                  <div className="p-2.5 bg-white rounded-xl border border-gray-200">
+                    <span className="text-gray-500 block text-[10px]">Chief Rector</span>
+                    <span className="font-bold text-gray-800">{hostel.wardenName}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Reset Demo Data */}
+              <div className="border border-red-200 bg-red-50/40 rounded-2xl p-4 space-y-2">
+                <div className="flex items-center gap-2">
+                  <RotateCcw className="w-4 h-4 text-red-600" />
+                  <h3 className="text-xs font-bold text-red-900 uppercase tracking-wider">
+                    Reset Demo State
+                  </h3>
+                </div>
+                <p className="text-xs text-red-700">
+                  Restore default sample students, rooms, menus, fee receipts, and complaints.
+                </p>
+                <div className="pt-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (confirm('Are you sure you want to restore all initial hostel data?')) {
+                        resetToDefaults();
+                        closeSettings();
+                      }
+                    }}
+                    className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-semibold shadow-xs transition-colors"
+                  >
+                    Reset All Demo Data to Initial State
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Footer */}
+        <div className="p-4 bg-gray-50 border-t border-gray-100 flex items-center justify-between text-xs text-gray-500">
+          <span>HostelVoice v2.8 • Role-Based Accountability System</span>
+          <button
+            type="button"
+            onClick={closeSettings}
+            className="px-4 py-1.5 bg-gray-200 hover:bg-gray-300 text-gray-800 rounded-xl font-medium transition-colors"
+          >
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
