@@ -49,6 +49,12 @@ export function FeeInchargePortal() {
   const [searchFilter, setSearchFilter] = useState('');
   const [auditNotes, setAuditNotes] = useState('');
   const [verifyingId, setVerifyingId] = useState<string | null>(null);
+  const [verificationSuccess, setVerificationSuccess] = useState<{
+    user: any;
+    email: any;
+    emailDelivery?: any;
+    waLink?: string;
+  } | null>(null);
 
   // Metrics
   const pendingCount = googleDocForms.filter(f => f.status === 'submitted').length;
@@ -56,18 +62,26 @@ export function FeeInchargePortal() {
   const totalCollected = fees.filter(f => f.status === 'paid').reduce((sum, f) => sum + (f.paidAmount || 0), 0);
   const dispatchedEmailCount = dispatchedEmails.length;
 
-  const handleVerify = (formId: string) => {
+  const handleVerify = async (formId: string) => {
     setVerifyingId(formId);
-    setTimeout(() => {
-      const res = verifyAndApproveGoogleDocForm(formId);
+    try {
+      const res = await verifyAndApproveGoogleDocForm(formId);
       setVerifyingId(null);
       if (res.success) {
-        alert(`✅ DOCUMENT VERIFIED & APPLIED TO PROFILE!\n\n• Student: ${res.user?.name}\n• Generated Login Username: ${res.user?.loginId}\n• Generated Password (DOB): ${res.user?.dateOfBirth}\n• Official Email Dispatched From: fees@hostelvoice.edu\n• Sent To: ${res.email?.toEmail}`);
         setSelectedFormForAudit(null);
+        setVerificationSuccess({
+          user: res.user,
+          email: res.email,
+          emailDelivery: res.emailDelivery,
+          waLink: res.waLink
+        });
       } else {
         alert(res.message);
       }
-    }, 600);
+    } catch (e: any) {
+      setVerifyingId(null);
+      alert('Verification error: ' + (e?.message || 'Failed'));
+    }
   };
 
   const handleReject = (formId: string) => {
@@ -739,6 +753,104 @@ export function FeeInchargePortal() {
                 className="bg-slate-900 text-white font-bold px-4 py-2 rounded-xl text-xs"
               >
                 Close Preview
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Verification Success & Real Credentials Delivery Modal */}
+      {verificationSuccess && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
+          <div className="bg-white max-w-lg w-full rounded-3xl shadow-2xl border border-gray-200 p-6 space-y-4">
+            <div className="flex items-center justify-between border-b pb-3">
+              <div className="flex items-center gap-2">
+                <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold">
+                  <CheckCircle2 className="w-6 h-6" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-gray-900 text-base">Profile Verified & Credentials Dispatched</h3>
+                  <p className="text-xs text-gray-500">Google Doc audited & approved by Accounts Desk</p>
+                </div>
+              </div>
+              <button onClick={() => setVerificationSuccess(null)} className="text-gray-400 hover:text-gray-700">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="bg-emerald-50 rounded-2xl p-4 border border-emerald-200 space-y-2 text-xs">
+              <div className="flex justify-between items-center">
+                <span className="font-bold text-emerald-950 text-sm">{verificationSuccess.user?.name}</span>
+                <span className="bg-emerald-200 text-emerald-900 font-bold px-2 py-0.5 rounded text-[10px]">
+                  Room {verificationSuccess.user?.roomNumber} ({verificationSuccess.user?.block})
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 bg-white p-3 rounded-xl border border-emerald-100 mt-2">
+                <div>
+                  <span className="text-[10px] uppercase font-bold text-gray-400 block">Generated Login ID:</span>
+                  <strong className="font-mono text-blue-900 text-sm">{verificationSuccess.user?.loginId}</strong>
+                </div>
+                <div>
+                  <span className="text-[10px] uppercase font-bold text-gray-400 block">Password (Date of Birth):</span>
+                  <strong className="font-mono text-purple-900 text-sm">{verificationSuccess.user?.dateOfBirth}</strong>
+                </div>
+              </div>
+            </div>
+
+            {/* Real Delivery Details */}
+            <div className="space-y-2 text-xs">
+              <div className="p-3 bg-slate-50 rounded-xl border border-gray-200 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-gray-800 flex items-center gap-1.5">
+                    <Mail className="w-4 h-4 text-teal-600" />
+                    <span>Official Hostel Email Dispatched:</span>
+                  </span>
+                  <span className="font-mono text-[11px] text-gray-600 font-bold">{verificationSuccess.email?.toEmail}</span>
+                </div>
+                <p className="text-gray-500 text-[11px]">
+                  Official credentials email sent from <code>fees@hostelvoice.edu</code>.
+                </p>
+
+                {verificationSuccess.emailDelivery?.previewUrl && (
+                  <a
+                    href={verificationSuccess.emailDelivery.previewUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition-colors"
+                  >
+                    <span>📬 View Real Delivered Email Online</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                )}
+              </div>
+
+              {verificationSuccess.waLink && (
+                <div className="p-3 bg-emerald-50/70 rounded-xl border border-emerald-200 flex items-center justify-between">
+                  <div>
+                    <span className="font-bold text-emerald-950 block">WhatsApp Credentials Link Ready</span>
+                    <span className="text-gray-500 text-[11px]">Send credentials directly to student&apos;s mobile number</span>
+                  </div>
+                  <a
+                    href={verificationSuccess.waLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold flex items-center gap-1.5 shrink-0 shadow-xs"
+                  >
+                    <span>💬 Open WhatsApp</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                </div>
+              )}
+            </div>
+
+            <div className="flex justify-end pt-2 border-t">
+              <button
+                type="button"
+                onClick={() => setVerificationSuccess(null)}
+                className="px-5 py-2 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl text-xs"
+              >
+                Done
               </button>
             </div>
           </div>

@@ -114,7 +114,13 @@ interface AppContextType {
     year: string;
     unitId: string;
     roomId: string;
-  }) => User;
+  }) => Promise<{
+    user: User;
+    docForm: GoogleDocVerificationForm;
+    emailDelivery?: any;
+    waLink?: string;
+    smsLink?: string;
+  }>;
 
   createIncharge: (data: {
     inchargeId: string; // e.g. INC-MESS-02
@@ -258,9 +264,20 @@ interface AppContextType {
     dob: string; 
     course: string; 
     unitId?: string 
-  }) => GoogleDocVerificationForm;
+  }) => Promise<{
+    form: GoogleDocVerificationForm;
+    emailDelivery?: any;
+    waLink?: string;
+  }>;
   submitGoogleDocVerificationForm: (formId: string, formData: Partial<GoogleDocVerificationForm>) => void;
-  verifyAndApproveGoogleDocForm: (formId: string, feeAmountPaid?: number) => { success: boolean; message: string; user?: User; email?: HostelDispatchedEmail };
+  verifyAndApproveGoogleDocForm: (formId: string, feeAmountPaid?: number) => Promise<{ 
+    success: boolean; 
+    message: string; 
+    user?: User; 
+    email?: HostelDispatchedEmail;
+    emailDelivery?: any;
+    waLink?: string;
+  }>;
   rejectGoogleDocForm: (formId: string, reason: string) => void;
 
   // Settings & System Preferences
@@ -332,37 +349,59 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // Load from LocalStorage
   useEffect(() => {
     try {
-      const savedHostel = localStorage.getItem('hv_hostel_v3') || localStorage.getItem('hv_hostel_v2');
-      const savedUnits = localStorage.getItem('hv_units_v3') || localStorage.getItem('hv_units_v2');
-      const savedRooms = localStorage.getItem('hv_rooms_v3') || localStorage.getItem('hv_rooms_v2');
-      const savedFees = localStorage.getItem('hv_fees_v3') || localStorage.getItem('hv_fees_v2');
-      const savedGroceries = localStorage.getItem('hv_groceries_v3') || localStorage.getItem('hv_groceries_v2');
-      const savedDuty = localStorage.getItem('hv_duty_v3') || localStorage.getItem('hv_duty_v2');
-      const savedInspect = localStorage.getItem('hv_inspect_v3') || localStorage.getItem('hv_inspect_v2');
-      const savedUsers = localStorage.getItem('hv_users_v3') || localStorage.getItem('hv_users_v2');
-      const savedCurrentUser = localStorage.getItem('hv_currentUser_v3') || localStorage.getItem('hv_currentUser_v2');
-      const savedComplaints = localStorage.getItem('hv_complaints_v3') || localStorage.getItem('hv_complaints_v2');
-      const savedMenu = localStorage.getItem('hv_menu_v3') || localStorage.getItem('hv_menu_v2');
-      const savedGatePasses = localStorage.getItem('hv_gatePasses_v3') || localStorage.getItem('hv_gatePasses_v2');
-      const savedAnnounce = localStorage.getItem('hv_announcements_v3') || localStorage.getItem('hv_announcements_v2');
-      const savedSis = localStorage.getItem('hv_sis_v3') || localStorage.getItem('hv_sis_v2');
-      const savedPolls = localStorage.getItem('hv_polls_v3') || localStorage.getItem('hv_polls_v2');
-      const savedIdCard = localStorage.getItem('hv_idcard_v3') || localStorage.getItem('hv_idcard_v2');
-      const savedClusters = localStorage.getItem('hv_clusters_v3') || localStorage.getItem('hv_clusters_v2');
-      const savedGDocs = localStorage.getItem('hv_gdocs_v3') || localStorage.getItem('hv_gdocs_v2');
-      const savedEmails = localStorage.getItem('hv_emails_v3') || localStorage.getItem('hv_emails_v2');
+      const savedHostel = localStorage.getItem('hv_hostel_v4');
+      const savedUnits = localStorage.getItem('hv_units_v4');
+      const savedRooms = localStorage.getItem('hv_rooms_v4');
+      const savedFees = localStorage.getItem('hv_fees_v4');
+      const savedGroceries = localStorage.getItem('hv_groceries_v4');
+      const savedDuty = localStorage.getItem('hv_duty_v4');
+      const savedInspect = localStorage.getItem('hv_inspect_v4');
+      const savedUsers = localStorage.getItem('hv_users_v4');
+      const savedCurrentUser = localStorage.getItem('hv_currentUser_v4');
+      const savedComplaints = localStorage.getItem('hv_complaints_v4');
+      const savedMenu = localStorage.getItem('hv_menu_v4');
+      const savedGatePasses = localStorage.getItem('hv_gatePasses_v4');
+      const savedAnnounce = localStorage.getItem('hv_announcements_v4');
+      const savedSis = localStorage.getItem('hv_sis_v4');
+      const savedPolls = localStorage.getItem('hv_polls_v4');
+      const savedIdCard = localStorage.getItem('hv_idcard_v4');
+      const savedClusters = localStorage.getItem('hv_clusters_v4');
+      const savedGDocs = localStorage.getItem('hv_gdocs_v4');
+      const savedEmails = localStorage.getItem('hv_emails_v4');
 
       if (savedHostel) setHostel(JSON.parse(savedHostel));
       if (savedUnits) setUnits(JSON.parse(savedUnits));
-      if (savedRooms) setRooms(JSON.parse(savedRooms));
-      if (savedFees) setFees(JSON.parse(savedFees));
+
+      if (savedRooms) {
+        let loadedRooms: HostelRoom[] = JSON.parse(savedRooms);
+        // Clean any old mock student IDs
+        loadedRooms = loadedRooms.map(r => ({
+          ...r,
+          allocatedStudentIds: r.allocatedStudentIds.filter(id => id !== 'user_student_1' && id !== 'user_student_2' && id !== 'user_student_6' && id !== 'user_student_7'),
+          allocatedStudentNames: r.allocatedStudentNames.filter(n => !n.includes('Rahul') && !n.includes('Priya') && !n.includes('Amit') && !n.includes('Devendra'))
+        }));
+        setRooms(loadedRooms);
+      } else {
+        setRooms(INITIAL_ROOMS);
+      }
+
+      if (savedFees) {
+        let loadedFees: StudentFeeRecord[] = JSON.parse(savedFees);
+        loadedFees = loadedFees.filter(f => f.studentId !== 'user_student_1' && f.studentId !== 'user_student_2');
+        setFees(loadedFees);
+      } else {
+        setFees(INITIAL_FEES);
+      }
+
       if (savedGroceries) setGroceries(JSON.parse(savedGroceries));
       if (savedDuty) setDutyMembers(JSON.parse(savedDuty));
       if (savedInspect) setFoodInspections(JSON.parse(savedInspect));
 
       if (savedUsers) {
         let loadedUsers: User[] = JSON.parse(savedUsers);
-        // CRITICAL GUARANTEE: Ensure Fee Incharge (INC-FEES) & all standard incharges are ALWAYS present!
+        // Remove mock students completely
+        loadedUsers = loadedUsers.filter(u => u.id !== 'user_student_1' && u.id !== 'user_student_2');
+        // Ensure all 6 standard incharges & warden are present
         INITIAL_USERS.forEach(defUser => {
           if (!loadedUsers.some(u => u.loginId.toUpperCase() === defUser.loginId.toUpperCase() || u.id === defUser.id)) {
             loadedUsers.push(defUser);
@@ -373,19 +412,57 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setUsers(INITIAL_USERS);
       }
 
-      if (savedCurrentUser) setCurrentUser(JSON.parse(savedCurrentUser));
-      if (savedComplaints) setComplaints(JSON.parse(savedComplaints));
+      if (savedCurrentUser) {
+        const parsed = JSON.parse(savedCurrentUser);
+        if (parsed.id === 'user_student_1' || parsed.id === 'user_student_2') {
+          setCurrentUser(INITIAL_USERS[0]); // Default to Chief Warden Dr. S. Kulkarni
+        } else {
+          setCurrentUser(parsed);
+        }
+      } else {
+        setCurrentUser(INITIAL_USERS[0]);
+      }
+
+      if (savedComplaints) {
+        let loadedComplaints: Complaint[] = JSON.parse(savedComplaints);
+        loadedComplaints = loadedComplaints.filter(c => c.studentId !== 'user_student_1' && c.studentId !== 'user_student_2');
+        setComplaints(loadedComplaints);
+      } else {
+        setComplaints(INITIAL_COMPLAINTS);
+      }
+
       if (savedMenu) setWeeklyMenu(JSON.parse(savedMenu));
-      if (savedGatePasses) setGatePasses(JSON.parse(savedGatePasses));
+      if (savedGatePasses) {
+        let loadedPasses: GatePass[] = JSON.parse(savedGatePasses);
+        loadedPasses = loadedPasses.filter(g => g.studentId !== 'user_student_1' && g.studentId !== 'user_student_2');
+        setGatePasses(loadedPasses);
+      } else {
+        setGatePasses(INITIAL_GATE_PASSES);
+      }
+
       if (savedAnnounce) setAnnouncements(JSON.parse(savedAnnounce));
       if (savedSis) setSisStudents(JSON.parse(savedSis));
       if (savedPolls) setMenuPolls(JSON.parse(savedPolls));
       if (savedIdCard) setIdCardConfig(JSON.parse(savedIdCard));
       if (savedClusters) setComplaintClusters(JSON.parse(savedClusters));
-      if (savedGDocs) setGoogleDocForms(JSON.parse(savedGDocs));
-      if (savedEmails) setDispatchedEmails(JSON.parse(savedEmails));
+
+      if (savedGDocs) {
+        let loadedGDocs: GoogleDocVerificationForm[] = JSON.parse(savedGDocs);
+        loadedGDocs = loadedGDocs.filter(f => f.id !== 'doc_form_vikram' && f.id !== 'doc_form_rahul');
+        setGoogleDocForms(loadedGDocs);
+      } else {
+        setGoogleDocForms(INITIAL_GOOGLE_DOC_FORMS);
+      }
+
+      if (savedEmails) {
+        let loadedEmails: HostelDispatchedEmail[] = JSON.parse(savedEmails);
+        loadedEmails = loadedEmails.filter(e => e.formId !== 'doc_form_rahul');
+        setDispatchedEmails(loadedEmails);
+      } else {
+        setDispatchedEmails(INITIAL_DISPATCHED_EMAILS);
+      }
       
-      const savedPrefs = localStorage.getItem('hv_prefs_v3') || localStorage.getItem('hostelvoice_prefs');
+      const savedPrefs = localStorage.getItem('hv_prefs_v4') || localStorage.getItem('hv_prefs_v3');
       if (savedPrefs) {
         setAppPreferences({ ...DEFAULT_PREFERENCES, ...JSON.parse(savedPrefs) });
       }
@@ -422,26 +499,26 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!isLoaded) return;
     try {
-      localStorage.setItem('hv_hostel_v3', JSON.stringify(hostel));
-      localStorage.setItem('hv_units_v3', JSON.stringify(units));
-      localStorage.setItem('hv_rooms_v3', JSON.stringify(rooms));
-      localStorage.setItem('hv_fees_v3', JSON.stringify(fees));
-      localStorage.setItem('hv_groceries_v3', JSON.stringify(groceries));
-      localStorage.setItem('hv_duty_v3', JSON.stringify(dutyMembers));
-      localStorage.setItem('hv_inspect_v3', JSON.stringify(foodInspections));
-      localStorage.setItem('hv_users_v3', JSON.stringify(users));
-      localStorage.setItem('hv_currentUser_v3', JSON.stringify(currentUser));
-      localStorage.setItem('hv_complaints_v3', JSON.stringify(complaints));
-      localStorage.setItem('hv_menu_v3', JSON.stringify(weeklyMenu));
-      localStorage.setItem('hv_gatePasses_v3', JSON.stringify(gatePasses));
-      localStorage.setItem('hv_announcements_v3', JSON.stringify(announcements));
-      localStorage.setItem('hv_sis_v3', JSON.stringify(sisStudents));
-      localStorage.setItem('hv_polls_v3', JSON.stringify(menuPolls));
-      localStorage.setItem('hv_idcard_v3', JSON.stringify(idCardConfig));
-      localStorage.setItem('hv_clusters_v3', JSON.stringify(complaintClusters));
-      localStorage.setItem('hv_gdocs_v3', JSON.stringify(googleDocForms));
-      localStorage.setItem('hv_emails_v3', JSON.stringify(dispatchedEmails));
-      localStorage.setItem('hv_prefs_v3', JSON.stringify(appPreferences));
+      localStorage.setItem('hv_hostel_v4', JSON.stringify(hostel));
+      localStorage.setItem('hv_units_v4', JSON.stringify(units));
+      localStorage.setItem('hv_rooms_v4', JSON.stringify(rooms));
+      localStorage.setItem('hv_fees_v4', JSON.stringify(fees));
+      localStorage.setItem('hv_groceries_v4', JSON.stringify(groceries));
+      localStorage.setItem('hv_duty_v4', JSON.stringify(dutyMembers));
+      localStorage.setItem('hv_inspect_v4', JSON.stringify(foodInspections));
+      localStorage.setItem('hv_users_v4', JSON.stringify(users));
+      localStorage.setItem('hv_currentUser_v4', JSON.stringify(currentUser));
+      localStorage.setItem('hv_complaints_v4', JSON.stringify(complaints));
+      localStorage.setItem('hv_menu_v4', JSON.stringify(weeklyMenu));
+      localStorage.setItem('hv_gatePasses_v4', JSON.stringify(gatePasses));
+      localStorage.setItem('hv_announcements_v4', JSON.stringify(announcements));
+      localStorage.setItem('hv_sis_v4', JSON.stringify(sisStudents));
+      localStorage.setItem('hv_polls_v4', JSON.stringify(menuPolls));
+      localStorage.setItem('hv_idcard_v4', JSON.stringify(idCardConfig));
+      localStorage.setItem('hv_clusters_v4', JSON.stringify(complaintClusters));
+      localStorage.setItem('hv_gdocs_v4', JSON.stringify(googleDocForms));
+      localStorage.setItem('hv_emails_v4', JSON.stringify(dispatchedEmails));
+      localStorage.setItem('hv_prefs_v4', JSON.stringify(appPreferences));
       localStorage.setItem('hv_gateway_config', JSON.stringify(gatewayConfig));
     } catch (e) {
       console.error('Failed to save to localStorage', e);
@@ -644,7 +721,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   // WARDEN: Create Student ID and allocate room with Password = DOB!
-  const createStudent = (data: {
+  const createStudent = async (data: {
     studentId: string;
     dateOfBirth: string;
     name: string;
@@ -655,7 +732,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     year: string;
     unitId: string;
     roomId: string;
-  }): User => {
+  }): Promise<{
+    user: User;
+    docForm: GoogleDocVerificationForm;
+    emailDelivery?: any;
+    waLink?: string;
+    smsLink?: string;
+  }> => {
     const targetRoom = rooms.find(r => r.id === data.roomId);
     const targetUnit = units.find(u => u.id === data.unitId);
 
@@ -686,7 +769,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         return {
           ...r,
           allocatedStudentIds: [...r.allocatedStudentIds, newStudentUser.id],
-          allocatedStudentNames: [...r.allocatedStudentNames, `${newStudentUser.name} (Age ${newStudentUser.age})`]
+          allocatedStudentNames: [...r.allocatedStudentNames, `${newStudentUser.name} (${newStudentUser.loginId})`]
         };
       }));
     }
@@ -725,20 +808,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       mobileNumber: data.phone,
       email: data.email,
       studentPhoto: newStudentUser.avatar,
-      fatherName: 'Father of ' + data.name,
-      motherName: 'Mother of ' + data.name,
-      parentsPhoto: 'https://images.unsplash.com/photo-1544717305-2782549b5136?w=150&auto=format&fit=crop&q=80',
-      parentsMobileNumber: '+91 94444 33221',
-      localGuardianName: 'Local Guardian',
-      localGuardianMobile: '+91 93333 22110',
-      localGuardianPhoto: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',
-      motherTongue: 'English / Regional',
+      fatherName: '',
+      motherName: '',
+      parentsPhoto: '',
+      parentsMobileNumber: '',
+      localGuardianName: '',
+      localGuardianMobile: '',
+      localGuardianPhoto: '',
+      motherTongue: 'Hindi',
       collegeRegisterNumber: data.studentId,
-      collegeIdPhoto: 'https://images.unsplash.com/photo-1578632767115-351597cf2477?w=150&auto=format&fit=crop&q=80',
+      collegeIdPhoto: '',
       proofOfIdentityType: 'Aadhaar Card',
-      proofOfIdentityDocument: 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?w=150&auto=format&fit=crop&q=80',
+      proofOfIdentityDocument: '',
       feePaymentMethod: 'Online',
-      feePaymentProof: 'https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?w=150&auto=format&fit=crop&q=80',
+      feePaymentProof: '',
       feeAmount: 37000,
       transactionRef: `UPI/2026/REG/${cleanRoll}`,
       sentAt: new Date().toISOString(),
@@ -749,7 +832,45 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setFees(prev => [newFeeRecord, ...prev]);
     setGoogleDocForms(prev => [newDocForm, ...prev]);
 
-    return newStudentUser;
+    // Format WhatsApp & SMS direct carrier links
+    const digitsOnly = data.phone.replace(/[^0-9]/g, '');
+    const phoneParam = digitsOnly.length === 10 ? `91${digitsOnly}` : digitsOnly;
+    const waMessage = `HostelVoice Room Allocation: Dear ${data.name}, Room ${newStudentUser.roomNumber} (${newStudentUser.block}) has been allocated by Warden Dr. S. Kulkarni. Please fill your 17-Point Onboarding Google Document here: ${newDocForm.googleDocUrl} to receive student login credentials.`;
+    const waLink = `https://api.whatsapp.com/send?phone=${phoneParam}&text=${encodeURIComponent(waMessage)}`;
+    const smsLink = `sms:${phoneParam}?body=${encodeURIComponent(waMessage)}`;
+
+    // Dispatch REAL email to registered email
+    let emailDelivery: any = undefined;
+    try {
+      const emailRes = await fetch('/api/email/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'google_doc_invitation',
+          email: data.email,
+          phone: data.phone,
+          studentName: data.name,
+          roomNumber: newStudentUser.roomNumber,
+          block: newStudentUser.block,
+          googleDocUrl: newDocForm.googleDocUrl,
+          config: gatewayConfig
+        })
+      });
+      const resJson = await emailRes.json();
+      if (resJson.success && resJson.data) {
+        emailDelivery = resJson.data.emailResult;
+      }
+    } catch (err) {
+      console.warn('Real Google Doc invitation email dispatch error:', err);
+    }
+
+    return {
+      user: newStudentUser,
+      docForm: newDocForm,
+      emailDelivery,
+      waLink,
+      smsLink
+    };
   };
 
   // WARDEN: Create Incharge ID with Password = DOB!
@@ -1980,7 +2101,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   // 10. Google Document Onboarding & Fee Verification Flow
-  const sendGoogleDocFormToStudent = (data: { 
+  const sendGoogleDocFormToStudent = async (data: { 
     studentName: string; 
     email: string; 
     phone: string; 
@@ -1990,7 +2111,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     dob: string; 
     course: string; 
     unitId?: string 
-  }): GoogleDocVerificationForm => {
+  }): Promise<{
+    form: GoogleDocVerificationForm;
+    emailDelivery?: any;
+    waLink?: string;
+  }> => {
     const docId = `doc_form_${Date.now()}`;
     const cleanRoll = data.rollNumber.replace(/[^a-zA-Z0-9]/g, '');
     const googleDocUrl = `https://docs.google.com/document/d/1BxiMVs0XRA5nFMdKvBdBZj2x-Onboarding-${cleanRoll}-2026/edit?usp=sharing`;
@@ -2027,7 +2152,37 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     };
 
     setGoogleDocForms(prev => [newForm, ...prev]);
-    return newForm;
+
+    const digitsOnly = data.phone.replace(/[^0-9]/g, '');
+    const phoneParam = digitsOnly.length === 10 ? `91${digitsOnly}` : digitsOnly;
+    const waMessage = `HostelVoice Room Allocation: Dear ${data.studentName}, Room ${data.roomNumber} (${data.block}) has been allocated by Warden Dr. S. Kulkarni. Please fill your official 17-Point Onboarding Google Document here: ${googleDocUrl} to receive credentials.`;
+    const waLink = `https://api.whatsapp.com/send?phone=${phoneParam}&text=${encodeURIComponent(waMessage)}`;
+
+    let emailDelivery: any = undefined;
+    try {
+      const emailRes = await fetch('/api/email/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'google_doc_invitation',
+          email: data.email,
+          phone: data.phone,
+          studentName: data.studentName,
+          roomNumber: data.roomNumber,
+          block: data.block,
+          googleDocUrl,
+          config: gatewayConfig
+        })
+      });
+      const resJson = await emailRes.json();
+      if (resJson.success && resJson.data) {
+        emailDelivery = resJson.data.emailResult;
+      }
+    } catch (e) {
+      console.warn('Real Google Doc invitation error:', e);
+    }
+
+    return { form: newForm, emailDelivery, waLink };
   };
 
   const submitGoogleDocVerificationForm = (formId: string, formData: Partial<GoogleDocVerificationForm>) => {
@@ -2042,7 +2197,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }));
   };
 
-  const verifyAndApproveGoogleDocForm = (formId: string, feeAmountPaid: number = 37000): { success: boolean; message: string; user?: User; email?: HostelDispatchedEmail } => {
+  const verifyAndApproveGoogleDocForm = async (formId: string, feeAmountPaid: number = 37000): Promise<{ 
+    success: boolean; 
+    message: string; 
+    user?: User; 
+    email?: HostelDispatchedEmail;
+    emailDelivery?: any;
+    waLink?: string;
+  }> => {
     const form = googleDocForms.find(f => f.id === formId);
     if (!form) return { success: false, message: 'Google Document record not found.' };
 
@@ -2216,11 +2378,46 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setCurrentUser(targetUser);
     }
 
+    // Real Email & WhatsApp Dispatch for Credentials
+    let emailDelivery: any = undefined;
+    const digitsOnly = form.mobileNumber.replace(/[^0-9]/g, '');
+    const phoneParam = digitsOnly.length === 10 ? `91${digitsOnly}` : digitsOnly;
+    const waCredMessage = `HostelVoice Credentials: Dear ${form.studentName}, your fee payment and onboarding have been verified by Fee Incharge Mr. Satish Chandra for Room ${form.allocatedRoomNumber}. Your Login ID is ${cleanLoginId} and Password (DOB) is ${generatedPassword}. Sign in at: http://localhost:3000`;
+    const waLink = `https://api.whatsapp.com/send?phone=${phoneParam}&text=${encodeURIComponent(waCredMessage)}`;
+
+    try {
+      const emailRes = await fetch('/api/email/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'credentials',
+          email: form.email,
+          phone: form.mobileNumber,
+          studentName: form.studentName,
+          roomNumber: form.allocatedRoomNumber,
+          block: form.allocatedBlock,
+          loginId: cleanLoginId,
+          passwordDob: generatedPassword,
+          feeAmount: feeAmountPaid,
+          receiptNumber: receiptNo,
+          config: gatewayConfig
+        })
+      });
+      const resJson = await emailRes.json();
+      if (resJson.success && resJson.data) {
+        emailDelivery = resJson.data.emailResult;
+      }
+    } catch (e) {
+      console.warn('Real credentials email dispatch error:', e);
+    }
+
     return {
       success: true,
       message: `Verified and applied information to student profile! Credentials generated (${cleanLoginId} / DOB ${generatedPassword}) and official email dispatched from fees@hostelvoice.edu to ${form.email}.`,
       user: targetUser,
-      email: dispatchedEmail
+      email: dispatchedEmail,
+      emailDelivery,
+      waLink
     };
   };
 

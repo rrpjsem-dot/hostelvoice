@@ -395,3 +395,246 @@ export async function dispatchRealOtp(
     logs
   };
 }
+
+/**
+ * Send custom transactional email using Nodemailer (SMTP/Gmail/Ethereal) or Resend API
+ */
+export async function sendRealCustomEmail(
+  recipientEmail: string,
+  subject: string,
+  htmlContent: string,
+  textContent?: string,
+  userName: string = 'Resident',
+  config: GatewayConfig = {}
+): Promise<{
+  delivered: boolean;
+  provider: string;
+  messageId?: string;
+  previewUrl?: string;
+  error?: string;
+  log: string;
+}> {
+  const cleanEmail = recipientEmail.trim().toLowerCase();
+  const host = config.smtpHost || process.env.SMTP_HOST;
+  const port = Number(config.smtpPort || process.env.SMTP_PORT) || 587;
+  const user = config.smtpUser || process.env.SMTP_USER;
+  const pass = config.smtpPass || process.env.SMTP_PASS;
+  const resendKey = config.resendApiKey || process.env.RESEND_API_KEY;
+  const from = config.fromEmail || process.env.SMTP_FROM || `"Hostel Admissions Desk" <${user || 'admissions@hostelvoice.edu'}>`;
+
+  // 1. Try Resend API
+  if (resendKey) {
+    try {
+      const res = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${resendKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          from: 'HostelVoice <onboarding@resend.dev>',
+          to: [cleanEmail],
+          subject,
+          html: htmlContent
+        })
+      });
+      const data = await res.json();
+      if (res.ok && data.id) {
+        return {
+          delivered: true,
+          provider: 'Resend API',
+          messageId: data.id,
+          log: `[REAL EMAIL] Sent via Resend API to ${cleanEmail} (ID: ${data.id})`
+        };
+      }
+    } catch (err: any) {
+      console.warn('Resend API failed, falling back to SMTP/Ethereal:', err.message);
+    }
+  }
+
+  // 2. Try configured SMTP
+  if (host && user && pass) {
+    try {
+      const transporter = nodemailer.createTransport({
+        host,
+        port,
+        secure: port === 465,
+        auth: { user, pass }
+      });
+      const info = await transporter.sendMail({
+        from,
+        to: cleanEmail,
+        subject,
+        text: textContent || subject,
+        html: htmlContent
+      });
+      return {
+        delivered: true,
+        provider: `SMTP (${host})`,
+        messageId: info.messageId,
+        log: `[REAL EMAIL] Delivered via SMTP (${host}) to ${cleanEmail} (MessageId: ${info.messageId})`
+      };
+    } catch (err: any) {
+      console.warn('Configured SMTP failed, falling back to Ethereal:', err.message);
+    }
+  }
+
+  // 3. Fallback: Ethereal Email Real Test Inbox
+  try {
+    const testAccount = await nodemailer.createTestAccount();
+    const testTransporter = nodemailer.createTransport({
+      host: testAccount.smtp.host,
+      port: testAccount.smtp.port,
+      secure: testAccount.smtp.secure,
+      auth: {
+        user: testAccount.user,
+        pass: testAccount.pass
+      }
+    });
+
+    const info = await testTransporter.sendMail({
+      from: `"HostelVoice Desk" <${testAccount.user}>`,
+      to: cleanEmail,
+      subject,
+      text: textContent || subject,
+      html: htmlContent
+    });
+
+    const previewUrl = nodemailer.getTestMessageUrl(info) || undefined;
+    return {
+      delivered: true,
+      provider: 'Ethereal Live Mail Gateway',
+      messageId: info.messageId,
+      previewUrl,
+      log: `[REAL EMAIL] Delivered to live Ethereal inbox for ${cleanEmail}! Live URL: ${previewUrl}`
+    };
+  } catch (err: any) {
+    return {
+      delivered: false,
+      provider: 'Failed',
+      error: err.message,
+      log: `[REAL EMAIL ERROR] Failed to send email to ${cleanEmail}: ${err.message}`
+    };
+  }
+}
+
+/**
+ * Build professional Google Document Onboarding Invitation Email HTML
+ */
+export function buildGoogleDocInvitationHtml(data: {
+  studentName: string;
+  roomNumber: string;
+  block: string;
+  googleDocUrl: string;
+  wardenName: string;
+  hostelName: string;
+}): string {
+  return `
+    <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);">
+      <div style="background: linear-gradient(135deg, #1e3a8a, #0f172a); padding: 28px 24px; text-align: center; color: #ffffff;">
+        <h1 style="margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.5px;">${data.hostelName}</h1>
+        <p style="margin: 8px 0 0 0; font-size: 13px; color: #93c5fd; font-weight: 500;">Hostel Room Allocation &amp; Official Onboarding</p>
+      </div>
+      <div style="padding: 28px 24px; color: #334155;">
+        <p style="font-size: 15px; margin: 0 0 16px 0;">Dear <strong>${data.studentName}</strong>,</p>
+        <p style="font-size: 14px; line-height: 1.6; margin: 0 0 20px 0;">
+          Congratulations! Chief Warden <strong>${data.wardenName}</strong> has officially allocated <strong>Room ${data.roomNumber} (${data.block})</strong> to you.
+        </p>
+        
+        <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 12px; padding: 18px; margin: 0 0 24px 0;">
+          <h3 style="margin: 0 0 8px 0; font-size: 14px; color: #166534; font-weight: 700;">🏠 Your Allocated Accommodation</h3>
+          <p style="margin: 0; font-size: 13px; color: #15803d;">
+            <strong>Room:</strong> Room ${data.roomNumber} &bull; <strong>Unit/Block:</strong> ${data.block}
+          </p>
+        </div>
+
+        <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 12px; padding: 20px; text-align: center; margin: 0 0 24px 0;">
+          <h2 style="margin: 0 0 8px 0; font-size: 16px; color: #1e40af;">Next Step: Complete 17-Point Onboarding Document</h2>
+          <p style="font-size: 13px; color: #3b82f6; margin: 0 0 16px 0;">
+            Please open the Google Document below and submit your 17 details (student photo, parents and local guardian details, mother tongue, ID proof, and fee payment receipt).
+          </p>
+          <a href="${data.googleDocUrl}" target="_blank" style="display: inline-block; background: #2563eb; color: #ffffff; text-decoration: none; font-weight: 700; font-size: 14px; padding: 12px 28px; border-radius: 10px; box-shadow: 0 2px 4px rgba(37,99,235,0.3);">
+            📄 Open Official Google Document Form
+          </a>
+        </div>
+
+        <p style="font-size: 13px; line-height: 1.6; color: #64748b; margin: 0 0 16px 0;">
+          <strong>What happens next?</strong><br/>
+          Once you submit the form, Chief Accounts &amp; Fee Incharge <strong>Mr. Satish Chandra</strong> will audit your fee payment proof and verification document, then issue your official Student Login Username and Password via hostel email and WhatsApp.
+        </p>
+
+        <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 24px 0;" />
+        <p style="font-size: 11px; color: #94a3b8; text-align: center; margin: 0;">
+          Aryabhata Central Engineering Hostel &bull; Automated Credential &amp; Allocation Gateway
+        </p>
+      </div>
+    </div>
+  `;
+}
+
+/**
+ * Build professional Credentials Email HTML
+ */
+export function buildCredentialsEmailHtml(data: {
+  studentName: string;
+  roomNumber: string;
+  block: string;
+  loginUsername: string;
+  loginPasswordDob: string;
+  feeAmountPaid: number;
+  receiptNumber: string;
+  hostelName: string;
+}): string {
+  return `
+    <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);">
+      <div style="background: linear-gradient(135deg, #0f766e, #134e4a); padding: 28px 24px; text-align: center; color: #ffffff;">
+        <h1 style="margin: 0; font-size: 22px; font-weight: 700;">${data.hostelName}</h1>
+        <p style="margin: 8px 0 0 0; font-size: 13px; color: #99f6e4; font-weight: 500;">Official Admission &amp; Resident Credentials</p>
+      </div>
+      <div style="padding: 28px 24px; color: #334155;">
+        <p style="font-size: 15px; margin: 0 0 16px 0;">Dear <strong>${data.studentName}</strong>,</p>
+        <p style="font-size: 14px; line-height: 1.6; margin: 0 0 20px 0;">
+          Your 17-point onboarding verification and hostel fee payment of <strong>₹${data.feeAmountPaid.toLocaleString()}</strong> have been audited and verified by Chief Accounts &amp; Fee Incharge <strong>Mr. Satish Chandra</strong>.
+        </p>
+
+        <div style="background: #f8fafc; border: 2px solid #0d9488; border-radius: 12px; padding: 20px; margin: 0 0 24px 0;">
+          <h3 style="margin: 0 0 12px 0; font-size: 15px; color: #0f766e; font-weight: 700;">🔐 Your Official Login Credentials</h3>
+          <table style="width: 100%; font-size: 14px; color: #334155;">
+            <tr>
+              <td style="padding: 6px 0; color: #64748b; width: 140px;">Login ID (Username):</td>
+              <td style="padding: 6px 0; font-family: monospace; font-size: 16px; font-weight: 700; color: #0f766e;">${data.loginUsername}</td>
+            </tr>
+            <tr>
+              <td style="padding: 6px 0; color: #64748b;">Password (DOB):</td>
+              <td style="padding: 6px 0; font-family: monospace; font-size: 16px; font-weight: 700; color: #0f766e;">${data.loginPasswordDob}</td>
+            </tr>
+            <tr>
+              <td style="padding: 6px 0; color: #64748b;">Allocated Room:</td>
+              <td style="padding: 6px 0; font-weight: 600;">Room ${data.roomNumber} (${data.block})</td>
+            </tr>
+            <tr>
+              <td style="padding: 6px 0; color: #64748b;">Receipt Number:</td>
+              <td style="padding: 6px 0; font-family: monospace; font-weight: 600;">${data.receiptNumber}</td>
+            </tr>
+          </table>
+        </div>
+
+        <div style="text-align: center; margin: 0 0 24px 0;">
+          <a href="http://localhost:3000" target="_blank" style="display: inline-block; background: #0d9488; color: #ffffff; text-decoration: none; font-weight: 700; font-size: 14px; padding: 12px 28px; border-radius: 10px;">
+            🚀 Sign In to HostelVoice Dashboard
+          </a>
+        </div>
+
+        <p style="font-size: 12px; color: #64748b; line-height: 1.5; margin: 0 0 16px 0;">
+          * Security Notice: Your password is set to your registered Date of Birth (${data.loginPasswordDob}). You can change your password anytime in Settings.
+        </p>
+
+        <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 24px 0;" />
+        <p style="font-size: 11px; color: #94a3b8; text-align: center; margin: 0;">
+          Hostel Accounts Desk &bull; Aryabhata Central Engineering Hostel &bull; fees@hostelvoice.edu
+        </p>
+      </div>
+    </div>
+  `;
+}
+

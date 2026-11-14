@@ -38,8 +38,8 @@ interface Props {
 export function LoginModal({ onOpenCreateHostel }: Props) {
   const { login, loginError, users, requestPasswordResetOtp, verifyOtpAndResetPassword, openSettings } = useApp();
 
-  const [loginId, setLoginId] = useState('STU-304');
-  const [dobPassword, setDobPassword] = useState('2005-04-12');
+  const [loginId, setLoginId] = useState('WARDEN-01');
+  const [dobPassword, setDobPassword] = useState('1970-05-15');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   // Forgot Password / OTP State
@@ -244,14 +244,14 @@ export function LoginModal({ onOpenCreateHostel }: Props) {
                 <input
                   type="text"
                   required
-                  placeholder="e.g. STU-304, INC-MESS, WARDEN-01"
+                  placeholder="e.g. WARDEN-01, INC-FEES, STU-101"
                   value={loginId}
                   onChange={(e) => setLoginId(e.target.value.toUpperCase())}
                   className="w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm font-mono focus:ring-2 focus:ring-blue-600 bg-white"
                 />
               </div>
               <span className="text-[10px] text-gray-400 mt-0.5 block">
-                Examples: STU-304 (Student), INC-MESS (Mess Incharge), WARDEN-01 (Warden)
+                Examples: WARDEN-01 (Chief Warden), INC-FEES (Fee Incharge), STU-101 (Student)
               </span>
             </div>
 
@@ -468,13 +468,13 @@ export function LoginModal({ onOpenCreateHostel }: Props) {
                   <input
                     type="text"
                     required
-                    placeholder="e.g. STU-304, +91 98765 43210, 9876543210, or rahul.s@hostel.edu"
+                    placeholder="e.g. WARDEN-01, INC-FEES, STU-101, +91 98765 00000, or student@hostel.edu"
                     value={resetIdInput}
                     onChange={(e) => setResetIdInput(e.target.value)}
                     className="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm font-mono focus:ring-2 focus:ring-blue-600 bg-white"
                   />
                   <span className="text-[10px] text-gray-500 mt-0.5 block">
-                    Enter your Student ID (STU-304), Roll Number (2026-ENG-309), registered mobile number, or official hostel email.
+                    Enter your Login ID (WARDEN-01, INC-FEES, STU-101), registered mobile number, or email.
                   </span>
                 </div>
 

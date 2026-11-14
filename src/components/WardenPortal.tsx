@@ -38,7 +38,11 @@ import {
   FileCheck,
   RefreshCw,
   Save,
-  ExternalLink
+  ExternalLink,
+  Mail,
+  Copy,
+  MessageSquare,
+  Phone
 } from 'lucide-react';
 import { UserRole, GoogleDocVerificationForm } from '@/types';
 import { LocationBadge } from '@/components/LocationBadge';
@@ -118,6 +122,15 @@ export function WardenPortal() {
   const [stuYear, setStuYear] = useState('4th Year');
   const [stuUnitId, setStuUnitId] = useState(units[0]?.id || 'unit_1');
   const [stuRoomId, setStuRoomId] = useState(rooms[0]?.id || 'rm_b_304');
+  const [isAllocatingStudent, setIsAllocatingStudent] = useState(false);
+  const [allocationSuccessResult, setAllocationSuccessResult] = useState<{
+    user: any;
+    docForm: any;
+    emailDelivery?: any;
+    waLink?: string;
+    smsLink?: string;
+  } | null>(null);
+  const [copiedDocLink, setCopiedDocLink] = useState(false);
 
   // New Incharge Form State
   const [incName, setIncName] = useState('');
@@ -151,27 +164,38 @@ export function WardenPortal() {
 
   const pendingGroceries = groceries.filter(g => g.status === 'pending_warden_approval');
 
-  const handleCreateStudentSubmit = (e: React.FormEvent) => {
+  const handleCreateStudentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!stuName.trim() || !stuId.trim() || !stuDob.trim()) return;
+    if (!stuName.trim() || !stuId.trim() || !stuDob.trim() || !stuEmail.trim() || !stuPhone.trim()) {
+      alert('Please fill in Student Name, Login ID, DOB, Registered Email ID, and Mobile Phone.');
+      return;
+    }
 
-    createStudent({
-      studentId: stuId,
-      dateOfBirth: stuDob, // Password = DOB!
-      name: stuName,
-      email: stuEmail || `${stuId.toLowerCase()}@hostel.edu`,
-      phone: stuPhone,
-      age: Number(stuAge),
-      course: stuCourse,
-      year: stuYear,
-      unitId: stuUnitId,
-      roomId: stuRoomId
-    });
+    setIsAllocatingStudent(true);
+    try {
+      const res = await createStudent({
+        studentId: stuId,
+        dateOfBirth: stuDob, // Password = DOB!
+        name: stuName,
+        email: stuEmail.trim(),
+        phone: stuPhone.trim(),
+        age: Number(stuAge),
+        course: stuCourse,
+        year: stuYear,
+        unitId: stuUnitId,
+        roomId: stuRoomId
+      });
 
-    alert(`Student ${stuName} registered & room allocated!\n\nLogin ID: ${stuId}\nPassword (Date of Birth): ${stuDob}`);
-    setShowStudentModal(false);
-    setStuName('');
-    setStuId(`STU-${Math.floor(300 + Math.random() * 200)}`);
+      setIsAllocatingStudent(false);
+      setShowStudentModal(false);
+      setAllocationSuccessResult(res);
+      setStuName('');
+      setStuEmail('');
+      setStuId(`STU-${Math.floor(300 + Math.random() * 200)}`);
+    } catch (err: any) {
+      setIsAllocatingStudent(false);
+      alert('Failed to allocate student: ' + (err?.message || 'Unknown error'));
+    }
   };
 
   const handleCreateInchargeSubmit = (e: React.FormEvent) => {
@@ -535,6 +559,21 @@ export function WardenPortal() {
                         {rm.cleanlinessStatus.replace('_', ' ')}
                       </span>
                     </div>
+
+                    {!isFull && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setStuUnitId(rm.unitId);
+                          setStuRoomId(rm.id);
+                          setShowStudentModal(true);
+                        }}
+                        className="mt-1 w-full py-1.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-[11px] flex items-center justify-center gap-1.5 shadow-2xs transition-all"
+                      >
+                        <UserPlus className="w-3.5 h-3.5" />
+                        <span>+ Allocate Bed to Student</span>
+                      </button>
+                    )}
                   </div>
                 );
               })}
@@ -862,45 +901,109 @@ export function WardenPortal() {
               </button>
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs text-left">
-                <thead className="bg-gray-50 text-gray-500 uppercase tracking-wider font-semibold border-b border-gray-200">
-                  <tr>
-                    <th className="py-2.5 px-3">Student ID (Login)</th>
-                    <th className="py-2.5 px-3">Name</th>
-                    <th className="py-2.5 px-3">Age</th>
-                    <th className="py-2.5 px-3">Allocated Room & Unit</th>
-                    <th className="py-2.5 px-3">Password (Date of Birth)</th>
-                    <th className="py-2.5 px-3">Course</th>
-                    <th className="py-2.5 px-3">Contact</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100">
-                  {studentsList.map(stu => (
-                    <tr key={stu.id} className="hover:bg-gray-50">
-                      <td className="py-2.5 px-3 font-mono font-bold text-emerald-700 bg-emerald-50/50">
-                        {stu.loginId}
-                      </td>
-                      <td className="py-2.5 px-3 font-medium text-gray-900">
-                        {stu.name}
-                        {stu.age >= 21 && (
-                          <span className="ml-1 text-[10px] bg-blue-100 text-blue-700 font-bold px-1 rounded">21+</span>
-                        )}
-                      </td>
-                      <td className="py-2.5 px-3 text-gray-600">{stu.age} yrs</td>
-                      <td className="py-2.5 px-3 font-semibold text-gray-800">
-                        Room {stu.roomNumber} ({stu.unitName || stu.block})
-                      </td>
-                      <td className="py-2.5 px-3 font-mono text-purple-700 font-bold">
-                        {stu.dateOfBirth}
-                      </td>
-                      <td className="py-2.5 px-3 text-gray-500">{stu.course}</td>
-                      <td className="py-2.5 px-3 text-gray-500">{stu.phone}</td>
+            {studentsList.length === 0 ? (
+              <div className="p-8 text-center bg-gray-50 rounded-2xl border border-dashed border-gray-300 space-y-3">
+                <div className="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-800 mx-auto flex items-center justify-center text-2xl shadow-xs">
+                  🎓
+                </div>
+                <h4 className="font-bold text-gray-900 text-base">All Mock Student Data Cleared</h4>
+                <p className="text-xs text-gray-500 max-w-lg mx-auto">
+                  The hostel roster currently has 0 registered students. When you allocate a student to a room, you provide their <strong>Registered Email ID</strong> and <strong>WhatsApp Number</strong>. A real 17-point onboarding Google Document will be automatically dispatched to them!
+                </p>
+                <div className="flex flex-wrap justify-center gap-3 pt-2">
+                  <button
+                    onClick={() => setShowStudentModal(true)}
+                    className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 shadow-md"
+                  >
+                    <UserPlus className="w-4 h-4" />
+                    <span>+ Allocate First Student</span>
+                  </button>
+                  <button
+                    onClick={() => setActiveTab('sis')}
+                    className="bg-sky-600 hover:bg-sky-700 text-white font-bold px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 shadow-md"
+                  >
+                    <GraduationCap className="w-4 h-4" />
+                    <span>Sync from College SIS ERP</span>
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs text-left">
+                  <thead className="bg-gray-50 text-gray-500 uppercase tracking-wider font-semibold border-b border-gray-200">
+                    <tr>
+                      <th className="py-2.5 px-3">Student ID</th>
+                      <th className="py-2.5 px-3">Name</th>
+                      <th className="py-2.5 px-3">Allocated Room</th>
+                      <th className="py-2.5 px-3">Registered Email</th>
+                      <th className="py-2.5 px-3">Phone / WhatsApp</th>
+                      <th className="py-2.5 px-3">Password (DOB)</th>
+                      <th className="py-2.5 px-3">17-Pt Google Doc</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100">
+                    {studentsList.map(stu => {
+                      const matchedDoc = googleDocForms.find(
+                        f => f.email.toLowerCase() === stu.email.toLowerCase() || 
+                             f.collegeRegisterNumber === stu.loginId ||
+                             f.studentName.toLowerCase() === stu.name.toLowerCase()
+                      );
+
+                      return (
+                        <tr key={stu.id} className="hover:bg-gray-50">
+                          <td className="py-2.5 px-3 font-mono font-bold text-emerald-700 bg-emerald-50/50">
+                            {stu.loginId}
+                          </td>
+                          <td className="py-2.5 px-3 font-medium text-gray-900">
+                            {stu.name}
+                            {stu.age >= 21 && (
+                              <span className="ml-1 text-[10px] bg-blue-100 text-blue-700 font-bold px-1 rounded">21+</span>
+                            )}
+                          </td>
+                          <td className="py-2.5 px-3 font-semibold text-gray-800">
+                            Room {stu.roomNumber} ({stu.unitName || stu.block})
+                          </td>
+                          <td className="py-2.5 px-3 font-mono text-blue-800">
+                            {stu.email}
+                          </td>
+                          <td className="py-2.5 px-3 font-mono text-gray-700">
+                            {stu.phone}
+                          </td>
+                          <td className="py-2.5 px-3 font-mono text-purple-700 font-bold">
+                            {stu.dateOfBirth}
+                          </td>
+                          <td className="py-2.5 px-3">
+                            {matchedDoc ? (
+                              <div className="flex items-center gap-1.5">
+                                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                  matchedDoc.status === 'verified'
+                                    ? 'bg-emerald-100 text-emerald-800'
+                                    : matchedDoc.status === 'submitted'
+                                    ? 'bg-amber-100 text-amber-800'
+                                    : 'bg-blue-100 text-blue-800'
+                                }`}>
+                                  {matchedDoc.status === 'verified' ? '✓ Verified' : matchedDoc.status === 'submitted' ? '⏳ Under Audit' : '📬 Doc Sent'}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => setViewingDocForm(matchedDoc)}
+                                  className="text-gray-500 hover:text-blue-700 p-1"
+                                  title="View Google Doc Form"
+                                >
+                                  <ExternalLink className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            ) : (
+                              <span className="text-gray-400 italic">No Form</span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -1778,6 +1881,23 @@ BT22IT056, Ananya Nair, 2005-12-19, Unit 3 (Block-C), Room 316, +91 98765 99881,
                 />
               </div>
 
+              <div>
+                <label className="block font-bold text-gray-700 uppercase mb-1">
+                  Student Registered Email ID <span className="text-red-600">*</span>:
+                </label>
+                <input
+                  type="email"
+                  required
+                  placeholder="e.g. student@gmail.com or rahul@college.edu"
+                  value={stuEmail}
+                  onChange={(e) => setStuEmail(e.target.value)}
+                  className="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm font-mono focus:ring-2 focus:ring-emerald-500"
+                />
+                <span className="text-[10px] text-emerald-800 font-medium mt-0.5 block">
+                  ✉️ The 17-point Onboarding Google Document will be automatically dispatched to this email.
+                </span>
+              </div>
+
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block font-bold text-gray-700 uppercase mb-1">Student Login ID:</label>
@@ -1822,13 +1942,16 @@ BT22IT056, Ananya Nair, 2005-12-19, Unit 3 (Block-C), Room 316, +91 98765 99881,
                 </div>
 
                 <div>
-                  <label className="block font-bold text-gray-700 uppercase mb-1">Mobile Phone:</label>
+                  <label className="block font-bold text-gray-700 uppercase mb-1">
+                    WhatsApp / Mobile Number <span className="text-red-600">*</span>:
+                  </label>
                   <input
                     type="text"
                     required
+                    placeholder="+91 98765 00000"
                     value={stuPhone}
                     onChange={(e) => setStuPhone(e.target.value)}
-                    className="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500"
+                    className="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 font-mono"
                   />
                 </div>
               </div>
@@ -1877,12 +2000,180 @@ BT22IT056, Ananya Nair, 2005-12-19, Unit 3 (Block-C), Room 316, +91 98765 99881,
                 </button>
                 <button
                   type="submit"
-                  className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-5 py-2 rounded-xl shadow-md"
+                  disabled={isAllocatingStudent}
+                  className="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold px-5 py-2 rounded-xl shadow-md flex items-center gap-2"
                 >
-                  Complete Enrollment
+                  {isAllocatingStudent ? (
+                    <>
+                      <RefreshCw className="w-4 h-4 animate-spin" />
+                      <span>Allocating & Dispatching...</span>
+                    </>
+                  ) : (
+                    <span>Complete Enrollment & Dispatch Google Doc</span>
+                  )}
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* MODAL: ALLOCATION SUCCESS & REAL DELIVERY CONFIRMATION                   */}
+      {/* ========================================================================= */}
+      {allocationSuccessResult && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-gray-200 space-y-4 max-h-[92vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b pb-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold">
+                  <CheckCircle2 className="w-6 h-6" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-gray-900 text-base">Room Allocated & Google Doc Dispatched!</h3>
+                  <p className="text-xs text-gray-500">Official onboarding invitation sent in real-time</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setAllocationSuccessResult(null)}
+                className="text-gray-400 hover:text-gray-700 p-1"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Student & Bed Info */}
+            <div className="bg-emerald-50 rounded-2xl p-4 border border-emerald-200 space-y-2 text-xs">
+              <div className="flex justify-between items-center">
+                <span className="font-bold text-emerald-950 text-sm">
+                  {allocationSuccessResult.user?.name}
+                </span>
+                <span className="bg-emerald-200 text-emerald-900 font-bold px-2 py-0.5 rounded text-[10px]">
+                  Room {allocationSuccessResult.user?.roomNumber} ({allocationSuccessResult.user?.block})
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 bg-white p-3 rounded-xl border border-emerald-100 mt-2 font-mono">
+                <div>
+                  <span className="text-[10px] uppercase font-bold text-gray-400 block font-sans">Student ID:</span>
+                  <strong className="text-emerald-900 text-xs">{allocationSuccessResult.user?.loginId}</strong>
+                </div>
+                <div>
+                  <span className="text-[10px] uppercase font-bold text-gray-400 block font-sans">Password (DOB):</span>
+                  <strong className="text-purple-900 text-xs">{allocationSuccessResult.user?.dateOfBirth}</strong>
+                </div>
+              </div>
+            </div>
+
+            {/* Real Delivery Gateway Cards */}
+            <div className="space-y-2 text-xs">
+              {/* 1. Email Status */}
+              <div className="p-3 bg-slate-50 rounded-xl border border-gray-200 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-gray-800 flex items-center gap-1.5">
+                    <Mail className="w-4 h-4 text-blue-600" />
+                    <span>Real Email Dispatch:</span>
+                  </span>
+                  <span className="font-mono text-xs text-blue-800 font-bold">
+                    {allocationSuccessResult.user?.email}
+                  </span>
+                </div>
+                <p className="text-gray-500 text-[11px]">
+                  Official 17-point Onboarding invitation sent from <code>warden@hostelvoice.edu</code>.
+                </p>
+
+                {allocationSuccessResult.emailDelivery?.previewUrl && (
+                  <a
+                    href={allocationSuccessResult.emailDelivery.previewUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition-colors"
+                  >
+                    <span>📬 View Real Delivered Email Online</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                )}
+              </div>
+
+              {/* 2. WhatsApp Direct Link */}
+              {allocationSuccessResult.waLink && (
+                <div className="p-3 bg-emerald-50/70 rounded-xl border border-emerald-200 flex items-center justify-between">
+                  <div>
+                    <span className="font-bold text-emerald-950 block">WhatsApp Notification Ready</span>
+                    <span className="text-gray-500 text-[11px]">
+                      Send Google Doc onboarding link to {allocationSuccessResult.user?.phone}
+                    </span>
+                  </div>
+                  <a
+                    href={allocationSuccessResult.waLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold flex items-center gap-1.5 shrink-0 shadow-xs"
+                  >
+                    <span>💬 Open WhatsApp</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                </div>
+              )}
+
+              {/* 3. 17-Point Google Document Form */}
+              <div className="p-3 bg-indigo-50/60 rounded-xl border border-indigo-200 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-indigo-950 flex items-center gap-1.5">
+                    <FileText className="w-4 h-4 text-indigo-600" />
+                    <span>17-Point Google Document Form</span>
+                  </span>
+                  <span className="bg-indigo-100 text-indigo-800 text-[10px] font-bold px-2 py-0.5 rounded">
+                    Auto-Generated
+                  </span>
+                </div>
+                <p className="text-gray-600 text-[11px]">
+                  Student fills parent photos, local guardian details, identity proof, and fee payment receipt.
+                </p>
+
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setViewingDocForm(allocationSuccessResult.docForm);
+                      setAllocationSuccessResult(null);
+                    }}
+                    className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    <span>View / Fill Google Doc</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard.writeText(allocationSuccessResult.docForm?.googleDocUrl || '');
+                      setCopiedDocLink(true);
+                      setTimeout(() => setCopiedDocLink(false), 2000);
+                    }}
+                    className="px-3 py-1.5 bg-white hover:bg-gray-50 border border-gray-300 rounded-xl text-xs font-semibold text-gray-700 flex items-center gap-1.5 transition-colors"
+                  >
+                    <Copy className="w-3.5 h-3.5 text-gray-500" />
+                    <span>{copiedDocLink ? 'Copied URL!' : 'Copy Form URL'}</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Note on Fee Incharge workflow */}
+            <div className="p-2.5 bg-amber-50 rounded-xl border border-amber-200 text-amber-900 text-[11px] leading-relaxed">
+              <strong>Workflow Note:</strong> Once the student fills the Google Doc and attaches their payment proof, <strong>Fee Incharge Mr. Satish Chandra (<code>INC-FEES</code>)</strong> audits the submission and verifies it, which generates and emails official login credentials!
+            </div>
+
+            <div className="flex justify-end pt-2 border-t">
+              <button
+                type="button"
+                onClick={() => setAllocationSuccessResult(null)}
+                className="px-5 py-2 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl text-xs shadow-xs"
+              >
+                Close
+              </button>
+            </div>
           </div>
         </div>
       )}

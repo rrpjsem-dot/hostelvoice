@@ -75,12 +75,12 @@ export const INITIAL_ROOMS: HostelRoom[] = [
     floor: 3,
     roomNumber: '304',
     capacity: 2,
-    allocatedStudentIds: ['user_student_1'],
-    allocatedStudentNames: ['Rahul Sharma (Age 21)'],
+    allocatedStudentIds: [],
+    allocatedStudentNames: [],
     hasAttachedBathroom: true,
     geyserStatus: 'maintenance',
-    cleanlinessStatus: 'needs_attention',
-    lastCleanedAt: '4 days ago'
+    cleanlinessStatus: 'clean',
+    lastCleanedAt: 'Today'
   },
   {
     id: 'rm_b_302',
@@ -89,12 +89,12 @@ export const INITIAL_ROOMS: HostelRoom[] = [
     floor: 3,
     roomNumber: '302',
     capacity: 2,
-    allocatedStudentIds: ['user_student_6'],
-    allocatedStudentNames: ['Amit Verma'],
+    allocatedStudentIds: [],
+    allocatedStudentNames: [],
     hasAttachedBathroom: false,
-    geyserStatus: 'maintenance',
+    geyserStatus: 'operational',
     cleanlinessStatus: 'clean',
-    lastCleanedAt: 'Yesterday'
+    lastCleanedAt: 'Today'
   },
   {
     id: 'rm_b_201',
@@ -103,8 +103,8 @@ export const INITIAL_ROOMS: HostelRoom[] = [
     floor: 2,
     roomNumber: '201',
     capacity: 2,
-    allocatedStudentIds: ['user_student_7'],
-    allocatedStudentNames: ['Devendra S.'],
+    allocatedStudentIds: [],
+    allocatedStudentNames: [],
     hasAttachedBathroom: true,
     geyserStatus: 'operational',
     cleanlinessStatus: 'clean',
@@ -117,8 +117,8 @@ export const INITIAL_ROOMS: HostelRoom[] = [
     floor: 2,
     roomNumber: '208',
     capacity: 2,
-    allocatedStudentIds: ['user_student_2'],
-    allocatedStudentNames: ['Priya Patel (Age 20)'],
+    allocatedStudentIds: [],
+    allocatedStudentNames: [],
     hasAttachedBathroom: true,
     geyserStatus: 'heating',
     cleanlinessStatus: 'clean',
@@ -142,42 +142,30 @@ export const INITIAL_ROOMS: HostelRoom[] = [
 
 export const INITIAL_USERS: User[] = [
   {
-    id: 'user_student_1',
-    loginId: 'STU-304',
-    dateOfBirth: '2005-04-12', // Password is DOB!
-    name: 'Rahul Sharma',
-    email: 'rahul.s@hostel.edu',
-    role: 'student',
-    roomNumber: '304',
-    block: 'Block-B',
-    unitId: 'unit_2',
-    unitName: 'Unit 2 (Block-B)',
-    age: 21,
-    phone: '+91 98765 43210',
-    avatar: 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=150&auto=format&fit=crop&q=80',
-    course: 'B.Tech Computer Science',
-    year: '4th Year (Final Year)',
-    isAdult: true,
-    roleTitle: 'Resident Student (Adult 21+)'
+    id: 'user_chief_warden',
+    loginId: 'WARDEN-01',
+    dateOfBirth: '1970-05-15', // Password is DOB!
+    name: 'Dr. S. Kulkarni',
+    email: 'chief.warden@hostel.edu',
+    role: 'chief_warden',
+    inchargeDepartment: 'general',
+    age: 56,
+    phone: '+91 98555 66778',
+    avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&auto=format&fit=crop&q=80',
+    roleTitle: 'Chief Warden & Executive Rector'
   },
   {
-    id: 'user_student_2',
-    loginId: 'STU-208',
-    dateOfBirth: '2006-09-20', // Password is DOB!
-    name: 'Priya Patel',
-    email: 'priya.p@hostel.edu',
-    role: 'student',
-    roomNumber: '208',
-    block: 'Block-A',
-    unitId: 'unit_1',
-    unitName: 'Unit 1 (Block-A)',
-    age: 20,
-    phone: '+91 98765 88990',
-    avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80',
-    course: 'B.Tech Electrical Engg',
-    year: '3rd Year',
-    isAdult: true,
-    roleTitle: 'Resident Student'
+    id: 'user_fees_incharge',
+    loginId: 'INC-FEES',
+    dateOfBirth: '1980-04-10', // Password is DOB!
+    name: 'Mr. Satish Chandra',
+    email: 'fees@hostelvoice.edu',
+    role: 'fees_incharge',
+    inchargeDepartment: 'fees',
+    age: 46,
+    phone: '+91 98777 12345',
+    avatar: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=150&auto=format&fit=crop&q=80',
+    roleTitle: 'Chief Accounts & Fee Incharge'
   },
   {
     id: 'user_mess_incharge',
@@ -230,73 +218,10 @@ export const INITIAL_USERS: User[] = [
     phone: '+91 98444 55667',
     avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80',
     roleTitle: 'Main Gate Head Security Incharge'
-  },
-  {
-    id: 'user_chief_warden',
-    loginId: 'WARDEN-01',
-    dateOfBirth: '1970-05-15', // Password is DOB!
-    name: 'Dr. S. Kulkarni',
-    email: 'chief.warden@hostel.edu',
-    role: 'chief_warden',
-    inchargeDepartment: 'general',
-    age: 56,
-    phone: '+91 98555 66778',
-    avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&auto=format&fit=crop&q=80',
-    roleTitle: 'Chief Warden & Executive Rector'
-  },
-  {
-    id: 'user_fees_incharge',
-    loginId: 'INC-FEES',
-    dateOfBirth: '1980-04-10', // Password is DOB!
-    name: 'Mr. Satish Chandra',
-    email: 'fees@hostelvoice.edu',
-    role: 'fees_incharge',
-    inchargeDepartment: 'fees',
-    age: 46,
-    phone: '+91 98777 12345',
-    avatar: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=150&auto=format&fit=crop&q=80',
-    roleTitle: 'Chief Accounts & Fee Incharge'
   }
 ];
 
-export const INITIAL_FEES: StudentFeeRecord[] = [
-  {
-    id: 'fee_1',
-    studentId: 'user_student_1',
-    studentLoginId: 'STU-304',
-    studentName: 'Rahul Sharma',
-    roomNumber: '304',
-    unitName: 'Unit 2 (Block-B)',
-    semester: 'Semester 7 (Autumn 2026)',
-    hostelRent: 18000,
-    messFees: 16500,
-    maintenanceFee: 2500,
-    totalAmount: 37000,
-    paidAmount: 37000,
-    status: 'paid',
-    dueDate: '2026-08-20',
-    receiptNumber: 'RCP-2026-7841',
-    paidAt: '2026-08-14T11:30:00Z'
-  },
-  {
-    id: 'fee_2',
-    studentId: 'user_student_2',
-    studentLoginId: 'STU-208',
-    studentName: 'Priya Patel',
-    roomNumber: '208',
-    unitName: 'Unit 1 (Block-A)',
-    semester: 'Semester 5 (Autumn 2026)',
-    hostelRent: 18000,
-    messFees: 16500,
-    maintenanceFee: 2500,
-    totalAmount: 37000,
-    paidAmount: 20000,
-    status: 'partial',
-    dueDate: '2026-11-20',
-    receiptNumber: 'RCP-2026-7842',
-    paidAt: '2026-08-16T14:20:00Z'
-  }
-];
+export const INITIAL_FEES: StudentFeeRecord[] = [];
 
 export const INITIAL_GROCERIES: GroceryRequisition[] = [
   {
@@ -713,149 +638,11 @@ export const INITIAL_WEEKLY_MENU: DayMenu[] = [
   }
 ];
 
-export const INITIAL_MEAL_FEEDBACKS: MealFeedback[] = [
-  {
-    id: 'mf_1',
-    studentId: 'user_student_1',
-    studentName: 'Rahul Sharma',
-    roomNumber: '304',
-    day: 'Tuesday',
-    mealType: 'dinner',
-    date: '2026-11-10',
-    rating: 2,
-    taste: 'Tasteless',
-    hygieneRating: 3,
-    tags: ['No Salt', 'Cold Food', 'Too Oily'],
-    comment: 'The dal tasted like colored hot water, completely tasteless with zero salt or jeera tadka. Rotis were stiff like cardboards.',
-    createdAt: '2026-11-10T20:45:00Z'
-  },
-  {
-    id: 'mf_2',
-    studentId: 'user_student_2',
-    studentName: 'Priya Patel',
-    roomNumber: '208',
-    day: 'Tuesday',
-    mealType: 'dinner',
-    date: '2026-11-10',
-    rating: 1,
-    taste: 'Uneatable',
-    hygieneRating: 2,
-    tags: ['Undercooked', 'Tasteless'],
-    comment: 'Could not finish dinner. Chole was undercooked, raw in the middle. We pay full mess fees every semester, please bring strict quality control!',
-    createdAt: '2026-11-10T21:10:00Z'
-  }
-];
+export const INITIAL_MEAL_FEEDBACKS: MealFeedback[] = [];
 
-export const INITIAL_COMPLAINTS: Complaint[] = [
-  {
-    id: 'comp_1',
-    ticketNumber: 'HV-2026-081',
-    title: 'No hot water in 3rd Floor Block-B for 2 days (Geyser tripping)',
-    description: 'The geyser on 3rd floor Block B is not functioning. Whenever switched on, it trips the miniature circuit breaker (MCB) immediately. We have to take cold water showers in freezing weather! Multiple complaints to underwarden were completely ignored.',
-    category: 'hot_water',
-    assignedRole: 'maintenance_incharge',
-    assignedInchargeName: 'Mr. Rajesh Kumar (Maintenance & Water Incharge)',
-    studentId: 'user_student_1',
-    studentName: 'Rahul Sharma',
-    studentAge: 21,
-    roomNumber: '304',
-    block: 'Block-B',
-    priority: 'critical',
-    status: 'escalated_to_warden',
-    upvotes: ['user_student_1', 'user_student_2'],
-    comments: [
-      {
-        id: 'c_1',
-        authorId: 'user_student_1',
-        authorName: 'Rahul Sharma',
-        authorRole: 'student',
-        text: 'Third floor residents have been taking cold showers since Sunday morning. Extremely urgent!',
-        createdAt: '2026-11-09T08:15:00Z'
-      },
-      {
-        id: 'c_2',
-        authorId: 'user_chief_warden',
-        authorName: 'Dr. S. Kulkarni',
-        authorRole: 'chief_warden',
-        text: '⚠️ SLA Breached (24 Hours Exceeded). Maintenance incharge Rajesh Kumar is directed to resolve this heater coil issue within 3 hours or explain cause to Rector.',
-        createdAt: '2026-11-10T11:00:00Z'
-      }
-    ],
-    createdAt: '2026-11-09T07:30:00Z',
-    slaHours: 12,
-    slaDeadline: '2026-11-09T19:30:00Z',
-    isBreached: true
-  },
-  {
-    id: 'comp_2',
-    ticketNumber: 'HV-2026-082',
-    title: 'Room 304 not swept or mopped for 4 days despite requests',
-    description: 'Housekeeping staff has not entered 3rd floor rooms 301-306 for the last 4 days. Balcony dust and floor dirt have accumulated. When we asked the cleaner in corridor, he stated he does not have cleaning mop liquid.',
-    category: 'room_cleaning',
-    assignedRole: 'cleaning_incharge',
-    assignedInchargeName: 'Mrs. Shanti Devi (Housekeeping Incharge)',
-    studentId: 'user_student_1',
-    studentName: 'Rahul Sharma',
-    studentAge: 21,
-    roomNumber: '304',
-    block: 'Block-B',
-    priority: 'high',
-    status: 'in_progress',
-    upvotes: ['user_student_1'],
-    comments: [
-      {
-        id: 'c_3',
-        authorId: 'user_cleaning_incharge',
-        authorName: 'Mrs. Shanti Devi',
-        authorRole: 'cleaning_incharge',
-        text: 'Staff Ramesh assigned. Deep cleaning and phenyl mop scheduled for 11:30 AM today.',
-        createdAt: '2026-11-11T09:00:00Z'
-      }
-    ],
-    createdAt: '2026-11-10T14:00:00Z',
-    slaHours: 24,
-    slaDeadline: '2026-11-11T14:00:00Z',
-    isBreached: false
-  },
-  {
-    id: 'comp_3',
-    ticketNumber: 'HV-2026-083',
-    title: 'Tasteless watery dal & hard rubber rotis in Mess dinner',
-    description: 'Repeated complaint regarding mess dinner quality. The yellow dal is 90% warm water without any spices or tadka. Rotis are stretched hard and impossible to chew. There is no diet plan or nutritional balance provided.',
-    category: 'mess_food',
-    assignedRole: 'mess_incharge',
-    assignedInchargeName: 'Mr. Ramesh Verma (Mess Incharge)',
-    studentId: 'user_student_1',
-    studentName: 'Rahul Sharma',
-    studentAge: 21,
-    roomNumber: '304',
-    block: 'Block-B',
-    priority: 'high',
-    status: 'submitted',
-    upvotes: ['user_student_1', 'user_student_2'],
-    comments: [],
-    createdAt: '2026-11-10T21:30:00Z',
-    slaHours: 12,
-    slaDeadline: '2026-11-11T09:30:00Z',
-    isBreached: true
-  }
-];
+export const INITIAL_COMPLAINTS: Complaint[] = [];
 
-export const INITIAL_CLEANING_REQUESTS: CleaningRequest[] = [
-  {
-    id: 'cr_1',
-    studentId: 'user_student_1',
-    studentName: 'Rahul Sharma',
-    roomNumber: '304',
-    block: 'Block-B',
-    date: '2026-11-11',
-    timeSlot: '11:00 AM - 01:00 PM',
-    status: 'in_progress',
-    specialInstructions: 'Please mop balcony and wipe study table dust.',
-    assignedCleaner: 'Cleaner Ramesh',
-    createdAt: '2026-11-11T08:30:00Z'
-  }
-];
+export const INITIAL_CLEANING_REQUESTS: CleaningRequest[] = [];
 
 export const INITIAL_HOT_WATER_STATUS: HotWaterStatus[] = [
   {
@@ -896,28 +683,7 @@ export const INITIAL_HOT_WATER_STATUS: HotWaterStatus[] = [
   }
 ];
 
-export const INITIAL_GATE_PASSES: GatePass[] = [
-  {
-    id: 'gp_1',
-    passCode: 'HV-PASS-8841',
-    studentId: 'user_student_1',
-    studentName: 'Rahul Sharma',
-    studentAge: 21,
-    studentPhone: '+91 98765 43210',
-    roomNumber: '304',
-    block: 'Block-B',
-    destination: 'City Central Library & Bookstore',
-    reason: 'Final year project research materials & book purchase',
-    passType: 'adult_day_outing',
-    isSelfApproved: true,
-    outTimeExpected: '04:00 PM',
-    returnTimeExpected: '08:30 PM',
-    actualOutTime: '04:12 PM',
-    status: 'departed',
-    loggedByGuardName: 'Officer Bahadur Singh',
-    createdAt: '2026-11-11T15:45:00Z'
-  }
-];
+export const INITIAL_GATE_PASSES: GatePass[] = [];
 
 export const INITIAL_ANNOUNCEMENTS: Announcement[] = [
   {
@@ -1214,97 +980,8 @@ export const INITIAL_COMPLAINT_CLUSTERS: ComplaintCluster[] = [
 ];
 
 // 6. 17-Point Google Document Onboarding & Fee Verification Forms
-export const INITIAL_GOOGLE_DOC_FORMS: GoogleDocVerificationForm[] = [
-  {
-    id: 'doc_form_vikram',
-    googleDocUrl: 'https://docs.google.com/document/d/1BxiMVs0XRA5nFMdKvBdBZj2x-Onboarding-Vikram-2026/edit?usp=sharing',
-    status: 'submitted',
-    allocatedRoomNumber: '301',
-    allocatedBlock: 'Block-A',
-    unitId: 'unit_1',
-    course: 'B.Tech Mechanical Engineering',
-    dateOfBirth: '2005-11-20',
-    // 17 Fields
-    studentName: 'Vikram Malhotra',
-    mobileNumber: '+91 98450 11223',
-    email: 'vikram.m@college.edu',
-    studentPhoto: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300&auto=format&fit=crop&q=80',
-    fatherName: 'Harish Malhotra',
-    motherName: 'Sunita Malhotra',
-    parentsPhoto: 'https://images.unsplash.com/photo-1511895426328-dc8714191300?w=300&auto=format&fit=crop&q=80',
-    parentsMobileNumber: '+91 98450 99887',
-    localGuardianName: 'Mr. Rajesh Khanna (Uncle)',
-    localGuardianMobile: '+91 98111 77665',
-    localGuardianPhoto: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300&auto=format&fit=crop&q=80',
-    motherTongue: 'Hindi',
-    collegeRegisterNumber: '2026-ENG-309',
-    collegeIdPhoto: 'https://images.unsplash.com/photo-1589386417686-0d34b5903d23?w=300&auto=format&fit=crop&q=80',
-    proofOfIdentityType: 'Aadhaar Card',
-    proofOfIdentityDocument: 'https://images.unsplash.com/photo-1557804506-669a67965ba0?w=300&auto=format&fit=crop&q=80',
-    feePaymentMethod: 'Online',
-    feePaymentProof: 'https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?w=300&auto=format&fit=crop&q=80',
-    feeAmount: 37000,
-    transactionRef: 'UPI/2026/99418294/HDFC',
-    sentAt: '2026-11-12T09:30:00Z',
-    submittedAt: '2026-11-12T14:15:00Z'
-  },
-  {
-    id: 'doc_form_rahul',
-    googleDocUrl: 'https://docs.google.com/document/d/1BxiMVs0XRA5nFMdKvBdBZj2x-Onboarding-Rahul-2026/edit?usp=sharing',
-    status: 'verified',
-    allocatedRoomNumber: '304',
-    allocatedBlock: 'Block-B',
-    unitId: 'unit_2',
-    course: 'B.Tech Computer Science',
-    dateOfBirth: '2005-04-12',
-    studentName: 'Rahul Sharma',
-    mobileNumber: '+91 98765 43210',
-    email: 'rahul.s@hostel.edu',
-    studentPhoto: 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=300&auto=format&fit=crop&q=80',
-    fatherName: 'Mahesh Sharma',
-    motherName: 'Kavita Sharma',
-    parentsPhoto: 'https://images.unsplash.com/photo-1511895426328-dc8714191300?w=300&auto=format&fit=crop&q=80',
-    parentsMobileNumber: '+91 98765 11223',
-    localGuardianName: 'Sanjay Sharma',
-    localGuardianMobile: '+91 98220 44556',
-    localGuardianPhoto: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300&auto=format&fit=crop&q=80',
-    motherTongue: 'Hindi',
-    collegeRegisterNumber: '2026-ENG-201',
-    collegeIdPhoto: 'https://images.unsplash.com/photo-1589386417686-0d34b5903d23?w=300&auto=format&fit=crop&q=80',
-    proofOfIdentityType: 'Aadhaar Card',
-    proofOfIdentityDocument: 'https://images.unsplash.com/photo-1557804506-669a67965ba0?w=300&auto=format&fit=crop&q=80',
-    feePaymentMethod: 'Net Banking',
-    feePaymentProof: 'https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?w=300&auto=format&fit=crop&q=80',
-    feeAmount: 37000,
-    transactionRef: 'NEFT-2026-SBIN004812',
-    sentAt: '2026-08-10T10:00:00Z',
-    submittedAt: '2026-08-12T16:00:00Z',
-    verifiedAt: '2026-08-14T11:30:00Z',
-    verifiedBy: 'Mr. Satish Chandra (Fee Incharge)',
-    generatedLoginId: 'STU-304',
-    generatedPasswordDob: '2005-04-12',
-    emailDispatchedAt: '2026-08-14T11:45:00Z',
-    emailDispatchedTo: 'rahul.s@hostel.edu'
-  }
-];
+export const INITIAL_GOOGLE_DOC_FORMS: GoogleDocVerificationForm[] = [];
 
 // 7. Official Dispatched Emails from Linked Hostel Email (fees@hostelvoice.edu)
-export const INITIAL_DISPATCHED_EMAILS: HostelDispatchedEmail[] = [
-  {
-    id: 'email_disp_101',
-    formId: 'doc_form_rahul',
-    fromEmail: 'Aryabhata Hostel Accounts Desk <fees@hostelvoice.edu>',
-    toEmail: 'rahul.s@hostel.edu',
-    studentName: 'Rahul Sharma',
-    allocatedRoom: 'Room 304, Unit 2 (Block-B)',
-    loginUsername: 'STU-304',
-    loginPasswordDob: '2005-04-12',
-    subject: '🎓 Official Hostel Admission & Credentials — Room 304 (Block-B)',
-    feeAmountPaid: 37000,
-    paymentMethod: 'Net Banking (IMPS / NEFT)',
-    receiptNumber: 'RCP-2026-7841',
-    dispatchedAt: '2026-08-14T11:45:00Z',
-    contentSummary: 'Welcome to Aryabhata Central Engineering Hostel. Your 17-point onboarding verification and semester fee payment of ₹37,000 has been verified by the Accounts & Fee Incharge. Your official resident login username is STU-304 and password is your Date of Birth (2005-04-12).'
-  }
-];
+export const INITIAL_DISPATCHED_EMAILS: HostelDispatchedEmail[] = [];
 
