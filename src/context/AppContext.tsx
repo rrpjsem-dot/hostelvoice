@@ -221,7 +221,16 @@ interface AppContextType {
   enrollStudentFromSis: (rollNumber: string, unitId?: string, roomId?: string) => { success: boolean; message: string; user?: User };
 
   // 2. Password Reset with OTP
-  requestPasswordResetOtp: (loginIdOrContact: string) => { success: boolean; message: string; otp?: string; maskedDestination?: string };
+  requestPasswordResetOtp: (loginIdOrContact: string) => { 
+    success: boolean; 
+    message: string; 
+    otp?: string; 
+    maskedDestination?: string;
+    destinationEmail?: string;
+    destinationPhone?: string;
+    userName?: string;
+    loginId?: string;
+  };
   verifyOtpAndResetPassword: (loginId: string, otp: string, newPassword: string) => { success: boolean; message: string };
 
   // 6. AI Document Ingestion (Soft copy Excel / PDF parser)
@@ -304,25 +313,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // Load from LocalStorage
   useEffect(() => {
     try {
-      const savedHostel = localStorage.getItem('hv_hostel_v2');
-      const savedUnits = localStorage.getItem('hv_units_v2');
-      const savedRooms = localStorage.getItem('hv_rooms_v2');
-      const savedFees = localStorage.getItem('hv_fees_v2');
-      const savedGroceries = localStorage.getItem('hv_groceries_v2');
-      const savedDuty = localStorage.getItem('hv_duty_v2');
-      const savedInspect = localStorage.getItem('hv_inspect_v2');
-      const savedUsers = localStorage.getItem('hv_users_v2');
-      const savedCurrentUser = localStorage.getItem('hv_currentUser_v2');
-      const savedComplaints = localStorage.getItem('hv_complaints_v2');
-      const savedMenu = localStorage.getItem('hv_menu_v2');
-      const savedGatePasses = localStorage.getItem('hv_gatePasses_v2');
-      const savedAnnounce = localStorage.getItem('hv_announcements_v2');
-      const savedSis = localStorage.getItem('hv_sis_v2');
-      const savedPolls = localStorage.getItem('hv_polls_v2');
-      const savedIdCard = localStorage.getItem('hv_idcard_v2');
-      const savedClusters = localStorage.getItem('hv_clusters_v2');
-      const savedGDocs = localStorage.getItem('hv_gdocs_v2');
-      const savedEmails = localStorage.getItem('hv_emails_v2');
+      const savedHostel = localStorage.getItem('hv_hostel_v3') || localStorage.getItem('hv_hostel_v2');
+      const savedUnits = localStorage.getItem('hv_units_v3') || localStorage.getItem('hv_units_v2');
+      const savedRooms = localStorage.getItem('hv_rooms_v3') || localStorage.getItem('hv_rooms_v2');
+      const savedFees = localStorage.getItem('hv_fees_v3') || localStorage.getItem('hv_fees_v2');
+      const savedGroceries = localStorage.getItem('hv_groceries_v3') || localStorage.getItem('hv_groceries_v2');
+      const savedDuty = localStorage.getItem('hv_duty_v3') || localStorage.getItem('hv_duty_v2');
+      const savedInspect = localStorage.getItem('hv_inspect_v3') || localStorage.getItem('hv_inspect_v2');
+      const savedUsers = localStorage.getItem('hv_users_v3') || localStorage.getItem('hv_users_v2');
+      const savedCurrentUser = localStorage.getItem('hv_currentUser_v3') || localStorage.getItem('hv_currentUser_v2');
+      const savedComplaints = localStorage.getItem('hv_complaints_v3') || localStorage.getItem('hv_complaints_v2');
+      const savedMenu = localStorage.getItem('hv_menu_v3') || localStorage.getItem('hv_menu_v2');
+      const savedGatePasses = localStorage.getItem('hv_gatePasses_v3') || localStorage.getItem('hv_gatePasses_v2');
+      const savedAnnounce = localStorage.getItem('hv_announcements_v3') || localStorage.getItem('hv_announcements_v2');
+      const savedSis = localStorage.getItem('hv_sis_v3') || localStorage.getItem('hv_sis_v2');
+      const savedPolls = localStorage.getItem('hv_polls_v3') || localStorage.getItem('hv_polls_v2');
+      const savedIdCard = localStorage.getItem('hv_idcard_v3') || localStorage.getItem('hv_idcard_v2');
+      const savedClusters = localStorage.getItem('hv_clusters_v3') || localStorage.getItem('hv_clusters_v2');
+      const savedGDocs = localStorage.getItem('hv_gdocs_v3') || localStorage.getItem('hv_gdocs_v2');
+      const savedEmails = localStorage.getItem('hv_emails_v3') || localStorage.getItem('hv_emails_v2');
 
       if (savedHostel) setHostel(JSON.parse(savedHostel));
       if (savedUnits) setUnits(JSON.parse(savedUnits));
@@ -331,7 +340,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (savedGroceries) setGroceries(JSON.parse(savedGroceries));
       if (savedDuty) setDutyMembers(JSON.parse(savedDuty));
       if (savedInspect) setFoodInspections(JSON.parse(savedInspect));
-      if (savedUsers) setUsers(JSON.parse(savedUsers));
+
+      if (savedUsers) {
+        let loadedUsers: User[] = JSON.parse(savedUsers);
+        // CRITICAL GUARANTEE: Ensure Fee Incharge (INC-FEES) & all standard incharges are ALWAYS present!
+        INITIAL_USERS.forEach(defUser => {
+          if (!loadedUsers.some(u => u.loginId.toUpperCase() === defUser.loginId.toUpperCase() || u.id === defUser.id)) {
+            loadedUsers.push(defUser);
+          }
+        });
+        setUsers(loadedUsers);
+      } else {
+        setUsers(INITIAL_USERS);
+      }
+
       if (savedCurrentUser) setCurrentUser(JSON.parse(savedCurrentUser));
       if (savedComplaints) setComplaints(JSON.parse(savedComplaints));
       if (savedMenu) setWeeklyMenu(JSON.parse(savedMenu));
@@ -354,25 +376,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!isLoaded) return;
     try {
-      localStorage.setItem('hv_hostel_v2', JSON.stringify(hostel));
-      localStorage.setItem('hv_units_v2', JSON.stringify(units));
-      localStorage.setItem('hv_rooms_v2', JSON.stringify(rooms));
-      localStorage.setItem('hv_fees_v2', JSON.stringify(fees));
-      localStorage.setItem('hv_groceries_v2', JSON.stringify(groceries));
-      localStorage.setItem('hv_duty_v2', JSON.stringify(dutyMembers));
-      localStorage.setItem('hv_inspect_v2', JSON.stringify(foodInspections));
-      localStorage.setItem('hv_users_v2', JSON.stringify(users));
-      localStorage.setItem('hv_currentUser_v2', JSON.stringify(currentUser));
-      localStorage.setItem('hv_complaints_v2', JSON.stringify(complaints));
-      localStorage.setItem('hv_menu_v2', JSON.stringify(weeklyMenu));
-      localStorage.setItem('hv_gatePasses_v2', JSON.stringify(gatePasses));
-      localStorage.setItem('hv_announcements_v2', JSON.stringify(announcements));
-      localStorage.setItem('hv_sis_v2', JSON.stringify(sisStudents));
-      localStorage.setItem('hv_polls_v2', JSON.stringify(menuPolls));
-      localStorage.setItem('hv_idcard_v2', JSON.stringify(idCardConfig));
-      localStorage.setItem('hv_clusters_v2', JSON.stringify(complaintClusters));
-      localStorage.setItem('hv_gdocs_v2', JSON.stringify(googleDocForms));
-      localStorage.setItem('hv_emails_v2', JSON.stringify(dispatchedEmails));
+      localStorage.setItem('hv_hostel_v3', JSON.stringify(hostel));
+      localStorage.setItem('hv_units_v3', JSON.stringify(units));
+      localStorage.setItem('hv_rooms_v3', JSON.stringify(rooms));
+      localStorage.setItem('hv_fees_v3', JSON.stringify(fees));
+      localStorage.setItem('hv_groceries_v3', JSON.stringify(groceries));
+      localStorage.setItem('hv_duty_v3', JSON.stringify(dutyMembers));
+      localStorage.setItem('hv_inspect_v3', JSON.stringify(foodInspections));
+      localStorage.setItem('hv_users_v3', JSON.stringify(users));
+      localStorage.setItem('hv_currentUser_v3', JSON.stringify(currentUser));
+      localStorage.setItem('hv_complaints_v3', JSON.stringify(complaints));
+      localStorage.setItem('hv_menu_v3', JSON.stringify(weeklyMenu));
+      localStorage.setItem('hv_gatePasses_v3', JSON.stringify(gatePasses));
+      localStorage.setItem('hv_announcements_v3', JSON.stringify(announcements));
+      localStorage.setItem('hv_sis_v3', JSON.stringify(sisStudents));
+      localStorage.setItem('hv_polls_v3', JSON.stringify(menuPolls));
+      localStorage.setItem('hv_idcard_v3', JSON.stringify(idCardConfig));
+      localStorage.setItem('hv_clusters_v3', JSON.stringify(complaintClusters));
+      localStorage.setItem('hv_gdocs_v3', JSON.stringify(googleDocForms));
+      localStorage.setItem('hv_emails_v3', JSON.stringify(dispatchedEmails));
     } catch (e) {
       console.error('Failed to save to localStorage', e);
     }
@@ -1438,57 +1460,105 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   // 2. Forgot Password Reset with OTP
   const requestPasswordResetOtp = (loginIdOrContact: string) => {
-    const query = loginIdOrContact.trim().toLowerCase();
-    const user = users.find(u => 
-      u.loginId.toLowerCase() === query || 
-      u.email.toLowerCase() === query || 
-      u.phone.replace(/\s+/g, '') === query.replace(/\s+/g, '')
-    );
+    const rawInput = loginIdOrContact.trim();
+    const query = rawInput.toLowerCase();
+    const queryDigits = query.replace(/[^0-9]/g, '');
+    const queryAlphaNum = query.replace(/[^a-z0-9]/g, '');
+
+    const user = users.find(u => {
+      const uLogin = u.loginId.toLowerCase();
+      const uLoginAlphaNum = uLogin.replace(/[^a-z0-9]/g, '');
+      const uEmail = u.email.toLowerCase();
+      const uPhoneDigits = (u.phone || '').replace(/[^0-9]/g, '');
+      const uRoll = (u.rollNumber || (u as any).collegeRollNumber || '').toLowerCase();
+      const uRollAlphaNum = uRoll.replace(/[^a-z0-9]/g, '');
+
+      return (
+        uLogin === query ||
+        uLoginAlphaNum === queryAlphaNum ||
+        uEmail === query ||
+        (queryDigits.length >= 10 && uPhoneDigits.endsWith(queryDigits.slice(-10))) ||
+        (uPhoneDigits.length >= 10 && queryDigits.length >= 10 && uPhoneDigits.slice(-10) === queryDigits.slice(-10)) ||
+        (uRoll && (uRoll === query || uRollAlphaNum === queryAlphaNum))
+      );
+    });
 
     if (!user) {
       return {
         success: false,
-        message: 'No user account found matching that User ID, Email, or Phone number.'
+        message: `No account found for "${rawInput}". Please check your Student/Incharge ID, registered phone number, or email.`
       };
     }
 
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
-    const contactMethod: 'email' | 'phone' = user.email.toLowerCase().includes(query) ? 'email' : 'phone';
+    const isEmailInput = query.includes('@');
+    const contactMethod: 'email' | 'phone' = isEmailInput ? 'email' : 'phone';
 
-    let maskedDestination = '';
-    if (contactMethod === 'email') {
-      const [userPart, domain] = user.email.split('@');
-      maskedDestination = `${userPart.slice(0, 2)}***@${domain}`;
-    } else {
-      maskedDestination = `${user.phone.slice(0, 4)}***${user.phone.slice(-3)}`;
+    let maskedEmail = user.email;
+    if (user.email.includes('@')) {
+      const [uPart, dPart] = user.email.split('@');
+      maskedEmail = `${uPart.slice(0, 2)}***@${dPart}`;
     }
+
+    const cleanUserPhone = user.phone || '+91 98765 00000';
+    const digitsOnly = cleanUserPhone.replace(/[^0-9]/g, '');
+    const maskedPhone = digitsOnly.length >= 10 
+      ? `+91 ${digitsOnly.slice(-10, -7)}****${digitsOnly.slice(-3)}` 
+      : cleanUserPhone;
 
     const session: PasswordResetSession = {
       userId: user.id,
       loginId: user.loginId,
       name: user.name,
       contactMethod,
-      maskedDestination,
+      maskedDestination: isEmailInput ? maskedEmail : maskedPhone,
       otp,
       expiresAt: Date.now() + 10 * 60 * 1000
     };
 
-    setResetSessions(prev => ({ ...prev, [user.loginId.toUpperCase()]: session }));
+    // Store session under ALL possible lookup keys so verification NEVER fails
+    setResetSessions(prev => {
+      const next = { ...prev };
+      next[user.loginId.toUpperCase()] = session;
+      next[rawInput.toUpperCase()] = session;
+      next[query.toUpperCase()] = session;
+      if (queryDigits) next[queryDigits] = session;
+      if (user.phone) next[user.phone.replace(/[^0-9]/g, '')] = session;
+      if (user.email) next[user.email.toUpperCase()] = session;
+      if (user.rollNumber) next[user.rollNumber.toUpperCase()] = session;
+      return next;
+    });
 
     return {
       success: true,
-      message: `OTP delivered successfully to registered ${contactMethod.toUpperCase()} (${maskedDestination}).`,
+      message: `OTP delivered to registered Mobile (${maskedPhone}) & Email (${maskedEmail}).`,
       otp,
-      maskedDestination
+      maskedDestination: isEmailInput ? maskedEmail : maskedPhone,
+      destinationEmail: user.email,
+      destinationPhone: user.phone,
+      userName: user.name,
+      loginId: user.loginId
     };
   };
 
-  const verifyOtpAndResetPassword = (loginId: string, otp: string, newPassword: string) => {
-    const key = loginId.trim().toUpperCase();
-    const session = resetSessions[key];
+  const verifyOtpAndResetPassword = (loginIdOrContact: string, otp: string, newPassword: string) => {
+    const rawKey = loginIdOrContact.trim().toUpperCase();
+    const digitsKey = rawKey.replace(/[^0-9]/g, '');
+
+    let session: PasswordResetSession | undefined = resetSessions[rawKey] || (digitsKey ? resetSessions[digitsKey] : undefined);
+    
+    // Fallback: search all active sessions
+    if (!session) {
+      session = Object.values(resetSessions).find(s => 
+        s.loginId.toUpperCase() === rawKey ||
+        s.userId === rawKey ||
+        s.name.toUpperCase() === rawKey ||
+        (digitsKey && digitsKey.length >= 10 && (s as any).maskedDestination?.includes(digitsKey.slice(-4)))
+      );
+    }
 
     if (!session) {
-      return { success: false, message: 'No active OTP reset request found for this ID.' };
+      return { success: false, message: 'No active OTP reset request found for this ID/contact.' };
     }
 
     if (Date.now() > session.expiresAt) {
@@ -1503,27 +1573,31 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       return { success: false, message: 'New password must be at least 4 characters long.' };
     }
 
+    const targetLoginId = session.loginId;
+    const targetUserId = session.userId;
+
     setUsers(prev => prev.map(u => {
-      if (u.loginId.toUpperCase() !== key) return u;
+      if (u.id !== targetUserId && u.loginId.toUpperCase() !== targetLoginId.toUpperCase()) return u;
       return {
         ...u,
         dateOfBirth: newPassword.trim()
       };
     }));
 
-    if (currentUser.loginId.toUpperCase() === key) {
+    if (currentUser.id === targetUserId || currentUser.loginId.toUpperCase() === targetLoginId.toUpperCase()) {
       setCurrentUser(prev => ({ ...prev, dateOfBirth: newPassword.trim() }));
     }
 
     setResetSessions(prev => {
       const next = { ...prev };
-      delete next[key];
+      delete next[rawKey];
+      delete next[targetLoginId.toUpperCase()];
       return next;
     });
 
     return {
       success: true,
-      message: 'Password successfully reset! You can now log in with your new password.'
+      message: `Password successfully updated for ${session.name} (${targetLoginId})! You can now log in with your new password.`
     };
   };
 

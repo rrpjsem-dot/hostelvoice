@@ -684,6 +684,99 @@ export function WardenPortal() {
       {/* ========================================================================= */}
       {activeTab === 'incharges' && (
         <div className="space-y-6">
+          {/* Department Quick Access Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            {[
+              {
+                id: 'fees',
+                name: 'Mr. Satish Chandra',
+                code: 'INC-FEES',
+                title: 'Chief Accounts & Fees',
+                dob: '1980-04-10',
+                color: 'border-teal-500/40 bg-gradient-to-br from-teal-950 to-slate-900 text-teal-200',
+                badge: 'bg-teal-500/20 text-teal-300 border-teal-400/30',
+                btnColor: 'bg-teal-500 hover:bg-teal-400 text-slate-950',
+                icon: '💳'
+              },
+              {
+                id: 'mess',
+                name: 'Mr. Ramesh Verma',
+                code: 'INC-MESS',
+                title: 'Mess & Food Catering',
+                dob: '1982-08-14',
+                color: 'border-amber-500/40 bg-gradient-to-br from-amber-950 to-slate-900 text-amber-200',
+                badge: 'bg-amber-500/20 text-amber-300 border-amber-400/30',
+                btnColor: 'bg-amber-500 hover:bg-amber-400 text-slate-950',
+                icon: '🍽️'
+              },
+              {
+                id: 'water_maintenance',
+                name: 'Mr. Rajesh Kumar',
+                code: 'INC-WATER',
+                title: 'Hot Water & Facilities',
+                dob: '1985-03-30',
+                color: 'border-orange-500/40 bg-gradient-to-br from-orange-950 to-slate-900 text-orange-200',
+                badge: 'bg-orange-500/20 text-orange-300 border-orange-400/30',
+                btnColor: 'bg-orange-500 hover:bg-orange-400 text-slate-950',
+                icon: '🚿'
+              },
+              {
+                id: 'cleaning',
+                name: 'Mrs. Shanti Devi',
+                code: 'INC-CLEAN',
+                title: 'Housekeeping & Hygiene',
+                dob: '1978-11-25',
+                color: 'border-cyan-500/40 bg-gradient-to-br from-cyan-950 to-slate-900 text-cyan-200',
+                badge: 'bg-cyan-500/20 text-cyan-300 border-cyan-400/30',
+                btnColor: 'bg-cyan-500 hover:bg-cyan-400 text-slate-950',
+                icon: '🧹'
+              },
+              {
+                id: 'security',
+                name: 'Officer Bahadur Singh',
+                code: 'INC-GATE',
+                title: 'Main Gate Security',
+                dob: '1976-12-10',
+                color: 'border-indigo-500/40 bg-gradient-to-br from-indigo-950 to-slate-900 text-indigo-200',
+                badge: 'bg-indigo-500/20 text-indigo-300 border-indigo-400/30',
+                btnColor: 'bg-indigo-500 hover:bg-indigo-400 text-slate-950',
+                icon: '🛡️'
+              }
+            ].map(dept => {
+              const matchedUser = users.find(u => u.loginId === dept.code || u.inchargeDepartment === dept.id);
+              return (
+                <div key={dept.id} className={`p-4 rounded-2xl border shadow-md flex flex-col justify-between ${dept.color}`}>
+                  <div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-xl">{dept.icon}</span>
+                      <span className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded border ${dept.badge}`}>
+                        {dept.code}
+                      </span>
+                    </div>
+                    <h4 className="font-bold text-white text-xs mt-2">{matchedUser ? matchedUser.name : dept.name}</h4>
+                    <p className="text-[10px] opacity-80">{dept.title}</p>
+                    <p className="text-[9px] font-mono opacity-60 mt-1">Pass: {matchedUser ? matchedUser.dateOfBirth : dept.dob}</p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (matchedUser) {
+                        switchUser(matchedUser.id);
+                      } else {
+                        const fallbackUser = users.find(u => u.role === `${dept.id === 'water_maintenance' ? 'maintenance' : dept.id}_incharge` as any);
+                        if (fallbackUser) switchUser(fallbackUser.id);
+                      }
+                    }}
+                    className={`mt-3 w-full py-1.5 px-2 rounded-xl text-[11px] font-bold shadow-xs transition-all flex items-center justify-center gap-1 ${dept.btnColor}`}
+                  >
+                    <span>⚡ Switch Portal</span>
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+
           <div className="bg-white rounded-2xl p-5 border border-gray-200 shadow-xs space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
@@ -692,14 +785,14 @@ export function WardenPortal() {
                   <span>Hostel Incharges Roster & Credential Generator</span>
                 </h3>
                 <p className="text-xs text-gray-500">
-                  Work is split under specific incharges (Mess, Water, Cleaning, Security). 
+                  Hostel operations are split under 5 specific departments: <strong>Accounts & Fees</strong>, <strong>Mess & Food Quality</strong>, <strong>Hot Water & Maintenance</strong>, <strong>Housekeeping</strong>, and <strong>Main Gate Security</strong>.
                   <strong> Each Incharge ID logs in using their Date of Birth (DOB) as password.</strong>
                 </p>
               </div>
 
               <button
                 onClick={() => setShowInchargeModal(true)}
-                className="bg-blue-600 hover:bg-blue-700 text-white font-bold px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 shadow-xs"
+                className="bg-blue-600 hover:bg-blue-700 text-white font-bold px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 shadow-xs shrink-0"
               >
                 <Plus className="w-4 h-4" />
                 <span>+ Create Incharge ID</span>
@@ -1427,6 +1520,45 @@ BT22IT056, Ananya Nair, 2005-12-19, Unit 3 (Block-C), Room 316, +91 98765 99881,
       {/* ========================================================================= */}
       {activeTab === 'fees' && (
         <div className="space-y-6">
+          {/* Department Head Banner: Chief Accounts & Fee Incharge */}
+          <div className="bg-gradient-to-r from-teal-900 via-slate-900 to-indigo-950 text-white rounded-2xl p-5 shadow-lg border border-teal-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5">
+              <div className="w-12 h-12 rounded-xl bg-teal-500/20 border border-teal-400/40 flex items-center justify-center text-teal-300 font-bold text-xl shrink-0">
+                💳
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="bg-teal-500/30 text-teal-200 text-[10px] font-bold px-2 py-0.5 rounded border border-teal-400/30">
+                    Accounts & Fees Department Incharge
+                  </span>
+                  <span className="font-mono text-teal-300 text-xs font-bold bg-teal-950/60 px-2 py-0.5 rounded">
+                    INC-FEES
+                  </span>
+                </div>
+                <h4 className="text-base font-bold text-white mt-0.5">Mr. Satish Chandra</h4>
+                <p className="text-xs text-gray-300">
+                  Email: <span className="font-mono text-teal-200">fees@hostelvoice.edu</span> • Phone: <span className="font-mono text-gray-300">+91 98777 12345</span> • Password (DOB): <span className="font-mono text-emerald-300">1980-04-10</span>
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                const feeIncharge = users.find(u => u.role === 'fees_incharge' || u.loginId === 'INC-FEES');
+                if (feeIncharge) {
+                  switchUser(feeIncharge.id);
+                } else {
+                  alert('Fee Incharge account INC-FEES loaded.');
+                }
+              }}
+              className="bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 shadow-md transition-all shrink-0"
+            >
+              <ExternalLink className="w-3.5 h-3.5" />
+              <span>⚡ Switch to Fee Incharge Portal</span>
+            </button>
+          </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="bg-white rounded-2xl p-5 border border-gray-200 shadow-xs">
               <span className="text-xs font-semibold text-gray-500 uppercase">Total Fees Expected</span>

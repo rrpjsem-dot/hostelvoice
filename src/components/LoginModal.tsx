@@ -44,6 +44,13 @@ export function LoginModal({ onOpenCreateHostel }: Props) {
   const [otpStep, setOtpStep] = useState<1 | 2>(1); // 1 = Request, 2 = Verify
   const [simulatedOtp, setSimulatedOtp] = useState<string | null>(null);
   const [resetFeedback, setResetFeedback] = useState<{ success: boolean; msg: string } | null>(null);
+  const [otpDeliveryInfo, setOtpDeliveryInfo] = useState<{
+    userName: string;
+    loginId: string;
+    phone: string;
+    email: string;
+    otp: string;
+  } | null>(null);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -65,9 +72,17 @@ export function LoginModal({ onOpenCreateHostel }: Props) {
     setResetFeedback(null);
     const res = requestPasswordResetOtp(resetIdInput);
     if (res.success) {
-      setSimulatedOtp(res.otp || '582914');
+      const deliveredOtp = res.otp || '582914';
+      setSimulatedOtp(deliveredOtp);
       setOtpStep(2);
       setResetFeedback({ success: true, msg: res.message });
+      setOtpDeliveryInfo({
+        userName: res.userName || 'Resident User',
+        loginId: res.loginId || resetIdInput,
+        phone: res.destinationPhone || '+91 98765 43210',
+        email: res.destinationEmail || 'student@hostel.edu',
+        otp: deliveredOtp
+      });
     } else {
       setResetFeedback({ success: false, msg: res.message });
     }
@@ -76,10 +91,11 @@ export function LoginModal({ onOpenCreateHostel }: Props) {
   const handleVerifyAndReset = (e: React.FormEvent) => {
     e.preventDefault();
     setResetFeedback(null);
-    const res = verifyOtpAndResetPassword(resetIdInput, otpInput, newPasswordInput);
+    const targetKey = otpDeliveryInfo?.loginId || resetIdInput;
+    const res = verifyOtpAndResetPassword(targetKey, otpInput, newPasswordInput);
     if (res.success) {
       alert(`Success: ${res.message}`);
-      setLoginId(resetIdInput.toUpperCase());
+      setLoginId(targetKey.toUpperCase());
       setDobPassword(newPasswordInput);
       setShowForgotModal(false);
       setOtpStep(1);
@@ -87,6 +103,7 @@ export function LoginModal({ onOpenCreateHostel }: Props) {
       setOtpInput('');
       setNewPasswordInput('');
       setSimulatedOtp(null);
+      setOtpDeliveryInfo(null);
     } else {
       setResetFeedback({ success: false, msg: res.message });
     }
@@ -121,25 +138,37 @@ export function LoginModal({ onOpenCreateHostel }: Props) {
               </span>
 
               <div className="grid grid-cols-1 gap-2 text-xs">
-                {users.map(u => (
-                  <button
-                    key={u.id}
-                    onClick={() => handleQuickDemoFill(u.loginId, u.dateOfBirth)}
-                    className="w-full text-left p-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 transition-all flex items-center justify-between text-xs"
-                  >
-                    <div className="flex items-center gap-2">
-                      <img src={u.avatar} alt={u.name} className="w-7 h-7 rounded-lg object-cover" />
-                      <div>
-                        <div className="font-semibold text-white leading-tight">{u.name}</div>
-                        <div className="text-[10px] text-gray-300">{u.roleTitle}</div>
+                {users.map(u => {
+                  const isFees = u.role === 'fees_incharge' || u.loginId === 'INC-FEES';
+                  return (
+                    <button
+                      key={u.id}
+                      onClick={() => handleQuickDemoFill(u.loginId, u.dateOfBirth)}
+                      className={`w-full text-left p-2.5 rounded-xl border transition-all flex items-center justify-between text-xs ${
+                        isFees 
+                          ? 'bg-teal-900/40 hover:bg-teal-900/60 border-teal-400/50 ring-1 ring-teal-400/30' 
+                          : 'bg-white/10 hover:bg-white/20 border-white/10'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2">
+                        <img src={u.avatar} alt={u.name} className="w-7 h-7 rounded-lg object-cover" />
+                        <div>
+                          <div className="font-semibold text-white leading-tight flex items-center gap-1.5">
+                            <span>{u.name}</span>
+                            {isFees && <span className="bg-teal-400 text-slate-950 font-bold text-[9px] px-1 rounded">💳 FEE HEAD</span>}
+                          </div>
+                          <div className="text-[10px] text-gray-300">{u.roleTitle}</div>
+                        </div>
                       </div>
-                    </div>
-                    <div className="text-right font-mono text-[10px]">
-                      <span className="bg-blue-500/30 text-blue-200 px-1.5 py-0.5 rounded font-bold">{u.loginId}</span>
-                      <span className="block text-gray-400 text-[9px] mt-0.5">Pass: {u.dateOfBirth}</span>
-                    </div>
-                  </button>
-                ))}
+                      <div className="text-right font-mono text-[10px]">
+                        <span className={`px-1.5 py-0.5 rounded font-bold ${isFees ? 'bg-teal-400 text-slate-950' : 'bg-blue-500/30 text-blue-200'}`}>
+                          {u.loginId}
+                        </span>
+                        <span className="block text-gray-400 text-[9px] mt-0.5">Pass: {u.dateOfBirth}</span>
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -288,20 +317,57 @@ export function LoginModal({ onOpenCreateHostel }: Props) {
               </div>
             )}
 
-            {/* Simulated SMS/Email Notification Banner for Seamless Evaluation */}
-            {simulatedOtp && (
-              <div className="p-3 bg-amber-50 border border-amber-300 rounded-xl text-xs text-amber-900 space-y-1">
-                <div className="font-bold flex items-center gap-1.5">
-                  <Mail className="w-3.5 h-3.5 text-amber-700" />
-                  <span>Incoming OTP Simulator (SMS / Email Gateway)</span>
+            {/* Realistic SMS & Email Gateway Notifications */}
+            {simulatedOtp && otpDeliveryInfo && (
+              <div className="space-y-2">
+                {/* 1. SMS Dispatch Card */}
+                <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-2xl text-xs text-emerald-950 space-y-1">
+                  <div className="flex items-center justify-between font-bold text-emerald-900">
+                    <span className="flex items-center gap-1.5">
+                      <Phone className="w-3.5 h-3.5 text-emerald-700" />
+                      <span>SMS Gateway Delivered to Mobile:</span>
+                    </span>
+                    <span className="font-mono text-[11px] bg-white px-2 py-0.5 rounded border border-emerald-300 text-emerald-800">
+                      {otpDeliveryInfo.phone}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-emerald-800 leading-tight">
+                    &ldquo;HostelVoice Security: Your One-Time Password for password reset is{' '}
+                    <strong className="font-mono text-sm text-emerald-950 bg-white px-1.5 py-0.5 rounded border border-emerald-300">
+                      {simulatedOtp}
+                    </strong>
+                    . Valid for 10 mins.&rdquo;
+                  </p>
                 </div>
-                <div className="text-[11px]">
-                  Your 6-Digit Password Reset OTP is:{' '}
-                  <span className="font-mono font-bold text-sm bg-white px-2 py-0.5 rounded border border-amber-300 text-amber-950">
-                    {simulatedOtp}
-                  </span>
+
+                {/* 2. Email Dispatch Card */}
+                <div className="p-3 bg-blue-50 border border-blue-200 rounded-2xl text-xs text-blue-950 space-y-1">
+                  <div className="flex items-center justify-between font-bold text-blue-900">
+                    <span className="flex items-center gap-1.5">
+                      <Mail className="w-3.5 h-3.5 text-blue-700" />
+                      <span>Email Delivered to Official Address:</span>
+                    </span>
+                    <span className="font-mono text-[11px] bg-white px-2 py-0.5 rounded border border-blue-300 text-blue-800">
+                      {otpDeliveryInfo.email}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-blue-800 leading-tight">
+                    From: <strong>fees@hostelvoice.edu</strong> • Subject: <em>Password Reset OTP Code for {otpDeliveryInfo.userName}</em>
+                  </p>
+                  <p className="text-[11px] text-blue-700">
+                    Your 6-Digit Verification PIN is: <strong className="font-mono text-sm text-blue-950 bg-white px-1.5 py-0.5 rounded border border-blue-300">{simulatedOtp}</strong>
+                  </p>
                 </div>
-                <span className="text-[10px] text-amber-700 block">Valid for 10 minutes. Do not share with anyone.</span>
+
+                {/* 1-Click Autofill Button */}
+                <button
+                  type="button"
+                  onClick={() => setOtpInput(simulatedOtp)}
+                  className="w-full bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 font-bold py-1.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 transition-all"
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5 text-amber-700" />
+                  <span>⚡ 1-Click Auto-Fill OTP ({simulatedOtp})</span>
+                </button>
               </div>
             )}
 
@@ -309,18 +375,18 @@ export function LoginModal({ onOpenCreateHostel }: Props) {
               <form onSubmit={handleSendOtp} className="space-y-3">
                 <div>
                   <label className="block text-xs font-bold text-gray-700 uppercase mb-1">
-                    Student ID, Incharge ID, or Official Email:
+                    Student ID, Registered Mobile, or Official Email:
                   </label>
                   <input
                     type="text"
                     required
-                    placeholder="e.g. STU-304, WARDEN-01, or student email"
+                    placeholder="e.g. STU-304, +91 98765 43210, 9876543210, or rahul.s@hostel.edu"
                     value={resetIdInput}
                     onChange={(e) => setResetIdInput(e.target.value)}
                     className="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm font-mono focus:ring-2 focus:ring-blue-600 bg-white"
                   />
-                  <span className="text-[10px] text-gray-400 mt-0.5 block">
-                    We will send an instant one-time verification code to the registered contact number and email.
+                  <span className="text-[10px] text-gray-500 mt-0.5 block">
+                    Enter your Student ID (STU-304), Roll Number (2026-ENG-309), registered mobile number, or official hostel email.
                   </span>
                 </div>
 
@@ -329,7 +395,7 @@ export function LoginModal({ onOpenCreateHostel }: Props) {
                   className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl text-xs shadow-md transition-all flex items-center justify-center gap-2"
                 >
                   <Phone className="w-3.5 h-3.5" />
-                  <span>Send 6-Digit OTP</span>
+                  <span>Send OTP to Mobile & Email</span>
                 </button>
               </form>
             ) : (

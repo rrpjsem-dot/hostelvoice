@@ -75,6 +75,7 @@ export function Navbar({ onOpenCreateHostel }: Props) {
           <div className="flex items-center gap-1.5 flex-wrap">
             {users.map((u) => {
               const isActive = u.id === currentUser.id;
+              const isFees = u.role === 'fees_incharge' || u.loginId === 'INC-FEES';
               return (
                 <button
                   key={u.id}
@@ -82,15 +83,18 @@ export function Navbar({ onOpenCreateHostel }: Props) {
                   className={`px-2.5 py-1 rounded text-xs font-medium transition-all flex items-center gap-1.5 ${
                     isActive
                       ? 'bg-blue-600 text-white shadow-xs ring-1 ring-blue-300'
+                      : isFees
+                      ? 'bg-teal-950 text-teal-300 border border-teal-500/60 hover:bg-teal-900'
                       : 'bg-slate-800 text-gray-300 hover:bg-slate-700 hover:text-white'
                   }`}
-                  title={`${u.name} (ID: ${u.loginId} • Pass: ${u.dateOfBirth})`}
+                  title={`${u.name} (${u.roleTitle} • ID: ${u.loginId} • Pass: ${u.dateOfBirth})`}
                 >
-                  <span className="w-1.5 h-1.5 rounded-full bg-current"></span>
+                  <span className={`w-1.5 h-1.5 rounded-full ${isFees ? 'bg-teal-400 animate-pulse' : 'bg-current'}`}></span>
                   <span>{u.name.split(' ')[0]}</span>
                   <span className="text-[10px] opacity-75 hidden md:inline">
                     ({u.loginId})
                   </span>
+                  {isFees && <span className="text-[11px] font-bold text-teal-300">💳 Fee Incharge</span>}
                 </button>
               );
             })}
