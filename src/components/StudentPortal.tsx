@@ -111,6 +111,13 @@ export function StudentPortal() {
   const [showCleaningModal, setShowCleaningModal] = useState(false);
   const [showNewGatePassModal, setShowNewGatePassModal] = useState(false);
 
+  // Fee Payment Modal State
+  const [showPayFeeModal, setShowPayFeeModal] = useState(false);
+  const [payFeeAmount, setPayFeeAmount] = useState<number>(0);
+  const [payFeeMethod, setPayFeeMethod] = useState<'Online' | 'Cash' | 'Net Banking' | 'Cheque or DD'>('Online');
+  const [payFeeRef, setPayFeeRef] = useState('');
+  const [payFeeSuccessMsg, setPayFeeSuccessMsg] = useState<string | null>(null);
+
   // New Complaint Form State
   const [newCompTitle, setNewCompTitle] = useState('');
   const [newCompDesc, setNewCompDesc] = useState('');
@@ -1103,18 +1110,21 @@ export function StudentPortal() {
                     {myFee.status !== 'paid' && (
                       <button
                         onClick={() => {
-                          const amt = prompt('Enter payment amount to pay online (in ₹):', `${myFee.totalAmount - myFee.paidAmount}`);
-                          if (amt) payStudentFee(myFee.id, Number(amt));
+                          setPayFeeAmount(myFee.totalAmount - myFee.paidAmount);
+                          setPayFeeRef(`UPI/2026/${Math.floor(1000000 + Math.random() * 9000000)}`);
+                          setPayFeeSuccessMsg(null);
+                          setShowPayFeeModal(true);
                         }}
-                        className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-4 py-2 rounded-xl text-xs"
+                        className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 shadow-sm shadow-indigo-600/20"
                       >
-                        Pay Online Now
+                        <CreditCard className="w-3.5 h-3.5" />
+                        <span>Pay Fee Online</span>
                       </button>
                     )}
 
                     {myFee.receiptNumber && (
                       <button
-                        onClick={() => alert(`Official Payment Receipt: ${myFee.receiptNumber}\nStudent: ${myFee.studentName}\nTotal Paid: ₹${myFee.paidAmount}\nStatus: ${myFee.status.toUpperCase()}`)}
+                        onClick={() => alert(`Official Payment Receipt: ${myFee.receiptNumber}\nStudent: ${myFee.studentName}\nTotal Paid: ₹${myFee.paidAmount}\nStatus: ${myFee.status.toUpperCase()}\nMethod: ${myFee.paymentMethod || 'Online'}`)}
                         className="bg-white border border-gray-300 hover:bg-gray-50 text-gray-800 font-bold px-4 py-2 rounded-xl text-xs flex items-center gap-1.5"
                       >
                         <Download className="w-3.5 h-3.5" />
@@ -1123,6 +1133,13 @@ export function StudentPortal() {
                     )}
                   </div>
                 </div>
+
+                {payFeeSuccessMsg && (
+                  <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-800 text-xs flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <span>{payFeeSuccessMsg}</span>
+                  </div>
+                )}
               </div>
             ) : (
               <p className="text-xs text-gray-500 py-3">No active fee balance record found.</p>
@@ -1921,21 +1938,165 @@ export function StudentPortal() {
         subtitle="Hold camera toward the problem (food quality, room cleanliness, broken fixtures)"
       />
 
-      {/* 17-POINT GOOGLE DOCUMENT VERIFICATION MODAL */}
-      {showMyGoogleDocModal && (
-        <GoogleDocModal
-          isOpen={showMyGoogleDocModal}
-          onClose={() => setShowMyGoogleDocModal(false)}
-          form={
-            googleDocForms.find(f => 
-              f.collegeRegisterNumber === (currentUser.rollNumber || currentUser.collegeRollNumber) || 
-              f.studentName.toLowerCase() === currentUser.name.toLowerCase() || 
-              f.allocatedRoomNumber === currentUser.roomNumber
-            ) || googleDocForms[0]
-          }
-          readOnly={true}
-        />
+      {/* ONLINE FEE PAYMENT MODAL */}
+      {showPayFeeModal && myFee && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-gray-100 space-y-4">
+            <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-10 h-10 rounded-2xl bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold">
+                  <CreditCard className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-gray-900">Hostel Fee Payment Portal</h3>
+                  <p className="text-[11px] text-gray-500">Student: {currentUser.name} • Room {currentUser.roomNumber}</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setShowPayFeeModal(false)}
+                className="text-gray-400 hover:text-gray-700 p-1 rounded-lg"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Fee summary card */}
+            <div className="bg-indigo-50/60 border border-indigo-100 rounded-2xl p-4 text-xs space-y-2">
+              <div className="flex justify-between text-gray-600">
+                <span>Total Semester Fee:</span>
+                <span className="font-bold text-gray-900 font-mono">₹{myFee.totalAmount.toLocaleString()}</span>
+              </div>
+              <div className="flex justify-between text-gray-600">
+                <span>Already Paid:</span>
+                <span className="font-bold text-emerald-700 font-mono">₹{myFee.paidAmount.toLocaleString()}</span>
+              </div>
+              <div className="flex justify-between text-indigo-900 font-bold border-t border-indigo-200/60 pt-2 text-sm">
+                <span>Remaining Balance Due:</span>
+                <span className="font-mono text-indigo-700">₹{(myFee.totalAmount - myFee.paidAmount).toLocaleString()}</span>
+              </div>
+            </div>
+
+            {/* Payment Method Selector */}
+            <div className="space-y-1.5">
+              <label className="block text-xs font-bold text-gray-700 uppercase">Payment Method:</label>
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                {[
+                  { id: 'Online', label: '⚡ Online UPI / QR', desc: 'GPay, PhonePe, Paytm' },
+                  { id: 'Net Banking', label: '🏦 Net Banking', desc: 'SBI, HDFC, ICICI, Axis' },
+                  { id: 'Cash', label: '💵 Cash Counter', desc: 'Deposit at Accounts Desk' },
+                  { id: 'Cheque or DD', label: '📜 Cheque / DD', desc: 'Aryabhata Hostel Trust' }
+                ].map(m => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => setPayFeeMethod(m.id as any)}
+                    className={`p-2.5 rounded-xl border text-left transition-all ${
+                      payFeeMethod === m.id
+                        ? 'border-indigo-600 bg-indigo-50/60 text-indigo-950 ring-2 ring-indigo-500/20'
+                        : 'border-gray-200 hover:bg-gray-50 text-gray-700'
+                    }`}
+                  >
+                    <div className="font-bold text-xs">{m.label}</div>
+                    <div className="text-[10px] text-gray-500">{m.desc}</div>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* UPI QR & Virtual Payment Address Demo */}
+            {payFeeMethod === 'Online' && (
+              <div className="bg-gray-50 p-3 rounded-2xl border border-gray-200 text-xs flex items-center justify-between gap-3">
+                <div className="space-y-0.5">
+                  <span className="text-[10px] font-bold uppercase text-gray-400">Hostel Accounts VPA:</span>
+                  <div className="font-mono font-bold text-indigo-700 text-sm">hostelvoice@okaxis</div>
+                  <div className="text-[10px] text-gray-500">Scan via BHIM, Google Pay, PhonePe, Paytm</div>
+                </div>
+                <div className="w-14 h-14 bg-white border border-gray-300 rounded-xl flex items-center justify-center p-1 text-[9px] font-mono font-bold text-gray-400 text-center leading-tight">
+                  [UPI QR CODE]
+                </div>
+              </div>
+            )}
+
+            {/* Amount input */}
+            <div className="space-y-1">
+              <label className="block text-xs font-bold text-gray-700 uppercase">
+                Payment Amount (₹):
+              </label>
+              <input
+                type="number"
+                min="100"
+                max={myFee.totalAmount - myFee.paidAmount}
+                value={payFeeAmount}
+                onChange={(e) => setPayFeeAmount(Number(e.target.value))}
+                className="w-full border border-gray-300 rounded-xl px-3.5 py-2 text-sm font-mono font-bold text-indigo-700 focus:ring-2 focus:ring-indigo-500 bg-white"
+              />
+              <span className="text-[10px] text-gray-500">
+                You can pay full balance or make a partial instalment.
+              </span>
+            </div>
+
+            {/* Transaction Ref Input */}
+            <div className="space-y-1">
+              <label className="block text-xs font-bold text-gray-700 uppercase">
+                Transaction Reference / UTR Number:
+              </label>
+              <input
+                type="text"
+                required
+                value={payFeeRef}
+                onChange={(e) => setPayFeeRef(e.target.value)}
+                placeholder="e.g. UPI/2026/8941235 or Chq #4401"
+                className="w-full border border-gray-300 rounded-xl px-3.5 py-2 text-xs font-mono focus:ring-2 focus:ring-indigo-500 bg-white"
+              />
+            </div>
+
+            {/* Actions */}
+            <div className="flex justify-end gap-2 pt-2 border-t border-gray-100">
+              <button
+                type="button"
+                onClick={() => setShowPayFeeModal(false)}
+                className="px-4 py-2 text-xs font-bold text-gray-600 hover:bg-gray-100 rounded-xl"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (payFeeAmount <= 0) {
+                    alert('Please enter a valid amount.');
+                    return;
+                  }
+                  payStudentFee(myFee.id, payFeeAmount, payFeeMethod, payFeeRef);
+                  setPayFeeSuccessMsg(`Payment of ₹${payFeeAmount.toLocaleString()} via ${payFeeMethod} recorded successfully! Receipt generated.`);
+                  setShowPayFeeModal(false);
+                }}
+                className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-5 py-2 rounded-xl text-xs shadow-md shadow-indigo-600/30 flex items-center gap-1.5"
+              >
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                <span>Confirm & Pay ₹{payFeeAmount.toLocaleString()}</span>
+              </button>
+            </div>
+          </div>
+        </div>
       )}
+
+      {/* 17-POINT GOOGLE DOCUMENT VERIFICATION MODAL */}
+      {showMyGoogleDocModal && (() => {
+        const matchingDoc = googleDocForms.find(f => 
+          f.collegeRegisterNumber === (currentUser.rollNumber || (currentUser as any).collegeRollNumber) || 
+          f.studentName.toLowerCase() === currentUser.name.toLowerCase() || 
+          f.allocatedRoomNumber === currentUser.roomNumber
+        ) || googleDocForms[0];
+
+        return (
+          <GoogleDocModal
+            isOpen={showMyGoogleDocModal}
+            onClose={() => setShowMyGoogleDocModal(false)}
+            form={matchingDoc}
+            readOnly={matchingDoc?.status === 'verified'}
+          />
+        );
+      })()}
     </div>
   );
 }

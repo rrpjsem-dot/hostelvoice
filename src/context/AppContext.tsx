@@ -120,7 +120,7 @@ interface AppContextType {
     email: string;
     phone: string;
     age: number;
-    department: 'mess' | 'water_maintenance' | 'cleaning' | 'security';
+    department: 'mess' | 'water_maintenance' | 'cleaning' | 'security' | 'fees';
     role: UserRole;
   }) => User;
 
@@ -132,7 +132,12 @@ interface AppContextType {
   switchUser: (userId: string) => void;
 
   // Fee Management
-  payStudentFee: (feeId: string, amount: number) => void;
+  payStudentFee: (
+    feeId: string, 
+    amount: number, 
+    paymentMethod?: 'Online' | 'Cash' | 'Net Banking' | 'Cheque or DD', 
+    transactionRef?: string
+  ) => void;
 
   // Groceries & Indents (Mess -> Warden approval)
   submitGroceryRequisition: (items: Omit<GroceryItem, 'id'>[]) => GroceryRequisition;
@@ -397,30 +402,60 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // LOGIN FUNCTION: Validates User ID and password = DOB!
   const login = (loginId: string, dobPassword: string): boolean => {
     const cleanId = loginId.trim().toUpperCase();
+    const cleanIdAlphaNum = cleanId.replace(/[^A-Z0-9]/g, '');
     const cleanDob = dobPassword.trim();
+    const cleanDobDigits = cleanDob.replace(/[^0-9]/g, '');
 
-    const user = users.find(u => 
-      u.loginId.toUpperCase() === cleanId || 
-      u.email.toLowerCase() === loginId.trim().toLowerCase()
-    );
+    const user = users.find(u => {
+      const uLogin = u.loginId.toUpperCase();
+      const uLoginAlphaNum = uLogin.replace(/[^A-Z0-9]/g, '');
+      const uRoll = (u.rollNumber || (u as any).collegeRollNumber || '').toUpperCase();
+      const uRollAlphaNum = uRoll.replace(/[^A-Z0-9]/g, '');
+      const uEmail = u.email.toLowerCase();
+      const uPhone = (u.phone || '').replace(/[^0-9]/g, '');
+      const inputPhone = cleanId.replace(/[^0-9]/g, '');
+
+      return (
+        uLogin === cleanId ||
+        uLoginAlphaNum === cleanIdAlphaNum ||
+        uEmail === loginId.trim().toLowerCase() ||
+        (uRoll && (uRoll === cleanId || uRollAlphaNum === cleanIdAlphaNum)) ||
+        (inputPhone.length >= 10 && uPhone.length >= 10 && uPhone.endsWith(inputPhone.slice(-10)))
+      );
+    });
 
     if (!user) {
-      setLoginError(`No account found with ID "${loginId}".`);
+      setLoginError(`No account found matching "${loginId}". Please check your Student/Incharge ID, Roll Number, or Email.`);
       return false;
     }
 
-    // Check if password matches date of birth (or formatted variant)
-    // Support YYYY-MM-DD or DD-MM-YYYY or DDMMYYYY
-    const userDobClean = user.dateOfBirth.replace(/-/g, '');
-    const inputClean = cleanDob.replace(/-/g, '');
+    // Check if password matches date of birth (support flexible formats: YYYY-MM-DD, DD-MM-YYYY, DD/MM/YYYY, digits)
+    const userDobDigits = user.dateOfBirth.replace(/[^0-9]/g, '');
+    let isDobMatch = false;
 
-    if (user.dateOfBirth === cleanDob || userDobClean === inputClean) {
+    if (user.dateOfBirth === cleanDob || userDobDigits === cleanDobDigits) {
+      isDobMatch = true;
+    } else {
+      // Check if user entered DD-MM-YYYY while user.dateOfBirth is YYYY-MM-DD
+      const parts = user.dateOfBirth.split('-');
+      if (parts.length === 3) {
+        const [y, m, d] = parts;
+        const ddmmyyyy = `${d}-${m}-${y}`;
+        const ddmmyyyySlash = `${d}/${m}/${y}`;
+        const ddmmyyyyDigits = `${d}${m}${y}`;
+        if (cleanDob === ddmmyyyy || cleanDob === ddmmyyyySlash || cleanDobDigits === ddmmyyyyDigits) {
+          isDobMatch = true;
+        }
+      }
+    }
+
+    if (isDobMatch) {
       setCurrentUser(user);
       setIsAuthenticated(true);
       setLoginError(null);
       return true;
     } else {
-      setLoginError(`Incorrect password. Password must be your Date of Birth in YYYY-MM-DD format (e.g. ${user.dateOfBirth}).`);
+      setLoginError(`Incorrect password. Password must be your Date of Birth (registered: ${user.dateOfBirth}).`);
       return false;
     }
   };
@@ -602,8 +637,45 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       dueDate: '2026-12-15'
     };
 
+    // Auto-create 17-point onboarding google document form record for Fee Incharge verification
+    const cleanRoll = data.studentId.replace(/[^a-zA-Z0-9]/g, '');
+    const docId = `doc_form_${Date.now()}`;
+    const newDocForm: GoogleDocVerificationForm = {
+      id: docId,
+      googleDocUrl: `https://docs.google.com/document/d/1BxiMVs0XRA5nFMdKvBdBZj2x-Onboarding-${cleanRoll}-2026/edit?usp=sharing`,
+      status: 'form_sent',
+      allocatedRoomNumber: newStudentUser.roomNumber || '101',
+      allocatedBlock: newStudentUser.block || 'Block-A',
+      unitId: data.unitId || 'unit_1',
+      course: data.course || 'B.Tech Engineering',
+      dateOfBirth: data.dateOfBirth,
+      studentName: data.name,
+      mobileNumber: data.phone,
+      email: data.email,
+      studentPhoto: newStudentUser.avatar,
+      fatherName: 'Father of ' + data.name,
+      motherName: 'Mother of ' + data.name,
+      parentsPhoto: 'https://images.unsplash.com/photo-1544717305-2782549b5136?w=150&auto=format&fit=crop&q=80',
+      parentsMobileNumber: '+91 94444 33221',
+      localGuardianName: 'Local Guardian',
+      localGuardianMobile: '+91 93333 22110',
+      localGuardianPhoto: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',
+      motherTongue: 'English / Regional',
+      collegeRegisterNumber: data.studentId,
+      collegeIdPhoto: 'https://images.unsplash.com/photo-1578632767115-351597cf2477?w=150&auto=format&fit=crop&q=80',
+      proofOfIdentityType: 'Aadhaar Card',
+      proofOfIdentityDocument: 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?w=150&auto=format&fit=crop&q=80',
+      feePaymentMethod: 'Online',
+      feePaymentProof: 'https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?w=150&auto=format&fit=crop&q=80',
+      feeAmount: 37000,
+      transactionRef: `UPI/2026/REG/${cleanRoll}`,
+      sentAt: new Date().toISOString(),
+      notes: 'Auto-dispatched on room allocation by Chief Warden'
+    };
+
     setUsers(prev => [newStudentUser, ...prev]);
     setFees(prev => [newFeeRecord, ...prev]);
+    setGoogleDocForms(prev => [newDocForm, ...prev]);
 
     return newStudentUser;
   };
@@ -616,7 +688,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     email: string;
     phone: string;
     age: number;
-    department: 'mess' | 'water_maintenance' | 'cleaning' | 'security';
+    department: 'mess' | 'water_maintenance' | 'cleaning' | 'security' | 'fees';
     role: UserRole;
   }): User => {
     const roleTitles: Record<UserRole, string> = {
@@ -688,10 +760,29 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         unitName: targetRoom.unitName
       }));
     }
+
+    // Also update any GoogleDocVerificationForm linked to this student
+    setGoogleDocForms(prev => prev.map(f => {
+      const match = f.collegeRegisterNumber === targetStudent.loginId || 
+                    f.studentName.toLowerCase() === targetStudent.name.toLowerCase() ||
+                    f.email.toLowerCase() === targetStudent.email.toLowerCase();
+      if (!match) return f;
+      return {
+        ...f,
+        allocatedRoomNumber: targetRoom.roomNumber,
+        allocatedBlock: targetRoom.unitName || 'Block-A',
+        unitId: targetRoom.unitId
+      };
+    }));
   };
 
   // FEE PAYMENT
-  const payStudentFee = (feeId: string, amount: number) => {
+  const payStudentFee = (
+    feeId: string, 
+    amount: number, 
+    paymentMethod: 'Online' | 'Cash' | 'Net Banking' | 'Cheque or DD' = 'Online',
+    transactionRef?: string
+  ) => {
     setFees(prev => prev.map(f => {
       if (f.id !== feeId) return f;
       const newPaid = f.paidAmount + amount;
@@ -703,7 +794,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         paidAmount: newPaid,
         status: newStatus,
         receiptNumber: rcpNum,
-        paidAt: new Date().toISOString()
+        paidAt: new Date().toISOString(),
+        paymentMethod: paymentMethod,
+        transactionProofUrl: transactionRef ? `Ref: ${transactionRef}` : f.transactionProofUrl
       };
     }));
   };
@@ -1478,6 +1571,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
     const createdUsers: User[] = [];
     const createdFees: StudentFeeRecord[] = [];
+    const createdDocForms: GoogleDocVerificationForm[] = [];
 
     parsedStudents.forEach(item => {
       const birthYear = parseInt(item.dob.split('-')[0], 10) || 2005;
@@ -1501,7 +1595,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         course: item.course,
         year: '2nd Year',
         isAdult: age >= 21,
-        roleTitle: age >= 21 ? 'Resident Student (Adult 21+)' : 'Resident Student'
+        roleTitle: age >= 21 ? 'Resident Student (Adult 21+)' : 'Resident Student',
+        rollNumber: item.rollNumber
       };
 
       createdUsers.push(newUser);
@@ -1522,10 +1617,46 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         status: 'pending',
         dueDate: '2026-12-15'
       });
+
+      const cleanRoll = item.rollNumber.replace(/[^a-zA-Z0-9]/g, '');
+      createdDocForms.push({
+        id: `doc_form_ai_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        googleDocUrl: `https://docs.google.com/document/d/1BxiMVs0XRA5nFMdKvBdBZj2x-Onboarding-${cleanRoll}-2026/edit?usp=sharing`,
+        status: 'submitted',
+        allocatedRoomNumber: item.roomNumber,
+        allocatedBlock: item.block,
+        unitId: units[0]?.id || 'unit_1',
+        course: item.course,
+        dateOfBirth: item.dob,
+        studentName: item.name,
+        mobileNumber: item.phone,
+        email: `${item.name.toLowerCase().replace(/\s+/g, '.')}@hostel.edu`,
+        studentPhoto: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80',
+        fatherName: 'Father of ' + item.name,
+        motherName: 'Mother of ' + item.name,
+        parentsPhoto: 'https://images.unsplash.com/photo-1544717305-2782549b5136?w=150&auto=format&fit=crop&q=80',
+        parentsMobileNumber: '+91 94444 11223',
+        localGuardianName: 'Local Guardian',
+        localGuardianMobile: '+91 93333 44556',
+        localGuardianPhoto: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',
+        motherTongue: 'English / Regional',
+        collegeRegisterNumber: item.rollNumber,
+        collegeIdPhoto: 'https://images.unsplash.com/photo-1578632767115-351597cf2477?w=150&auto=format&fit=crop&q=80',
+        proofOfIdentityType: 'Aadhaar Card',
+        proofOfIdentityDocument: 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?w=150&auto=format&fit=crop&q=80',
+        feePaymentMethod: 'Online',
+        feePaymentProof: 'https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?w=150&auto=format&fit=crop&q=80',
+        feeAmount: 37000,
+        transactionRef: `UPI/2026/REG/${cleanRoll}`,
+        sentAt: new Date().toISOString(),
+        submittedAt: new Date().toISOString(),
+        notes: `AI register document ingested from ${fileName || 'room register'}`
+      });
     });
 
     setUsers(prev => [...createdUsers, ...prev]);
     setFees(prev => [...createdFees, ...prev]);
+    setGoogleDocForms(prev => [...createdDocForms, ...prev]);
 
     return {
       success: true,
@@ -1880,6 +2011,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       emailDispatchedAt: nowIso,
       emailDispatchedTo: form.email
     } : f));
+
+    // Live update if the verified student is the currently active session
+    if (currentUser && targetUser && (currentUser.id === targetUser.id || currentUser.loginId.toUpperCase() === targetUser.loginId.toUpperCase())) {
+      setCurrentUser(targetUser);
+    }
 
     return {
       success: true,

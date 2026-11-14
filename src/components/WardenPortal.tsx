@@ -126,7 +126,7 @@ export function WardenPortal() {
   const [incAge, setIncAge] = useState(43);
   const [incEmail, setIncEmail] = useState('');
   const [incPhone, setIncPhone] = useState('+91 98111 00000');
-  const [incDept, setIncDept] = useState<'mess' | 'water_maintenance' | 'cleaning' | 'security'>('mess');
+  const [incDept, setIncDept] = useState<'mess' | 'water_maintenance' | 'cleaning' | 'security' | 'fees'>('mess');
 
   // Notice Form State
   const [noticeTitle, setNoticeTitle] = useState('');
@@ -182,6 +182,7 @@ export function WardenPortal() {
     if (incDept === 'water_maintenance') userRole = 'maintenance_incharge';
     if (incDept === 'cleaning') userRole = 'cleaning_incharge';
     if (incDept === 'security') userRole = 'security_guard';
+    if (incDept === 'fees') userRole = 'fees_incharge';
 
     createIncharge({
       inchargeId: incId,
@@ -1782,6 +1783,7 @@ BT22IT056, Ananya Nair, 2005-12-19, Unit 3 (Block-C), Room 316, +91 98765 99881,
                     if (d === 'water_maintenance') setIncId(`INC-WATER-${Math.floor(10 + Math.random() * 90)}`);
                     if (d === 'cleaning') setIncId(`INC-CLEAN-${Math.floor(10 + Math.random() * 90)}`);
                     if (d === 'security') setIncId(`INC-GATE-${Math.floor(10 + Math.random() * 90)}`);
+                    if (d === 'fees') setIncId(`INC-FEES-${Math.floor(10 + Math.random() * 90)}`);
                   }}
                   className="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm bg-white"
                 >
@@ -1789,6 +1791,7 @@ BT22IT056, Ananya Nair, 2005-12-19, Unit 3 (Block-C), Room 316, +91 98765 99881,
                   <option value="water_maintenance">🚿 Hot Water & Maintenance Incharge</option>
                   <option value="cleaning">🧹 Housekeeping & Cleaning Incharge</option>
                   <option value="security">🛡️ Main Gate Security Officer</option>
+                  <option value="fees">💳 Chief Accounts & Fee Incharge</option>
                 </select>
               </div>
 

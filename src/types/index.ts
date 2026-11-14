@@ -516,6 +516,7 @@ export interface GoogleDocVerificationForm {
   verifiedAt?: string;
   verifiedBy?: string;
   rejectionReason?: string;
+  notes?: string;
   
   // Credentials Generated & Dispatched
   generatedLoginId?: string;
