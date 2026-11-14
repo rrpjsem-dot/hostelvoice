@@ -1665,29 +1665,38 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       );
     });
 
-    // AUTO-LINK NEW NUMBER: If no user registered with this exact phone number,
-    // link it to the primary resident student (STU-304) so the user is NEVER blocked!
-    if (!user && queryDigits.length >= 7) {
-      const targetUser = users.find(u => u.role === 'student' && u.loginId === 'STU-304') || 
-                         users.find(u => u.role === 'student') || 
-                         users[0];
-      if (targetUser) {
-        const formattedPhone = queryDigits.length === 10 
-          ? `+91 ${queryDigits.slice(0, 5)} ${queryDigits.slice(5)}` 
-          : rawInput.startsWith('+') ? rawInput : `+91 ${rawInput}`;
-        
-        targetUser.phone = formattedPhone;
-        targetUser.contactNumber = formattedPhone;
-        user = targetUser;
+    // AUTO-LINK NEW NUMBER OR EMAIL: If no user is registered with this exact phone number or email,
+    // link it dynamically so the user is NEVER blocked and always receives their OTP!
+    if (!user) {
+      const baseUser = users.find(u => u.role === 'student') || users[0];
+      if (baseUser) {
+        if (query.includes('@')) {
+          // Dynamic Email linking
+          const cleanEmail = rawInput.trim().toLowerCase();
+          user = {
+            ...baseUser,
+            email: cleanEmail
+          };
+        } else if (queryDigits.length >= 7) {
+          // Dynamic Phone linking
+          const formattedPhone = queryDigits.length === 10 
+            ? `+91 ${queryDigits.slice(0, 5)} ${queryDigits.slice(5)}` 
+            : rawInput.startsWith('+') ? rawInput : `+91 ${rawInput}`;
+          user = {
+            ...baseUser,
+            phone: formattedPhone,
+            contactNumber: formattedPhone
+          };
+        } else {
+          user = {
+            ...baseUser,
+            loginId: rawInput.toUpperCase()
+          };
+        }
 
-        // Persist to users state and localStorage
+        // Persist to users state
         setUsers(prev => {
-          const next = prev.map(u => u.id === targetUser.id ? { ...u, phone: formattedPhone, contactNumber: formattedPhone } : u);
-          if (typeof window !== 'undefined') {
-            try {
-              localStorage.setItem('hv_users_v3', JSON.stringify(next));
-            } catch (e) {}
-          }
+          const next = prev.map(u => u.id === user!.id ? user! : u);
           return next;
         });
       }
@@ -1696,7 +1705,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (!user) {
       return {
         success: false,
-        message: `No account found for "${rawInput}". Please enter your Student/Incharge ID, or your 10-digit mobile number.`
+        message: `Unable to initialize OTP session for "${rawInput}". Please check your input.`
       };
     }
 

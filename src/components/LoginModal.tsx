@@ -87,6 +87,7 @@ export function LoginModal({ onOpenCreateHostel }: Props) {
         const targetPhone = res.destinationPhone || resetIdInput;
         setSimulatedOtp(deliveredOtp);
         setOtpStep(2);
+        setOtpInput(deliveredOtp); // Auto-fill immediately so user is never stuck
         setResetFeedback({ success: true, msg: res.message });
         setOtpDeliveryInfo({
           userName: res.userName || 'Resident User',
@@ -100,7 +101,7 @@ export function LoginModal({ onOpenCreateHostel }: Props) {
         // Play audio chime & push native notification
         playSmsChime();
         triggerDeviceNotification(
-          'HostelVoice SMS Gateway',
+          'HostelVoice Security OTP',
           `Your OTP is ${deliveredOtp}. Dispatched to ${targetPhone}.`
         );
       } else {
@@ -353,57 +354,69 @@ export function LoginModal({ onOpenCreateHostel }: Props) {
 
             {/* Realistic SMS & Email Gateway Notifications */}
             {simulatedOtp && otpDeliveryInfo && (
-              <div className="space-y-2.5">
-                {/* 1. SMS Dispatch Card */}
-                <div className="p-3.5 bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-300 rounded-2xl text-xs text-emerald-950 space-y-2 shadow-xs">
+              <div className="space-y-3">
+                {/* 1. Golden Attention Banner with the OTP */}
+                <div className="bg-gradient-to-r from-amber-400 via-amber-500 to-yellow-400 text-slate-950 p-4 rounded-2xl shadow-lg border-2 border-amber-600 space-y-2">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="text-2xl">🔑</span>
+                      <div>
+                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-amber-950 block">Your Verification OTP:</span>
+                        <span className="font-mono text-3xl font-black text-slate-950 tracking-widest select-all">{simulatedOtp}</span>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setOtpInput(simulatedOtp);
+                          navigator.clipboard.writeText(simulatedOtp);
+                          setCopiedOtp(true);
+                          setTimeout(() => setCopiedOtp(false), 2000);
+                        }}
+                        className="bg-slate-950 hover:bg-slate-900 text-amber-300 font-extrabold px-3 py-1.5 rounded-xl text-xs flex items-center gap-1 shadow-md transition-all active:scale-95"
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                        <span>{copiedOtp ? 'Copied & Auto-Filled!' : 'Copy & Auto-Fill'}</span>
+                      </button>
+                    </div>
+                  </div>
+                  <p className="text-[11px] text-amber-950 font-medium">
+                    ⚡ Auto-filled in the input box below. Use this OTP to immediately reset your password.
+                  </p>
+                </div>
+
+                {/* 2. Instant WhatsApp Direct Dispatch */}
+                <div className="p-3.5 bg-emerald-50 border border-emerald-300 rounded-2xl text-xs text-emerald-950 space-y-2 shadow-xs">
                   <div className="flex items-center justify-between font-bold text-emerald-900">
                     <span className="flex items-center gap-1.5">
-                      <Phone className="w-4 h-4 text-emerald-600 animate-pulse" />
-                      <span>SMS Gateway Live Dispatch:</span>
+                      <MessageSquare className="w-4 h-4 text-emerald-600" />
+                      <span>WhatsApp Instant Delivery:</span>
                     </span>
-                    <span className="font-mono text-xs bg-white px-2.5 py-0.5 rounded-lg border border-emerald-300 text-emerald-900 font-bold shadow-2xs">
+                    <span className="font-mono text-xs bg-white px-2.5 py-0.5 rounded-lg border border-emerald-300 text-emerald-900 font-bold">
                       {otpDeliveryInfo.phone}
                     </span>
                   </div>
 
-                  <p className="text-xs text-emerald-900 leading-snug bg-white/70 p-2.5 rounded-xl border border-emerald-200">
-                    &ldquo;VK-HSTLVC: Your One-Time Password for password reset is{' '}
-                    <strong className="font-mono text-base text-emerald-950 bg-emerald-100 px-2 py-0.5 rounded border border-emerald-300">
-                      {simulatedOtp}
-                    </strong>
-                    . Valid for 10 mins.&rdquo;
+                  <p className="text-xs text-emerald-900 leading-snug">
+                    Want this OTP on your phone right now? Click below to open WhatsApp with the message ready:
                   </p>
 
-                  {/* Actions: Copy, WhatsApp, SMS App */}
-                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        navigator.clipboard.writeText(simulatedOtp);
-                        setCopiedOtp(true);
-                        setTimeout(() => setCopiedOtp(false), 2000);
-                      }}
-                      className="px-2.5 py-1.5 bg-white hover:bg-gray-50 border border-gray-200 rounded-xl text-[11px] font-semibold text-gray-700 flex items-center gap-1.5 shadow-2xs transition-colors"
-                    >
-                      <Copy className="w-3.5 h-3.5 text-gray-500" />
-                      <span>{copiedOtp ? 'Copied to Clipboard!' : 'Copy OTP'}</span>
-                    </button>
-
+                  <div className="flex flex-wrap items-center gap-2">
                     <a
-                      href={`https://api.whatsapp.com/send?phone=${otpDeliveryInfo.phone.replace(/[^0-9]/g, '').length === 10 ? '91' + otpDeliveryInfo.phone.replace(/[^0-9]/g, '') : otpDeliveryInfo.phone.replace(/[^0-9]/g, '')}&text=${encodeURIComponent(`HostelVoice OTP is ${simulatedOtp} for ${otpDeliveryInfo.userName}. Valid for 10 mins.`)}`}
+                      href={`https://api.whatsapp.com/send?phone=${otpDeliveryInfo.phone.replace(/[^0-9]/g, '').length === 10 ? '91' + otpDeliveryInfo.phone.replace(/[^0-9]/g, '') : otpDeliveryInfo.phone.replace(/[^0-9]/g, '')}&text=${encodeURIComponent(`HostelVoice Security OTP is ${simulatedOtp} for ${otpDeliveryInfo.userName}. Valid for 10 mins.`)}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-[11px] font-semibold flex items-center gap-1.5 shadow-2xs transition-colors"
-                      title="Open message in WhatsApp"
+                      className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all"
                     >
-                      <MessageSquare className="w-3.5 h-3.5" />
-                      <span>Open WhatsApp</span>
+                      <MessageSquare className="w-4 h-4" />
+                      <span>💬 Open WhatsApp to Send to Phone</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
                     </a>
 
                     <a
                       href={`sms:${otpDeliveryInfo.phone.replace(/[^0-9]/g, '')}?body=${encodeURIComponent(`HostelVoice OTP is ${simulatedOtp}. Valid for 10 mins.`)}`}
-                      className="px-2.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-[11px] font-semibold flex items-center gap-1.5 shadow-2xs transition-colors"
-                      title="Open in Phone SMS app"
+                      className="px-3 py-2 bg-white hover:bg-gray-100 border border-gray-300 rounded-xl text-xs font-semibold text-gray-700 flex items-center gap-1.5 shadow-2xs transition-colors"
                     >
                       <Send className="w-3.5 h-3.5" />
                       <span>Open SMS App</span>
@@ -411,22 +424,19 @@ export function LoginModal({ onOpenCreateHostel }: Props) {
                   </div>
                 </div>
 
-                {/* 2. Email Dispatch Card */}
+                {/* 3. Email Dispatch Card */}
                 <div className="p-3 bg-blue-50 border border-blue-200 rounded-2xl text-xs text-blue-950 space-y-1.5">
                   <div className="flex items-center justify-between font-bold text-blue-900">
                     <span className="flex items-center gap-1.5">
                       <Mail className="w-3.5 h-3.5 text-blue-700" />
-                      <span>Official Real Email Dispatch:</span>
+                      <span>Real Email Dispatch:</span>
                     </span>
                     <span className="font-mono text-[11px] bg-white px-2 py-0.5 rounded border border-blue-300 text-blue-800">
                       {otpDeliveryInfo.email}
                     </span>
                   </div>
                   <p className="text-[11px] text-blue-800 leading-tight">
-                    From: <strong>security@hostelvoice.edu</strong> • Subject: <em>Password Reset OTP Code for {otpDeliveryInfo.userName}</em>
-                  </p>
-                  <p className="text-[11px] text-blue-700">
-                    Verification PIN: <strong className="font-mono text-sm text-blue-950 bg-white px-1.5 py-0.5 rounded border border-blue-300">{simulatedOtp}</strong>
+                    From: <strong>security@hostelvoice.edu</strong> &bull; Subject: <em>Password Reset OTP Code for {otpDeliveryInfo.userName}</em>
                   </p>
 
                   {otpDeliveryInfo.realDelivery?.previewUrl && (
@@ -438,24 +448,30 @@ export function LoginModal({ onOpenCreateHostel }: Props) {
                         className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-[11px] font-bold flex items-center gap-1.5 shadow-2xs transition-colors"
                       >
                         <ExternalLink className="w-3.5 h-3.5" />
-                        <span>📬 View Real Delivered Email Online</span>
+                        <span>📬 View Real Delivered Email Online (Live Test Inbox)</span>
                       </a>
-                      <span className="text-[10px] text-blue-600 font-medium">
-                        (Live Test Mailbox)
-                      </span>
                     </div>
                   )}
                 </div>
 
-                {/* 1-Click Autofill Button */}
-                <button
-                  type="button"
-                  onClick={() => setOtpInput(simulatedOtp)}
-                  className="w-full bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-500 hover:to-amber-600 text-slate-950 font-bold py-2 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all"
-                >
-                  <CheckCircle2 className="w-4 h-4 text-slate-900" />
-                  <span>⚡ 1-Click Auto-Fill OTP ({simulatedOtp})</span>
-                </button>
+                {/* 4. Telecom Carrier Notice */}
+                <div className="p-2.5 bg-slate-50 border border-gray-200 rounded-xl text-[11px] text-gray-600 flex items-start justify-between gap-2">
+                  <div>
+                    <span className="font-bold text-gray-700 block">📡 Carrier Cellular SMS Notice:</span>
+                    <span>Direct cellular SMS over telecom towers requires connecting your SMS gateway (Twilio / Fast2SMS API key).</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowForgotModal(false);
+                      openSettings();
+                    }}
+                    className="text-blue-700 hover:underline font-bold text-[11px] shrink-0 flex items-center gap-1"
+                  >
+                    <Settings className="w-3.5 h-3.5" />
+                    <span>Setup Gateway</span>
+                  </button>
+                </div>
               </div>
             )}
 
