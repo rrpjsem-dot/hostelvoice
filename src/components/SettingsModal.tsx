@@ -71,6 +71,14 @@ export function SettingsModal() {
   // Fullscreen State
   const [isFullscreen, setIsFullscreen] = useState(false);
 
+  const stopCameraTest = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach(t => t.stop());
+      streamRef.current = null;
+    }
+    setCameraActive(false);
+  };
+
   // Sync state with currentUser whenever modal opens
   useEffect(() => {
     if (isSettingsOpen) {
@@ -87,6 +95,9 @@ export function SettingsModal() {
     } else {
       stopCameraTest();
     }
+    return () => {
+      stopCameraTest();
+    };
   }, [isSettingsOpen, currentUser]);
 
   // Fullscreen change listener
@@ -167,14 +178,6 @@ export function SettingsModal() {
       console.error('Camera test error:', err);
       setCameraError(err.message || 'Unable to access camera. Please ensure permissions are granted.');
     }
-  };
-
-  const stopCameraTest = () => {
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach(t => t.stop());
-      streamRef.current = null;
-    }
-    setCameraActive(false);
   };
 
   const snapTestPhoto = () => {
