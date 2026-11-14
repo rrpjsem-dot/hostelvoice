@@ -28,9 +28,14 @@ import {
   Compass,
   Video,
   Eye,
-  EyeOff
+  EyeOff,
+  Copy,
+  MessageSquare,
+  Send,
+  RefreshCw
 } from 'lucide-react';
 import { AppPreferences } from '@/types';
+import { playSmsChime, triggerDeviceNotification } from '@/lib/smsAudio';
 
 type SettingsTab = 'account' | 'appearance' | 'permissions' | 'alerts' | 'shortcuts' | 'system';
 
@@ -45,7 +50,8 @@ export function SettingsModal() {
     resetToDefaults, 
     hostel, 
     rooms, 
-    users 
+    users,
+    requestPasswordResetOtp
   } = useApp();
 
   const [activeTab, setActiveTab] = useState<SettingsTab>('account');
@@ -60,6 +66,13 @@ export function SettingsModal() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
+
+  // Mobile Verification & Test OTP State
+  const [testOtp, setTestOtp] = useState<string | null>(null);
+  const [testOtpInput, setTestOtpInput] = useState('');
+  const [phoneVerified, setPhoneVerified] = useState(false);
+  const [otpSentFeedback, setOtpSentFeedback] = useState<string | null>(null);
+  const [copiedSettingOtp, setCopiedSettingOtp] = useState(false);
 
   // Camera Test State
   const [cameraActive, setCameraActive] = useState(false);
@@ -154,6 +167,39 @@ export function SettingsModal() {
     setNewPassword('');
     setConfirmPassword('');
     setTimeout(() => setSaveSuccessMsg(null), 3500);
+  };
+
+  // Mobile Verification & OTP Dispatch
+  const handleSendTestOtp = () => {
+    if (!editPhone || editPhone.trim().length < 7) {
+      alert('Please enter a valid mobile number (at least 7 to 10 digits).');
+      return;
+    }
+    // Save phone to profile first
+    updateUserProfile(currentUser.id, { phone: editPhone.trim() });
+    const res = requestPasswordResetOtp(editPhone.trim());
+    if (res.success && res.otp) {
+      setTestOtp(res.otp);
+      setOtpSentFeedback(`OTP dispatched to ${editPhone.trim()}! Check notifications or auto-fill below.`);
+      playSmsChime();
+      triggerDeviceNotification(
+        'HostelVoice Mobile Verification',
+        `Your verification code is ${res.otp}. Dispatched to ${editPhone.trim()}.`
+      );
+    } else {
+      setOtpSentFeedback(res.message);
+    }
+  };
+
+  const handleVerifyTestOtp = () => {
+    if (!testOtp) return;
+    if (testOtpInput.trim() === testOtp.trim()) {
+      setPhoneVerified(true);
+      setOtpSentFeedback(`Mobile number ${editPhone.trim()} verified & officially linked to ${currentUser.name}!`);
+      updateUserProfile(currentUser.id, { phone: editPhone.trim() });
+    } else {
+      alert('Invalid OTP code. Please enter the 6-digit code shown in the dispatch card.');
+    }
   };
 
   // Camera Hardware Test Handlers
@@ -389,19 +435,104 @@ export function SettingsModal() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
-                    Registered Mobile Number
-                  </label>
-                  <div className="relative">
-                    <Phone className="w-3.5 h-3.5 absolute left-3 top-3 text-gray-400" />
-                    <input
-                      type="tel"
-                      value={editPhone}
-                      onChange={(e) => setEditPhone(e.target.value)}
-                      className="w-full pl-9 pr-3 py-2 rounded-xl border border-gray-200 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-hidden"
-                      placeholder="+91 98765 43210"
-                    />
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider">
+                      Registered Mobile Number
+                    </label>
+                    {phoneVerified ? (
+                      <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full flex items-center gap-1">
+                        <CheckCircle2 className="w-3 h-3" />
+                        Verified
+                      </span>
+                    ) : (
+                      <span className="text-[10px] text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
+                        Carrier Gateway Ready
+                      </span>
+                    )}
                   </div>
+                  <div className="flex gap-2">
+                    <div className="relative flex-1">
+                      <Phone className="w-3.5 h-3.5 absolute left-3 top-3 text-gray-400" />
+                      <input
+                        type="tel"
+                        value={editPhone}
+                        onChange={(e) => {
+                          setEditPhone(e.target.value);
+                          setPhoneVerified(false);
+                        }}
+                        className="w-full pl-9 pr-3 py-2 rounded-xl border border-gray-200 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-hidden"
+                        placeholder="+91 98765 43210"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleSendTestOtp}
+                      className="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold shadow-xs flex items-center gap-1.5 transition-colors shrink-0"
+                      title="Send OTP to this mobile number"
+                    >
+                      <Phone className="w-3.5 h-3.5" />
+                      <span>Send OTP</span>
+                    </button>
+                  </div>
+
+                  {/* Test OTP Dispatch Card inside Settings */}
+                  {testOtp && (
+                    <div className="mt-2.5 p-3.5 bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-300 rounded-2xl text-xs space-y-2 shadow-xs">
+                      <div className="flex items-center justify-between font-bold text-emerald-950">
+                        <span className="flex items-center gap-1.5">
+                          <CheckCircle2 className="w-4 h-4 text-emerald-600 animate-pulse" />
+                          <span>SMS Gateway: OTP Dispatched!</span>
+                        </span>
+                        <span className="font-mono text-xs bg-white px-2 py-0.5 rounded border border-emerald-300 text-emerald-900 font-bold">
+                          {testOtp}
+                        </span>
+                      </div>
+
+                      <p className="text-[11px] text-emerald-900 bg-white/70 p-2 rounded-xl border border-emerald-200">
+                        &ldquo;VK-HSTLVC: Your 6-digit verification code is <strong className="font-mono text-xs text-emerald-950 bg-emerald-100 px-1.5 py-0.5 rounded">{testOtp}</strong> for {editPhone}.&rdquo;
+                      </p>
+
+                      <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                        <input
+                          type="text"
+                          maxLength={6}
+                          placeholder="6-Digit OTP"
+                          value={testOtpInput}
+                          onChange={(e) => setTestOtpInput(e.target.value.trim())}
+                          className="w-28 px-2.5 py-1.5 rounded-lg border border-emerald-300 bg-white font-mono font-bold text-center text-xs"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setTestOtpInput(testOtp)}
+                          className="px-2.5 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-lg text-[11px] font-semibold"
+                        >
+                          Auto-Fill
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleVerifyTestOtp}
+                          className="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-[11px] font-bold"
+                        >
+                          Verify & Link
+                        </button>
+                        <a
+                          href={`https://api.whatsapp.com/send?phone=${editPhone.replace(/[^0-9]/g, '').length === 10 ? '91' + editPhone.replace(/[^0-9]/g, '') : editPhone.replace(/[^0-9]/g, '')}&text=${encodeURIComponent(`HostelVoice OTP is ${testOtp}. Valid for 10 mins.`)}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[11px] font-semibold flex items-center gap-1 shadow-2xs"
+                        >
+                          <MessageSquare className="w-3 h-3" />
+                          <span>WhatsApp</span>
+                        </a>
+                      </div>
+
+                      {otpSentFeedback && (
+                        <p className="text-[10px] text-emerald-800 font-medium pt-1">
+                          {otpSentFeedback}
+                        </p>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 <div className="sm:col-span-2">

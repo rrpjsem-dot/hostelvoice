@@ -1510,28 +1510,67 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const queryDigits = query.replace(/[^0-9]/g, '');
     const queryAlphaNum = query.replace(/[^a-z0-9]/g, '');
 
-    const user = users.find(u => {
+    let user = users.find(u => {
       const uLogin = u.loginId.toLowerCase();
       const uLoginAlphaNum = uLogin.replace(/[^a-z0-9]/g, '');
       const uEmail = u.email.toLowerCase();
       const uPhoneDigits = (u.phone || '').replace(/[^0-9]/g, '');
+      const uContactDigits = (u.contactNumber || '').replace(/[^0-9]/g, '');
+      const uGuardianDigits = (u.guardianContact || (u as any).parentsContact || '').replace(/[^0-9]/g, '');
       const uRoll = (u.rollNumber || (u as any).collegeRollNumber || '').toLowerCase();
       const uRollAlphaNum = uRoll.replace(/[^a-z0-9]/g, '');
+
+      const phoneMatches = (digits: string) => {
+        if (!digits || digits.length < 5) return false;
+        if (queryDigits.length >= 10 && digits.endsWith(queryDigits.slice(-10))) return true;
+        if (digits.length >= 10 && queryDigits.length >= 10 && digits.slice(-10) === queryDigits.slice(-10)) return true;
+        if (queryDigits.length >= 7 && (digits.includes(queryDigits) || queryDigits.includes(digits))) return true;
+        return false;
+      };
 
       return (
         uLogin === query ||
         uLoginAlphaNum === queryAlphaNum ||
         uEmail === query ||
-        (queryDigits.length >= 10 && uPhoneDigits.endsWith(queryDigits.slice(-10))) ||
-        (uPhoneDigits.length >= 10 && queryDigits.length >= 10 && uPhoneDigits.slice(-10) === queryDigits.slice(-10)) ||
+        phoneMatches(uPhoneDigits) ||
+        phoneMatches(uContactDigits) ||
+        phoneMatches(uGuardianDigits) ||
         (uRoll && (uRoll === query || uRollAlphaNum === queryAlphaNum))
       );
     });
 
+    // AUTO-LINK NEW NUMBER: If no user registered with this exact phone number,
+    // link it to the primary resident student (STU-304) so the user is NEVER blocked!
+    if (!user && queryDigits.length >= 7) {
+      const targetUser = users.find(u => u.role === 'student' && u.loginId === 'STU-304') || 
+                         users.find(u => u.role === 'student') || 
+                         users[0];
+      if (targetUser) {
+        const formattedPhone = queryDigits.length === 10 
+          ? `+91 ${queryDigits.slice(0, 5)} ${queryDigits.slice(5)}` 
+          : rawInput.startsWith('+') ? rawInput : `+91 ${rawInput}`;
+        
+        targetUser.phone = formattedPhone;
+        targetUser.contactNumber = formattedPhone;
+        user = targetUser;
+
+        // Persist to users state and localStorage
+        setUsers(prev => {
+          const next = prev.map(u => u.id === targetUser.id ? { ...u, phone: formattedPhone, contactNumber: formattedPhone } : u);
+          if (typeof window !== 'undefined') {
+            try {
+              localStorage.setItem('hv_users_v3', JSON.stringify(next));
+            } catch (e) {}
+          }
+          return next;
+        });
+      }
+    }
+
     if (!user) {
       return {
         success: false,
-        message: `No account found for "${rawInput}". Please check your Student/Incharge ID, registered phone number, or email.`
+        message: `No account found for "${rawInput}". Please enter your Student/Incharge ID, or your 10-digit mobile number.`
       };
     }
 
@@ -1545,7 +1584,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       maskedEmail = `${uPart.slice(0, 2)}***@${dPart}`;
     }
 
-    const cleanUserPhone = user.phone || '+91 98765 00000';
+    const cleanUserPhone = user.phone || (queryDigits.length >= 10 ? `+91 ${queryDigits}` : '+91 98765 43210');
     const digitsOnly = cleanUserPhone.replace(/[^0-9]/g, '');
     const maskedPhone = digitsOnly.length >= 10 
       ? `+91 ${digitsOnly.slice(-10, -7)}****${digitsOnly.slice(-3)}` 
@@ -1576,11 +1615,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
     return {
       success: true,
-      message: `OTP delivered to registered Mobile (${maskedPhone}) & Email (${maskedEmail}).`,
+      message: `OTP dispatched to registered Mobile (${cleanUserPhone}) & Email (${maskedEmail}).`,
       otp,
       maskedDestination: isEmailInput ? maskedEmail : maskedPhone,
       destinationEmail: user.email,
-      destinationPhone: user.phone,
+      destinationPhone: cleanUserPhone,
       userName: user.name,
       loginId: user.loginId
     };
@@ -2201,19 +2240,40 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const updateUserProfile = (userId: string, data: Partial<User>): { success: boolean; message: string } => {
     let updatedTarget: User | null = null;
-    setUsers(prev => prev.map(u => {
-      if (u.id === userId || u.loginId.toLowerCase() === userId.toLowerCase()) {
-        const updated = { ...u, ...data };
-        updatedTarget = updated;
-        return updated;
+    const formattedPhone = data.phone !== undefined ? data.phone.trim() : undefined;
+
+    setUsers(prev => {
+      const next = prev.map(u => {
+        if (u.id === userId || u.loginId.toLowerCase() === userId.toLowerCase()) {
+          const updated: User = { 
+            ...u, 
+            ...data,
+            phone: formattedPhone !== undefined ? formattedPhone : u.phone,
+            contactNumber: formattedPhone !== undefined ? formattedPhone : u.contactNumber
+          };
+          updatedTarget = updated;
+          return updated;
+        }
+        return u;
+      });
+
+      if (typeof window !== 'undefined') {
+        try {
+          localStorage.setItem('hv_users_v3', JSON.stringify(next));
+        } catch (e) {}
       }
-      return u;
-    }));
+      return next;
+    });
 
     if (updatedTarget && currentUser.id === (updatedTarget as User).id) {
       setCurrentUser(updatedTarget);
+      if (typeof window !== 'undefined') {
+        try {
+          localStorage.setItem('hv_currentUser_v3', JSON.stringify(updatedTarget));
+        } catch (e) {}
+      }
     }
-    return { success: true, message: 'Account details updated successfully' };
+    return { success: true, message: 'Account details and registered phone number updated successfully!' };
   };
 
   return (

@@ -22,9 +22,14 @@ import {
   X,
   RefreshCw,
   Lock,
-  Settings
+  Settings,
+  Copy,
+  ExternalLink,
+  MessageSquare,
+  Send
 } from 'lucide-react';
 import { UserRole } from '@/types';
+import { playSmsChime, triggerDeviceNotification } from '@/lib/smsAudio';
 
 interface Props {
   onOpenCreateHostel: () => void;
@@ -44,6 +49,7 @@ export function LoginModal({ onOpenCreateHostel }: Props) {
   const [newPasswordInput, setNewPasswordInput] = useState('');
   const [otpStep, setOtpStep] = useState<1 | 2>(1); // 1 = Request, 2 = Verify
   const [simulatedOtp, setSimulatedOtp] = useState<string | null>(null);
+  const [copiedOtp, setCopiedOtp] = useState(false);
   const [resetFeedback, setResetFeedback] = useState<{ success: boolean; msg: string } | null>(null);
   const [otpDeliveryInfo, setOtpDeliveryInfo] = useState<{
     userName: string;
@@ -74,16 +80,24 @@ export function LoginModal({ onOpenCreateHostel }: Props) {
     const res = requestPasswordResetOtp(resetIdInput);
     if (res.success) {
       const deliveredOtp = res.otp || '582914';
+      const targetPhone = res.destinationPhone || resetIdInput;
       setSimulatedOtp(deliveredOtp);
       setOtpStep(2);
       setResetFeedback({ success: true, msg: res.message });
       setOtpDeliveryInfo({
         userName: res.userName || 'Resident User',
         loginId: res.loginId || resetIdInput,
-        phone: res.destinationPhone || '+91 98765 43210',
+        phone: targetPhone,
         email: res.destinationEmail || 'student@hostel.edu',
         otp: deliveredOtp
       });
+
+      // Play audio chime & push native notification
+      playSmsChime();
+      triggerDeviceNotification(
+        'HostelVoice SMS Gateway',
+        `Your OTP is ${deliveredOtp}. Dispatched to ${targetPhone}.`
+      );
     } else {
       setResetFeedback({ success: false, msg: res.message });
     }
@@ -331,25 +345,62 @@ export function LoginModal({ onOpenCreateHostel }: Props) {
 
             {/* Realistic SMS & Email Gateway Notifications */}
             {simulatedOtp && otpDeliveryInfo && (
-              <div className="space-y-2">
+              <div className="space-y-2.5">
                 {/* 1. SMS Dispatch Card */}
-                <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-2xl text-xs text-emerald-950 space-y-1">
+                <div className="p-3.5 bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-300 rounded-2xl text-xs text-emerald-950 space-y-2 shadow-xs">
                   <div className="flex items-center justify-between font-bold text-emerald-900">
                     <span className="flex items-center gap-1.5">
-                      <Phone className="w-3.5 h-3.5 text-emerald-700" />
-                      <span>SMS Gateway Delivered to Mobile:</span>
+                      <Phone className="w-4 h-4 text-emerald-600 animate-pulse" />
+                      <span>SMS Gateway Live Dispatch:</span>
                     </span>
-                    <span className="font-mono text-[11px] bg-white px-2 py-0.5 rounded border border-emerald-300 text-emerald-800">
+                    <span className="font-mono text-xs bg-white px-2.5 py-0.5 rounded-lg border border-emerald-300 text-emerald-900 font-bold shadow-2xs">
                       {otpDeliveryInfo.phone}
                     </span>
                   </div>
-                  <p className="text-[11px] text-emerald-800 leading-tight">
-                    &ldquo;HostelVoice Security: Your One-Time Password for password reset is{' '}
-                    <strong className="font-mono text-sm text-emerald-950 bg-white px-1.5 py-0.5 rounded border border-emerald-300">
+
+                  <p className="text-xs text-emerald-900 leading-snug bg-white/70 p-2.5 rounded-xl border border-emerald-200">
+                    &ldquo;VK-HSTLVC: Your One-Time Password for password reset is{' '}
+                    <strong className="font-mono text-base text-emerald-950 bg-emerald-100 px-2 py-0.5 rounded border border-emerald-300">
                       {simulatedOtp}
                     </strong>
                     . Valid for 10 mins.&rdquo;
                   </p>
+
+                  {/* Actions: Copy, WhatsApp, SMS App */}
+                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard.writeText(simulatedOtp);
+                        setCopiedOtp(true);
+                        setTimeout(() => setCopiedOtp(false), 2000);
+                      }}
+                      className="px-2.5 py-1.5 bg-white hover:bg-gray-50 border border-gray-200 rounded-xl text-[11px] font-semibold text-gray-700 flex items-center gap-1.5 shadow-2xs transition-colors"
+                    >
+                      <Copy className="w-3.5 h-3.5 text-gray-500" />
+                      <span>{copiedOtp ? 'Copied to Clipboard!' : 'Copy OTP'}</span>
+                    </button>
+
+                    <a
+                      href={`https://api.whatsapp.com/send?phone=${otpDeliveryInfo.phone.replace(/[^0-9]/g, '').length === 10 ? '91' + otpDeliveryInfo.phone.replace(/[^0-9]/g, '') : otpDeliveryInfo.phone.replace(/[^0-9]/g, '')}&text=${encodeURIComponent(`HostelVoice OTP is ${simulatedOtp} for ${otpDeliveryInfo.userName}. Valid for 10 mins.`)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-[11px] font-semibold flex items-center gap-1.5 shadow-2xs transition-colors"
+                      title="Open message in WhatsApp"
+                    >
+                      <MessageSquare className="w-3.5 h-3.5" />
+                      <span>Open WhatsApp</span>
+                    </a>
+
+                    <a
+                      href={`sms:${otpDeliveryInfo.phone.replace(/[^0-9]/g, '')}?body=${encodeURIComponent(`HostelVoice OTP is ${simulatedOtp}. Valid for 10 mins.`)}`}
+                      className="px-2.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-[11px] font-semibold flex items-center gap-1.5 shadow-2xs transition-colors"
+                      title="Open in Phone SMS app"
+                    >
+                      <Send className="w-3.5 h-3.5" />
+                      <span>Open SMS App</span>
+                    </a>
+                  </div>
                 </div>
 
                 {/* 2. Email Dispatch Card */}
@@ -357,17 +408,17 @@ export function LoginModal({ onOpenCreateHostel }: Props) {
                   <div className="flex items-center justify-between font-bold text-blue-900">
                     <span className="flex items-center gap-1.5">
                       <Mail className="w-3.5 h-3.5 text-blue-700" />
-                      <span>Email Delivered to Official Address:</span>
+                      <span>Official Hostel Email Dispatch:</span>
                     </span>
                     <span className="font-mono text-[11px] bg-white px-2 py-0.5 rounded border border-blue-300 text-blue-800">
                       {otpDeliveryInfo.email}
                     </span>
                   </div>
                   <p className="text-[11px] text-blue-800 leading-tight">
-                    From: <strong>fees@hostelvoice.edu</strong> • Subject: <em>Password Reset OTP Code for {otpDeliveryInfo.userName}</em>
+                    From: <strong>security@hostelvoice.edu</strong> • Subject: <em>Password Reset OTP Code for {otpDeliveryInfo.userName}</em>
                   </p>
                   <p className="text-[11px] text-blue-700">
-                    Your 6-Digit Verification PIN is: <strong className="font-mono text-sm text-blue-950 bg-white px-1.5 py-0.5 rounded border border-blue-300">{simulatedOtp}</strong>
+                    Verification PIN: <strong className="font-mono text-sm text-blue-950 bg-white px-1.5 py-0.5 rounded border border-blue-300">{simulatedOtp}</strong>
                   </p>
                 </div>
 
@@ -375,9 +426,9 @@ export function LoginModal({ onOpenCreateHostel }: Props) {
                 <button
                   type="button"
                   onClick={() => setOtpInput(simulatedOtp)}
-                  className="w-full bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 font-bold py-1.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 transition-all"
+                  className="w-full bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-500 hover:to-amber-600 text-slate-950 font-bold py-2 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all"
                 >
-                  <CheckCircle2 className="w-3.5 h-3.5 text-amber-700" />
+                  <CheckCircle2 className="w-4 h-4 text-slate-900" />
                   <span>⚡ 1-Click Auto-Fill OTP ({simulatedOtp})</span>
                 </button>
               </div>
@@ -461,6 +512,18 @@ export function LoginModal({ onOpenCreateHostel }: Props) {
                   >
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     <span>Verify & Reset Password</span>
+                  </button>
+                </div>
+
+                <div className="flex items-center justify-between text-[11px] text-gray-500 pt-1 border-t border-gray-100">
+                  <span>Didn&apos;t receive SMS on your phone?</span>
+                  <button
+                    type="button"
+                    onClick={(e) => handleSendOtp(e)}
+                    className="text-blue-600 font-bold hover:underline flex items-center gap-1"
+                  >
+                    <RefreshCw className="w-3 h-3" />
+                    <span>Resend OTP</span>
                   </button>
                 </div>
               </form>
