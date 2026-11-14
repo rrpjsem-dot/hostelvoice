@@ -50,6 +50,7 @@ export function LoginModal({ onOpenCreateHostel }: Props) {
   const [otpStep, setOtpStep] = useState<1 | 2>(1); // 1 = Request, 2 = Verify
   const [simulatedOtp, setSimulatedOtp] = useState<string | null>(null);
   const [copiedOtp, setCopiedOtp] = useState(false);
+  const [isSendingOtp, setIsSendingOtp] = useState(false);
   const [resetFeedback, setResetFeedback] = useState<{ success: boolean; msg: string } | null>(null);
   const [otpDeliveryInfo, setOtpDeliveryInfo] = useState<{
     userName: string;
@@ -57,6 +58,7 @@ export function LoginModal({ onOpenCreateHostel }: Props) {
     phone: string;
     email: string;
     otp: string;
+    realDelivery?: any;
   } | null>(null);
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -74,32 +76,38 @@ export function LoginModal({ onOpenCreateHostel }: Props) {
     login(id, dob);
   };
 
-  const handleSendOtp = (e: React.FormEvent) => {
+  const handleSendOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     setResetFeedback(null);
-    const res = requestPasswordResetOtp(resetIdInput);
-    if (res.success) {
-      const deliveredOtp = res.otp || '582914';
-      const targetPhone = res.destinationPhone || resetIdInput;
-      setSimulatedOtp(deliveredOtp);
-      setOtpStep(2);
-      setResetFeedback({ success: true, msg: res.message });
-      setOtpDeliveryInfo({
-        userName: res.userName || 'Resident User',
-        loginId: res.loginId || resetIdInput,
-        phone: targetPhone,
-        email: res.destinationEmail || 'student@hostel.edu',
-        otp: deliveredOtp
-      });
+    setIsSendingOtp(true);
+    try {
+      const res = await requestPasswordResetOtp(resetIdInput);
+      if (res.success) {
+        const deliveredOtp = res.otp || '582914';
+        const targetPhone = res.destinationPhone || resetIdInput;
+        setSimulatedOtp(deliveredOtp);
+        setOtpStep(2);
+        setResetFeedback({ success: true, msg: res.message });
+        setOtpDeliveryInfo({
+          userName: res.userName || 'Resident User',
+          loginId: res.loginId || resetIdInput,
+          phone: targetPhone,
+          email: res.destinationEmail || 'student@hostel.edu',
+          otp: deliveredOtp,
+          realDelivery: res.realDelivery
+        });
 
-      // Play audio chime & push native notification
-      playSmsChime();
-      triggerDeviceNotification(
-        'HostelVoice SMS Gateway',
-        `Your OTP is ${deliveredOtp}. Dispatched to ${targetPhone}.`
-      );
-    } else {
-      setResetFeedback({ success: false, msg: res.message });
+        // Play audio chime & push native notification
+        playSmsChime();
+        triggerDeviceNotification(
+          'HostelVoice SMS Gateway',
+          `Your OTP is ${deliveredOtp}. Dispatched to ${targetPhone}.`
+        );
+      } else {
+        setResetFeedback({ success: false, msg: res.message });
+      }
+    } finally {
+      setIsSendingOtp(false);
     }
   };
 
@@ -404,11 +412,11 @@ export function LoginModal({ onOpenCreateHostel }: Props) {
                 </div>
 
                 {/* 2. Email Dispatch Card */}
-                <div className="p-3 bg-blue-50 border border-blue-200 rounded-2xl text-xs text-blue-950 space-y-1">
+                <div className="p-3 bg-blue-50 border border-blue-200 rounded-2xl text-xs text-blue-950 space-y-1.5">
                   <div className="flex items-center justify-between font-bold text-blue-900">
                     <span className="flex items-center gap-1.5">
                       <Mail className="w-3.5 h-3.5 text-blue-700" />
-                      <span>Official Hostel Email Dispatch:</span>
+                      <span>Official Real Email Dispatch:</span>
                     </span>
                     <span className="font-mono text-[11px] bg-white px-2 py-0.5 rounded border border-blue-300 text-blue-800">
                       {otpDeliveryInfo.email}
@@ -420,6 +428,23 @@ export function LoginModal({ onOpenCreateHostel }: Props) {
                   <p className="text-[11px] text-blue-700">
                     Verification PIN: <strong className="font-mono text-sm text-blue-950 bg-white px-1.5 py-0.5 rounded border border-blue-300">{simulatedOtp}</strong>
                   </p>
+
+                  {otpDeliveryInfo.realDelivery?.previewUrl && (
+                    <div className="pt-1 flex items-center gap-2">
+                      <a
+                        href={otpDeliveryInfo.realDelivery.previewUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-[11px] font-bold flex items-center gap-1.5 shadow-2xs transition-colors"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        <span>📬 View Real Delivered Email Online</span>
+                      </a>
+                      <span className="text-[10px] text-blue-600 font-medium">
+                        (Live Test Mailbox)
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 {/* 1-Click Autofill Button */}
@@ -455,10 +480,20 @@ export function LoginModal({ onOpenCreateHostel }: Props) {
 
                 <button
                   type="submit"
-                  className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl text-xs shadow-md transition-all flex items-center justify-center gap-2"
+                  disabled={isSendingOtp}
+                  className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-bold py-2.5 rounded-xl text-xs shadow-md transition-all flex items-center justify-center gap-2"
                 >
-                  <Phone className="w-3.5 h-3.5" />
-                  <span>Send OTP to Mobile & Email</span>
+                  {isSendingOtp ? (
+                    <>
+                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                      <span>Dispatching Real OTP to Gateway...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Phone className="w-3.5 h-3.5" />
+                      <span>Send Real OTP to Mobile & Email</span>
+                    </>
+                  )}
                 </button>
               </form>
             ) : (

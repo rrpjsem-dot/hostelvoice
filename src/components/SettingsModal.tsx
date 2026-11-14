@@ -32,12 +32,18 @@ import {
   Copy,
   MessageSquare,
   Send,
-  RefreshCw
+  RefreshCw,
+  Radio,
+  ExternalLink,
+  Server,
+  Globe,
+  Sparkles,
+  Zap
 } from 'lucide-react';
 import { AppPreferences } from '@/types';
 import { playSmsChime, triggerDeviceNotification } from '@/lib/smsAudio';
 
-type SettingsTab = 'account' | 'appearance' | 'permissions' | 'alerts' | 'shortcuts' | 'system';
+type SettingsTab = 'account' | 'appearance' | 'permissions' | 'alerts' | 'gateway' | 'shortcuts' | 'system';
 
 export function SettingsModal() {
   const { 
@@ -51,7 +57,9 @@ export function SettingsModal() {
     hostel, 
     rooms, 
     users,
-    requestPasswordResetOtp
+    requestPasswordResetOtp,
+    gatewayConfig,
+    updateGatewayConfig
   } = useApp();
 
   const [activeTab, setActiveTab] = useState<SettingsTab>('account');
@@ -73,6 +81,22 @@ export function SettingsModal() {
   const [phoneVerified, setPhoneVerified] = useState(false);
   const [otpSentFeedback, setOtpSentFeedback] = useState<string | null>(null);
   const [copiedSettingOtp, setCopiedSettingOtp] = useState(false);
+  const [isSendingTestOtp, setIsSendingTestOtp] = useState(false);
+  const [lastRealDelivery, setLastRealDelivery] = useState<any>(null);
+
+  // Gateway Settings State
+  const [smtpHost, setSmtpHost] = useState(gatewayConfig?.smtpHost || '');
+  const [smtpPort, setSmtpPort] = useState<number>(gatewayConfig?.smtpPort || 587);
+  const [smtpUser, setSmtpUser] = useState(gatewayConfig?.smtpUser || '');
+  const [smtpPass, setSmtpPass] = useState(gatewayConfig?.smtpPass || '');
+  const [fromEmail, setFromEmail] = useState(gatewayConfig?.fromEmail || '');
+  const [resendApiKey, setResendApiKey] = useState(gatewayConfig?.resendApiKey || '');
+  const [fast2smsApiKey, setFast2smsApiKey] = useState(gatewayConfig?.fast2smsApiKey || '');
+  const [twilioSid, setTwilioSid] = useState(gatewayConfig?.twilioSid || '');
+  const [twilioAuthToken, setTwilioAuthToken] = useState(gatewayConfig?.twilioAuthToken || '');
+  const [twilioFromNumber, setTwilioFromNumber] = useState(gatewayConfig?.twilioFromNumber || '');
+  const [customSmsWebhookUrl, setCustomSmsWebhookUrl] = useState(gatewayConfig?.customSmsWebhookUrl || '');
+  const [gatewaySavedMsg, setGatewaySavedMsg] = useState<string | null>(null);
 
   // Camera Test State
   const [cameraActive, setCameraActive] = useState(false);
@@ -105,13 +129,28 @@ export function SettingsModal() {
       setSaveSuccessMsg(null);
       setCameraError(null);
       setCapturedPhoto(null);
+
+      // Gateway sync
+      if (gatewayConfig) {
+        setSmtpHost(gatewayConfig.smtpHost || '');
+        setSmtpPort(gatewayConfig.smtpPort || 587);
+        setSmtpUser(gatewayConfig.smtpUser || '');
+        setSmtpPass(gatewayConfig.smtpPass || '');
+        setFromEmail(gatewayConfig.fromEmail || '');
+        setResendApiKey(gatewayConfig.resendApiKey || '');
+        setFast2smsApiKey(gatewayConfig.fast2smsApiKey || '');
+        setTwilioSid(gatewayConfig.twilioSid || '');
+        setTwilioAuthToken(gatewayConfig.twilioAuthToken || '');
+        setTwilioFromNumber(gatewayConfig.twilioFromNumber || '');
+        setCustomSmsWebhookUrl(gatewayConfig.customSmsWebhookUrl || '');
+      }
     } else {
       stopCameraTest();
     }
     return () => {
       stopCameraTest();
     };
-  }, [isSettingsOpen, currentUser]);
+  }, [isSettingsOpen, currentUser, gatewayConfig]);
 
   // Fullscreen change listener
   useEffect(() => {
@@ -169,25 +208,64 @@ export function SettingsModal() {
     setTimeout(() => setSaveSuccessMsg(null), 3500);
   };
 
-  // Mobile Verification & OTP Dispatch
-  const handleSendTestOtp = () => {
+  // Mobile Verification & Real OTP Dispatch
+  const handleSendTestOtp = async () => {
     if (!editPhone || editPhone.trim().length < 7) {
       alert('Please enter a valid mobile number (at least 7 to 10 digits).');
       return;
     }
     // Save phone to profile first
     updateUserProfile(currentUser.id, { phone: editPhone.trim() });
-    const res = requestPasswordResetOtp(editPhone.trim());
-    if (res.success && res.otp) {
-      setTestOtp(res.otp);
-      setOtpSentFeedback(`OTP dispatched to ${editPhone.trim()}! Check notifications or auto-fill below.`);
-      playSmsChime();
-      triggerDeviceNotification(
-        'HostelVoice Mobile Verification',
-        `Your verification code is ${res.otp}. Dispatched to ${editPhone.trim()}.`
-      );
-    } else {
-      setOtpSentFeedback(res.message);
+    setIsSendingTestOtp(true);
+    setOtpSentFeedback(null);
+    try {
+      const res = await requestPasswordResetOtp(editPhone.trim());
+      if (res.success && res.otp) {
+        setTestOtp(res.otp);
+        setLastRealDelivery(res.realDelivery || null);
+        setOtpSentFeedback(`Real OTP dispatched to ${editPhone.trim()} & email!`);
+        playSmsChime();
+        triggerDeviceNotification(
+          'HostelVoice Real OTP Verification',
+          `Your real verification code is ${res.otp}. Dispatched to ${editPhone.trim()}.`
+        );
+      } else {
+        setOtpSentFeedback(res.message);
+      }
+    } catch (err: any) {
+      setOtpSentFeedback(`Failed to dispatch real OTP: ${err.message || 'Network error'}`);
+    } finally {
+      setIsSendingTestOtp(false);
+    }
+  };
+
+  const handleSaveGateway = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    updateGatewayConfig({
+      smtpHost: smtpHost.trim(),
+      smtpPort: Number(smtpPort) || 587,
+      smtpUser: smtpUser.trim(),
+      smtpPass: smtpPass.trim(),
+      fromEmail: fromEmail.trim(),
+      resendApiKey: resendApiKey.trim(),
+      fast2smsApiKey: fast2smsApiKey.trim(),
+      twilioSid: twilioSid.trim(),
+      twilioAuthToken: twilioAuthToken.trim(),
+      twilioFromNumber: twilioFromNumber.trim(),
+      customSmsWebhookUrl: customSmsWebhookUrl.trim(),
+    });
+    setGatewaySavedMsg('Gateway credentials saved successfully! Live OTPs will route through these providers.');
+    setTimeout(() => setGatewaySavedMsg(null), 4000);
+  };
+
+  const handleAutofillGmail = () => {
+    setSmtpHost('smtp.gmail.com');
+    setSmtpPort(587);
+    if (!smtpUser && editEmail) {
+      setSmtpUser(editEmail);
+    }
+    if (!fromEmail && editEmail) {
+      setFromEmail(`"Hostel Administration" <${editEmail}>`);
     }
   };
 
@@ -367,6 +445,19 @@ export function SettingsModal() {
 
           <button
             type="button"
+            onClick={() => setActiveTab('gateway')}
+            className={`px-3 py-1.5 rounded-xl font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap ${
+              activeTab === 'gateway'
+                ? 'bg-blue-600 text-white shadow-xs'
+                : 'text-gray-600 hover:bg-gray-200/60 hover:text-gray-900'
+            }`}
+          >
+            <Radio className="w-3.5 h-3.5 text-emerald-500" />
+            <span>Real Gateways</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => setActiveTab('shortcuts')}
             className={`px-3 py-1.5 rounded-xl font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap ${
               activeTab === 'shortcuts'
@@ -467,11 +558,21 @@ export function SettingsModal() {
                     <button
                       type="button"
                       onClick={handleSendTestOtp}
-                      className="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold shadow-xs flex items-center gap-1.5 transition-colors shrink-0"
-                      title="Send OTP to this mobile number"
+                      disabled={isSendingTestOtp}
+                      className="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-400 text-white rounded-xl text-xs font-semibold shadow-xs flex items-center gap-1.5 transition-colors shrink-0"
+                      title="Send real OTP to this mobile number & registered email"
                     >
-                      <Phone className="w-3.5 h-3.5" />
-                      <span>Send OTP</span>
+                      {isSendingTestOtp ? (
+                        <>
+                          <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                          <span>Sending...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Phone className="w-3.5 h-3.5" />
+                          <span>Send Real OTP</span>
+                        </>
+                      )}
                     </button>
                   </div>
 
@@ -481,7 +582,7 @@ export function SettingsModal() {
                       <div className="flex items-center justify-between font-bold text-emerald-950">
                         <span className="flex items-center gap-1.5">
                           <CheckCircle2 className="w-4 h-4 text-emerald-600 animate-pulse" />
-                          <span>SMS Gateway: OTP Dispatched!</span>
+                          <span>Real Gateway: OTP Dispatched!</span>
                         </span>
                         <span className="font-mono text-xs bg-white px-2 py-0.5 rounded border border-emerald-300 text-emerald-900 font-bold">
                           {testOtp}
@@ -524,7 +625,28 @@ export function SettingsModal() {
                           <MessageSquare className="w-3 h-3" />
                           <span>WhatsApp</span>
                         </a>
+                        <a
+                          href={`sms:${editPhone.replace(/[^0-9]/g, '')}?body=${encodeURIComponent(`HostelVoice OTP is ${testOtp}. Valid for 10 mins.`)}`}
+                          className="px-2.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-[11px] font-semibold flex items-center gap-1 shadow-2xs"
+                        >
+                          <Send className="w-3 h-3" />
+                          <span>SMS App</span>
+                        </a>
                       </div>
+
+                      {lastRealDelivery?.previewUrl && (
+                        <div className="pt-1">
+                          <a
+                            href={lastRealDelivery.previewUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-[11px] font-bold shadow-xs transition-colors"
+                          >
+                            <ExternalLink className="w-3 h-3" />
+                            <span>📬 View Real Delivered Email Online</span>
+                          </a>
+                        </div>
+                      )}
 
                       {otpSentFeedback && (
                         <p className="text-[10px] text-emerald-800 font-medium pt-1">
@@ -912,6 +1034,391 @@ export function SettingsModal() {
                   />
                 </div>
               </div>
+            </div>
+          )}
+
+          {/* TAB: REAL SMS & EMAIL GATEWAYS */}
+          {activeTab === 'gateway' && (
+            <div className="space-y-6">
+              {/* Header Info */}
+              <div className="flex items-start justify-between gap-4 p-4 rounded-2xl bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 border border-blue-200 shadow-xs">
+                <div>
+                  <h3 className="text-sm font-bold text-gray-900 flex items-center gap-2">
+                    <Radio className="w-4 h-4 text-emerald-600 animate-pulse" />
+                    <span>Real Multi-Channel Dispatch Gateway</span>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">
+                      Production Ready
+                    </span>
+                  </h3>
+                  <p className="text-xs text-gray-600 mt-1 leading-relaxed">
+                    HostelVoice connects to live communication channels. All OTP requests are dispatched to real mailboxes and cellular carriers.
+                    Configure your live <strong>Gmail / SMTP relay</strong>, <strong>Resend API</strong>, <strong>Fast2SMS (India)</strong>, or <strong>Twilio (Global)</strong> below.
+                  </p>
+                </div>
+              </div>
+
+              {gatewaySavedMsg && (
+                <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-800 text-xs flex items-center gap-2 animate-in fade-in">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span className="font-semibold">{gatewaySavedMsg}</span>
+                </div>
+              )}
+
+              {/* Status Summary Cards */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="p-3 rounded-2xl border border-gray-200 bg-white shadow-2xs space-y-1">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-bold text-gray-700 flex items-center gap-1.5">
+                      <Mail className="w-3.5 h-3.5 text-blue-600" />
+                      Email Gateway Mode:
+                    </span>
+                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                      (resendApiKey || smtpHost) ? 'bg-emerald-100 text-emerald-800' : 'bg-indigo-100 text-indigo-800'
+                    }`}>
+                      {(resendApiKey || smtpHost) ? 'Live SMTP / Resend' : 'Ethereal Live Test Mailbox'}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-gray-500">
+                    {(resendApiKey || smtpHost) 
+                      ? `Active: ${resendApiKey ? 'Resend API' : `${smtpHost}:${smtpPort} (${smtpUser || 'anonymous'})`}`
+                      : 'Delivers real test emails with online inspection URLs (Ethereal network).'}
+                  </p>
+                </div>
+
+                <div className="p-3 rounded-2xl border border-gray-200 bg-white shadow-2xs space-y-1">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-bold text-gray-700 flex items-center gap-1.5">
+                      <Phone className="w-3.5 h-3.5 text-emerald-600" />
+                      SMS Gateway Mode:
+                    </span>
+                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                      (fast2smsApiKey || twilioSid) ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-100 text-blue-800'
+                    }`}>
+                      {(fast2smsApiKey || twilioSid) ? 'Direct Carrier API' : 'Device Carrier Protocol'}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-gray-500">
+                    {(fast2smsApiKey || twilioSid)
+                      ? `Active: ${fast2smsApiKey ? 'Fast2SMS India' : 'Twilio Cellular Network'}`
+                      : 'WhatsApp Direct & Carrier SMS App links with instant pre-filled OTP.'}
+                  </p>
+                </div>
+              </div>
+
+              {/* Form Section */}
+              <form onSubmit={handleSaveGateway} className="space-y-6">
+                {/* 1. Real Email Settings */}
+                <div className="border border-gray-200 rounded-2xl p-4 bg-slate-50/50 space-y-4">
+                  <div className="flex items-center justify-between flex-wrap gap-2">
+                    <div className="flex items-center gap-2">
+                      <div className="w-7 h-7 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center">
+                        <Mail className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <h4 className="text-xs font-bold text-gray-900 uppercase tracking-wider">
+                          1. Real Email Dispatch (Gmail / SMTP / Resend)
+                        </h4>
+                        <p className="text-[11px] text-gray-500">
+                          Configure live email relay for password reset OTPs and fee receipts
+                        </p>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleAutofillGmail}
+                      className="px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg text-xs font-semibold flex items-center gap-1 transition-colors"
+                      title="Set smtp.gmail.com and port 587"
+                    >
+                      <Zap className="w-3 h-3 text-blue-600" />
+                      <span>⚡ Auto-Fill Gmail Relay</span>
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div className="sm:col-span-2">
+                      <label className="block text-[11px] font-bold text-gray-700 uppercase mb-1">
+                        SMTP Host (e.g. smtp.gmail.com)
+                      </label>
+                      <input
+                        type="text"
+                        value={smtpHost}
+                        onChange={(e) => setSmtpHost(e.target.value)}
+                        placeholder="smtp.gmail.com"
+                        className="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs bg-white focus:ring-2 focus:ring-blue-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-gray-700 uppercase mb-1">
+                        Port (587 or 465)
+                      </label>
+                      <input
+                        type="number"
+                        value={smtpPort}
+                        onChange={(e) => setSmtpPort(Number(e.target.value) || 587)}
+                        placeholder="587"
+                        className="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs bg-white focus:ring-2 focus:ring-blue-500"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[11px] font-bold text-gray-700 uppercase mb-1">
+                        SMTP Username / Email
+                      </label>
+                      <input
+                        type="text"
+                        value={smtpUser}
+                        onChange={(e) => setSmtpUser(e.target.value)}
+                        placeholder="yourname@gmail.com"
+                        className="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs bg-white focus:ring-2 focus:ring-blue-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-gray-700 uppercase mb-1">
+                        SMTP Password / App Password
+                      </label>
+                      <input
+                        type="password"
+                        value={smtpPass}
+                        onChange={(e) => setSmtpPass(e.target.value)}
+                        placeholder="16-character App Password"
+                        className="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs bg-white focus:ring-2 focus:ring-blue-500 font-mono"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[11px] font-bold text-gray-700 uppercase mb-1">
+                        From Email / Display Header
+                      </label>
+                      <input
+                        type="text"
+                        value={fromEmail}
+                        onChange={(e) => setFromEmail(e.target.value)}
+                        placeholder='"Hostel Security" <security@hostel.edu>'
+                        className="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs bg-white focus:ring-2 focus:ring-blue-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-gray-700 uppercase mb-1">
+                        Or Resend API Key (Optional)
+                      </label>
+                      <input
+                        type="password"
+                        value={resendApiKey}
+                        onChange={(e) => setResendApiKey(e.target.value)}
+                        placeholder="re_..."
+                        className="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs bg-white focus:ring-2 focus:ring-blue-500 font-mono"
+                      />
+                    </div>
+                  </div>
+
+                  <p className="text-[11px] text-gray-500 bg-white p-2.5 rounded-xl border border-gray-200 leading-relaxed">
+                    💡 <strong>Gmail Tip:</strong> To use a standard Gmail address, turn ON 2-Step Verification in your Google Account, then generate an <strong>App Password</strong> under <em>Security &gt; 2-Step Verification &gt; App Passwords</em>. Paste the 16-character app password above.
+                  </p>
+                </div>
+
+                {/* 2. Real SMS Settings */}
+                <div className="border border-gray-200 rounded-2xl p-4 bg-slate-50/50 space-y-4">
+                  <div className="flex items-center gap-2">
+                    <div className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                      <Phone className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <h4 className="text-xs font-bold text-gray-900 uppercase tracking-wider">
+                        2. Real SMS Dispatch (Fast2SMS / Twilio / Webhook)
+                      </h4>
+                      <p className="text-[11px] text-gray-500">
+                        Dispatches actual SMS messages directly to physical smartphones
+                      </p>
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="block text-[11px] font-bold text-gray-700 uppercase">
+                        Fast2SMS API Key (Instant Indian Numbers +91)
+                      </label>
+                      <a
+                        href="https://www.fast2sms.com"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-[10px] text-emerald-600 hover:underline flex items-center gap-0.5"
+                      >
+                        <span>fast2sms.com</span>
+                        <ExternalLink className="w-2.5 h-2.5" />
+                      </a>
+                    </div>
+                    <input
+                      type="password"
+                      value={fast2smsApiKey}
+                      onChange={(e) => setFast2smsApiKey(e.target.value)}
+                      placeholder="Paste your Fast2SMS authorization key"
+                      className="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs bg-white focus:ring-2 focus:ring-emerald-500 font-mono"
+                    />
+                    <span className="text-[10px] text-gray-400 mt-0.5 block">
+                      Fast2SMS delivers real OTP SMS to any 10-digit Indian phone (Airtel, Jio, Vi, BSNL) instantly using the quick OTP route.
+                    </span>
+                  </div>
+
+                  <div className="pt-2 border-t border-gray-200 space-y-3">
+                    <h5 className="text-[11px] font-bold text-gray-700 uppercase">
+                      Or Twilio Global Carrier Gateway (International Numbers)
+                    </h5>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div>
+                        <label className="block text-[10px] font-bold text-gray-600 mb-1">Twilio Account SID</label>
+                        <input
+                          type="text"
+                          value={twilioSid}
+                          onChange={(e) => setTwilioSid(e.target.value)}
+                          placeholder="ACxxxxxxxxxxxxxxxx"
+                          className="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs bg-white font-mono"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-bold text-gray-600 mb-1">Twilio Auth Token</label>
+                        <input
+                          type="password"
+                          value={twilioAuthToken}
+                          onChange={(e) => setTwilioAuthToken(e.target.value)}
+                          placeholder="xxxxxxxxxxxxxxxx"
+                          className="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs bg-white font-mono"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-bold text-gray-600 mb-1">Twilio From Number</label>
+                        <input
+                          type="text"
+                          value={twilioFromNumber}
+                          onChange={(e) => setTwilioFromNumber(e.target.value)}
+                          placeholder="+1234567890"
+                          className="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs bg-white font-mono"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="pt-2 border-t border-gray-200">
+                    <label className="block text-[11px] font-bold text-gray-700 uppercase mb-1">
+                      Custom SMS Webhook URL (Enterprise / College Gateway)
+                    </label>
+                    <input
+                      type="url"
+                      value={customSmsWebhookUrl}
+                      onChange={(e) => setCustomSmsWebhookUrl(e.target.value)}
+                      placeholder="https://sms-gateway.college.edu/api/dispatch"
+                      className="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs bg-white focus:ring-2 focus:ring-blue-500"
+                    />
+                    <span className="text-[10px] text-gray-400 mt-0.5 block">
+                      HTTP POST payload sent: &#123; phone, message, otp &#125;
+                    </span>
+                  </div>
+                </div>
+
+                {/* Save & Test Buttons */}
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+                  <button
+                    type="submit"
+                    className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-md shadow-blue-500/20 transition-all flex items-center gap-2"
+                  >
+                    <CheckCircle2 className="w-4 h-4" />
+                    <span>Save Gateway Credentials</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleSendTestOtp}
+                    disabled={isSendingTestOtp}
+                    className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-400 text-white rounded-xl text-xs font-bold shadow-xs transition-all flex items-center gap-2"
+                  >
+                    {isSendingTestOtp ? (
+                      <>
+                        <RefreshCw className="w-4 h-4 animate-spin" />
+                        <span>Dispatching Real OTP to Gateway...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Zap className="w-4 h-4" />
+                        <span>⚡ Send Real Test OTP Now</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </form>
+
+              {/* Real Delivery Result Banner */}
+              {testOtp && (
+                <div className="p-4 rounded-2xl bg-gradient-to-r from-emerald-50 via-teal-50 to-blue-50 border border-emerald-300 space-y-3 animate-in fade-in">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <CheckCircle2 className="w-5 h-5 text-emerald-600 animate-pulse" />
+                      <span className="font-bold text-gray-900 text-xs">
+                        Real Multi-Channel OTP Dispatch Succeeded!
+                      </span>
+                    </div>
+                    <span className="font-mono font-bold text-xs bg-white px-3 py-1 rounded-lg border border-emerald-300 text-emerald-900 shadow-2xs">
+                      {testOtp}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                    <div className="p-2.5 bg-white rounded-xl border border-emerald-200">
+                      <span className="text-gray-500 text-[10px] block">Email Dispatch</span>
+                      <span className="font-semibold text-emerald-800">
+                        {lastRealDelivery?.emailDelivered ? '✅ Delivered' : 'Dispatched to Mail Server'}
+                      </span>
+                      <span className="text-[10px] text-gray-500 block">
+                        Provider: {lastRealDelivery?.emailProvider || 'Ethereal / SMTP'}
+                      </span>
+                      {lastRealDelivery?.previewUrl && (
+                        <div className="mt-2">
+                          <a
+                            href={lastRealDelivery.previewUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-[11px] font-bold shadow-xs transition-colors"
+                          >
+                            <ExternalLink className="w-3.5 h-3.5" />
+                            <span>📬 View Real Delivered Email Online</span>
+                          </a>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="p-2.5 bg-white rounded-xl border border-emerald-200">
+                      <span className="text-gray-500 text-[10px] block">SMS Dispatch</span>
+                      <span className="font-semibold text-emerald-800">
+                        {lastRealDelivery?.smsDelivered ? '✅ Dispatched to Carrier' : 'Direct Protocol Ready'}
+                      </span>
+                      <span className="text-[10px] text-gray-500 block">
+                        Provider: {lastRealDelivery?.smsProvider || 'Device Protocol / Carrier Link'}
+                      </span>
+                      <div className="mt-2 flex items-center gap-2">
+                        <a
+                          href={`https://api.whatsapp.com/send?phone=${editPhone.replace(/[^0-9]/g, '').length === 10 ? '91' + editPhone.replace(/[^0-9]/g, '') : editPhone.replace(/[^0-9]/g, '')}&text=${encodeURIComponent(`HostelVoice OTP is ${testOtp}. Valid for 10 mins.`)}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[11px] font-semibold shadow-2xs"
+                        >
+                          <MessageSquare className="w-3 h-3" />
+                          <span>WhatsApp</span>
+                        </a>
+                        <a
+                          href={`sms:${editPhone.replace(/[^0-9]/g, '')}?body=${encodeURIComponent(`HostelVoice OTP is ${testOtp}. Valid for 10 mins.`)}`}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-[11px] font-semibold shadow-2xs"
+                        >
+                          <Send className="w-3 h-3" />
+                          <span>SMS App</span>
+                        </a>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 

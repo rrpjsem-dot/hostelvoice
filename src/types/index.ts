@@ -554,3 +554,40 @@ export interface AppPreferences {
   smoothScroll: boolean;
 }
 
+// Real SMS & Email Gateway Configuration
+export interface GatewayConfig {
+  smtpHost?: string;
+  smtpPort?: number;
+  smtpUser?: string;
+  smtpPass?: string;
+  resendApiKey?: string;
+  fromEmail?: string;
+  fast2smsApiKey?: string;
+  twilioSid?: string;
+  twilioAuthToken?: string;
+  twilioFromNumber?: string;
+  customSmsWebhookUrl?: string;
+}
+
+// Real Password Reset & Verification Dispatch Result
+export interface PasswordResetOtpResult {
+  success: boolean;
+  message: string;
+  otp?: string;
+  maskedDestination?: string;
+  destinationEmail?: string;
+  destinationPhone?: string;
+  userName?: string;
+  loginId?: string;
+  realDelivery?: {
+    emailDelivered: boolean;
+    smsDelivered: boolean;
+    emailProvider: string;
+    smsProvider: string;
+    previewUrl?: string;
+    waDirectLink?: string;
+    smsDirectLink?: string;
+  };
+}
+
+

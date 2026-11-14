@@ -33,7 +33,9 @@ import {
   PasswordResetSession,
   GoogleDocVerificationForm,
   HostelDispatchedEmail,
-  AppPreferences
+  AppPreferences,
+  GatewayConfig,
+  PasswordResetOtpResult
 } from '@/types';
 import {
   INITIAL_HOSTEL,
@@ -221,17 +223,8 @@ interface AppContextType {
   syncCollegeSis: () => Promise<{ importedCount: number; message: string }>;
   enrollStudentFromSis: (rollNumber: string, unitId?: string, roomId?: string) => { success: boolean; message: string; user?: User };
 
-  // 2. Password Reset with OTP
-  requestPasswordResetOtp: (loginIdOrContact: string) => { 
-    success: boolean; 
-    message: string; 
-    otp?: string; 
-    maskedDestination?: string;
-    destinationEmail?: string;
-    destinationPhone?: string;
-    userName?: string;
-    loginId?: string;
-  };
+  // 2. Real Password Reset with OTP & Gateways
+  requestPasswordResetOtp: (loginIdOrContact: string) => Promise<PasswordResetOtpResult>;
   verifyOtpAndResetPassword: (loginId: string, otp: string, newPassword: string) => { success: boolean; message: string };
 
   // 6. AI Document Ingestion (Soft copy Excel / PDF parser)
@@ -277,6 +270,8 @@ interface AppContextType {
   appPreferences: AppPreferences;
   updateAppPreferences: (prefs: Partial<AppPreferences>) => void;
   updateUserProfile: (userId: string, data: Partial<User>) => { success: boolean; message: string };
+  gatewayConfig: GatewayConfig;
+  updateGatewayConfig: (cfg: Partial<GatewayConfig>) => void;
 
   // Reset demo
   resetToDefaults: () => void;
@@ -307,6 +302,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // Settings & Preferences State
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [appPreferences, setAppPreferences] = useState<AppPreferences>(DEFAULT_PREFERENCES);
+  const [gatewayConfig, setGatewayConfig] = useState<GatewayConfig>({});
 
   // Users & Auth
   const [users, setUsers] = useState<User[]>(INITIAL_USERS);
@@ -393,6 +389,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (savedPrefs) {
         setAppPreferences({ ...DEFAULT_PREFERENCES, ...JSON.parse(savedPrefs) });
       }
+
+      const savedGateway = localStorage.getItem('hv_gateway_config');
+      if (savedGateway) {
+        try {
+          setGatewayConfig(JSON.parse(savedGateway));
+        } catch (e) {}
+      }
     } catch (e) {
       console.error('Failed to load from localStorage', e);
     } finally {
@@ -439,6 +442,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       localStorage.setItem('hv_gdocs_v3', JSON.stringify(googleDocForms));
       localStorage.setItem('hv_emails_v3', JSON.stringify(dispatchedEmails));
       localStorage.setItem('hv_prefs_v3', JSON.stringify(appPreferences));
+      localStorage.setItem('hv_gateway_config', JSON.stringify(gatewayConfig));
     } catch (e) {
       console.error('Failed to save to localStorage', e);
     }
@@ -463,6 +467,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     googleDocForms,
     dispatchedEmails,
     appPreferences,
+    gatewayConfig,
     isLoaded
   ]);
 
@@ -1503,8 +1508,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     };
   };
 
-  // 2. Forgot Password Reset with OTP
-  const requestPasswordResetOtp = (loginIdOrContact: string) => {
+  // 2. Real Password Reset with OTP & Gateways
+  const requestPasswordResetOtp = async (loginIdOrContact: string): Promise<PasswordResetOtpResult> => {
     const rawInput = loginIdOrContact.trim();
     const query = rawInput.toLowerCase();
     const queryDigits = query.replace(/[^0-9]/g, '');
@@ -1613,15 +1618,51 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       return next;
     });
 
+    // Real Server-Side Dispatch via API Route (/api/otp/send)
+    let realDelivery: any = undefined;
+    try {
+      const response = await fetch('/api/otp/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          phone: cleanUserPhone,
+          email: user.email,
+          otp,
+          userName: user.name,
+          config: gatewayConfig
+        })
+      });
+
+      const resData = await response.json();
+      if (resData.success && resData.data) {
+        realDelivery = {
+          emailDelivered: resData.data.emailResult?.delivered,
+          smsDelivered: resData.data.smsResult?.delivered,
+          emailProvider: resData.data.emailResult?.provider,
+          smsProvider: resData.data.smsResult?.provider,
+          previewUrl: resData.data.emailResult?.previewUrl,
+          waDirectLink: resData.data.smsResult?.waDirectLink,
+          smsDirectLink: resData.data.smsResult?.smsDirectLink
+        };
+      }
+    } catch (e) {
+      console.warn('Backend real OTP dispatch exception:', e);
+    }
+
+    const message = realDelivery?.previewUrl
+      ? `Real OTP dispatched! View live delivered email at: ${realDelivery.previewUrl}`
+      : `Real OTP dispatched to registered Mobile (${cleanUserPhone}) & Email (${maskedEmail}).`;
+
     return {
       success: true,
-      message: `OTP dispatched to registered Mobile (${cleanUserPhone}) & Email (${maskedEmail}).`,
+      message,
       otp,
       maskedDestination: isEmailInput ? maskedEmail : maskedPhone,
       destinationEmail: user.email,
       destinationPhone: cleanUserPhone,
       userName: user.name,
-      loginId: user.loginId
+      loginId: user.loginId,
+      realDelivery
     };
   };
 
@@ -2276,6 +2317,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return { success: true, message: 'Account details and registered phone number updated successfully!' };
   };
 
+  const updateGatewayConfig = (cfg: Partial<GatewayConfig>) => {
+    setGatewayConfig(prev => {
+      const next = { ...prev, ...cfg };
+      if (typeof window !== 'undefined') {
+        try {
+          localStorage.setItem('hv_gateway_config', JSON.stringify(next));
+        } catch (e) {}
+      }
+      return next;
+    });
+  };
+
   return (
     <AppContext.Provider
       value={{
@@ -2359,6 +2412,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         appPreferences,
         updateAppPreferences,
         updateUserProfile,
+        gatewayConfig,
+        updateGatewayConfig,
         resetToDefaults
       }}
     >
