@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '@/context/AppContext';
 import { 
   Building2, 
@@ -113,7 +113,7 @@ export function WardenPortal() {
 
   // New Student Form State
   const [stuName, setStuName] = useState('');
-  const [stuId, setStuId] = useState(`STU-${Math.floor(300 + Math.random() * 200)}`);
+  const [stuId, setStuId] = useState('STU-301');
   const [stuDob, setStuDob] = useState('2005-06-18');
   const [stuAge, setStuAge] = useState(21);
   const [stuEmail, setStuEmail] = useState('');
@@ -134,12 +134,18 @@ export function WardenPortal() {
 
   // New Incharge Form State
   const [incName, setIncName] = useState('');
-  const [incId, setIncId] = useState(`INC-MESS-${Math.floor(10 + Math.random() * 90)}`);
+  const [incId, setIncId] = useState('INC-MESS-01');
   const [incDob, setIncDob] = useState('1983-07-22');
   const [incAge, setIncAge] = useState(43);
   const [incEmail, setIncEmail] = useState('');
   const [incPhone, setIncPhone] = useState('+91 98111 00000');
   const [incDept, setIncDept] = useState<'mess' | 'water_maintenance' | 'cleaning' | 'security' | 'fees'>('mess');
+
+  // Client-side initialization for dynamic IDs (Next.js 16 compliant)
+  useEffect(() => {
+    setStuId(`STU-${Math.floor(300 + Math.random() * 200)}`);
+    setIncId(`INC-MESS-${Math.floor(10 + Math.random() * 90)}`);
+  }, []);
 
   // Notice Form State
   const [noticeTitle, setNoticeTitle] = useState('');
