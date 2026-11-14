@@ -13,6 +13,7 @@ import { WardenPortal } from '@/components/WardenPortal';
 import { LoginModal } from '@/components/LoginModal';
 import { CreateHostelModal } from '@/components/CreateHostelModal';
 import { PermissionsBanner } from '@/components/PermissionsBanner';
+import { GlobalUtilities } from '@/components/GlobalUtilities';
 import { 
   Building2, 
   Utensils, 
@@ -40,6 +41,7 @@ export default function Home() {
           isOpen={showCreateHostelModal} 
           onClose={() => setShowCreateHostelModal(false)} 
         />
+        <GlobalUtilities />
       </>
     );
   }
@@ -138,6 +140,9 @@ export default function Home() {
         isOpen={showCreateHostelModal} 
         onClose={() => setShowCreateHostelModal(false)} 
       />
+
+      {/* GLOBAL BASIC UTILITIES: SCROLLING, SEARCH CTRL+K, PRINT, ACCESSIBILITY */}
+      <GlobalUtilities />
     </div>
   );
 }

@@ -1892,7 +1892,7 @@ BT22IT056, Ananya Nair, 2005-12-19, Unit 3 (Block-C), Room 316, +91 98765 99881,
       {/* ========================================================================= */}
       {showInchargeModal && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-gray-200 space-y-4">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-gray-200 space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b pb-3">
               <div>
                 <h3 className="font-bold text-gray-900 text-base">Create Incharge ID</h3>
@@ -1994,7 +1994,7 @@ BT22IT056, Ananya Nair, 2005-12-19, Unit 3 (Block-C), Room 316, +91 98765 99881,
       {/* ========================================================================= */}
       {showNoticeModal && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-gray-200 space-y-4">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-gray-200 space-y-4 max-h-[90vh] overflow-y-auto">
             <h3 className="font-bold text-gray-900 text-base">Issue Official Hostel Directive</h3>
             <form onSubmit={handleCreateNoticeSubmit} className="space-y-3 text-xs">
               <div>

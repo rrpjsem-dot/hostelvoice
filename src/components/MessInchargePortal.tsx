@@ -945,7 +945,7 @@ export function MessInchargePortal() {
       {/* RESOLUTION MODAL */}
       {resolvingCompId && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-gray-200 space-y-4">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-gray-200 space-y-4 max-h-[90vh] overflow-y-auto">
             <h3 className="font-bold text-gray-900 text-base">Resolve Food Grievance</h3>
             <form onSubmit={handleResolveComplaint} className="space-y-4 text-xs">
               <div>
@@ -985,7 +985,7 @@ export function MessInchargePortal() {
       {/* EDIT MENU MODAL */}
       {editingMenuModal && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-gray-200 space-y-4">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-gray-200 space-y-4 max-h-[90vh] overflow-y-auto">
             <h3 className="font-bold text-gray-900 text-base">
               Edit {selectedDay} {selectedMealType.toUpperCase()}
             </h3>
@@ -1048,7 +1048,7 @@ export function MessInchargePortal() {
       {/* NEW GROCERY INDENT MODAL */}
       {showGroceryModal && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-gray-200 space-y-4">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-gray-200 space-y-4 max-h-[90vh] overflow-y-auto">
             <h3 className="font-bold text-gray-900 text-base">Submit Grocery Requisition to Warden</h3>
             <p className="text-xs text-gray-500">Chief Warden Dr. Kulkarni must grant official purchase permission.</p>
 
@@ -1140,7 +1140,7 @@ export function MessInchargePortal() {
       {/* FOOD INSPECTION MODAL */}
       {showInspectionModal && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-gray-200 space-y-4">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-gray-200 space-y-4 max-h-[90vh] overflow-y-auto">
             <h3 className="font-bold text-gray-900 text-base">Record Daily Food Quality Inspection</h3>
             <form onSubmit={handleInspectionSubmit} className="space-y-3 text-xs">
               {/* Kitchen & Mess Location Verification */}
@@ -1240,7 +1240,7 @@ export function MessInchargePortal() {
       {/* DUTY MEMBER MODAL */}
       {showDutyModal && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-gray-200 space-y-4">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-gray-200 space-y-4 max-h-[90vh] overflow-y-auto">
             <h3 className="font-bold text-gray-900 text-base">Add Kitchen Staff Member</h3>
             <form onSubmit={handleAddDutySubmit} className="space-y-3 text-xs">
               <div>

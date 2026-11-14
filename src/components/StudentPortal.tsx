@@ -1678,7 +1678,7 @@ export function StudentPortal() {
       {/* MODAL: RATE MEAL */}
       {showMealFeedbackModal.open && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-gray-200 space-y-4">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-gray-200 space-y-4 max-h-[90vh] overflow-y-auto">
             <h3 className="font-bold text-gray-900 text-base">
               Rate {showMealFeedbackModal.day} {showMealFeedbackModal.mealType.toUpperCase()}
             </h3>
@@ -1780,7 +1780,7 @@ export function StudentPortal() {
       {/* MODAL: 21+ GATE PASS */}
       {showNewGatePassModal && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-gray-200 space-y-4">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-gray-200 space-y-4 max-h-[90vh] overflow-y-auto">
             <h3 className="font-bold text-gray-900 text-base">Generate 21+ Gate Outpass</h3>
             <form onSubmit={handleGatePassSubmit} className="space-y-4 text-xs">
               <div>
@@ -1850,7 +1850,7 @@ export function StudentPortal() {
       {/* MODAL: CLEANING REQUEST */}
       {showCleaningModal && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-gray-200 space-y-4">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-gray-200 space-y-4 max-h-[90vh] overflow-y-auto">
             <h3 className="font-bold text-gray-900 text-base">Schedule Daily Room Cleaning</h3>
             <form onSubmit={handleCleaningSubmit} className="space-y-4 text-xs">
               <div>
@@ -1941,7 +1941,7 @@ export function StudentPortal() {
       {/* ONLINE FEE PAYMENT MODAL */}
       {showPayFeeModal && myFee && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-gray-100 space-y-4">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-gray-100 space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-gray-100 pb-3">
               <div className="flex items-center gap-2.5">
                 <div className="w-10 h-10 rounded-2xl bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold">

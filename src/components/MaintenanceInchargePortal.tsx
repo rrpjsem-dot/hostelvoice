@@ -262,7 +262,7 @@ export function MaintenanceInchargePortal() {
       {/* Resolution Modal */}
       {resolvingCompId && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-gray-200 space-y-4">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-gray-200 space-y-4 max-h-[90vh] overflow-y-auto">
             <h3 className="font-bold text-gray-900 text-base">Resolve Maintenance Ticket</h3>
             <form onSubmit={handleResolveComplaint} className="space-y-4">
               <div>

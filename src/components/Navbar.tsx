@@ -18,7 +18,8 @@ import {
   ChevronDown,
   LogOut,
   Plus,
-  CreditCard
+  CreditCard,
+  Search
 } from 'lucide-react';
 import { UserRole } from '@/types';
 import { LocationBadge } from '@/components/LocationBadge';
@@ -149,6 +150,22 @@ export function Navbar({ onOpenCreateHostel }: Props) {
 
           {/* Right Area: Alerts & Active User Indicator */}
           <div className="flex items-center gap-3">
+            {/* Global Command Palette / Quick Search Trigger */}
+            <button
+              onClick={() => {
+                const event = new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true });
+                window.dispatchEvent(event);
+              }}
+              className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl border border-gray-200 bg-gray-50 hover:bg-gray-100 text-gray-600 text-xs font-medium transition-colors shadow-2xs"
+              title="Search students, rooms, incharges, passes (Ctrl+K or /)"
+            >
+              <Search className="w-3.5 h-3.5 text-gray-400" />
+              <span>Search...</span>
+              <kbd className="bg-white text-[10px] px-1.5 py-0.5 rounded border border-gray-300 font-mono text-gray-400">
+                Ctrl+K
+              </kbd>
+            </button>
+
             {/* Real-time Global Live GPS Pill */}
             <LocationBadge 
               variant="pill"

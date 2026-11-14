@@ -658,7 +658,7 @@ export function FeeInchargePortal() {
       {/* View Email Modal */}
       {selectedEmailToView && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/60 backdrop-blur-xs overflow-y-auto">
-          <div className="bg-white w-full max-w-2xl rounded-2xl shadow-2xl border border-gray-200 overflow-hidden my-auto flex flex-col">
+          <div className="bg-white w-full max-w-2xl rounded-2xl shadow-2xl border border-gray-200 overflow-hidden my-auto flex flex-col max-h-[90vh] overflow-y-auto">
             
             {/* Email Header */}
             <div className="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
