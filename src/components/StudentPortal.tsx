@@ -312,178 +312,180 @@ export function StudentPortal() {
 
   return (
     <div className="space-y-6">
-      {/* Student Profile & Quick Pain-Point Banner */}
-      <div className="bg-gradient-to-r from-blue-900 via-indigo-900 to-slate-900 text-white rounded-2xl p-6 shadow-xl relative overflow-hidden">
-        <div className="absolute right-0 top-0 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl pointer-events-none"></div>
-        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+      {/* Student Profile & Quick Overview Card (Apple Elevated Card) */}
+      <div className="bg-white rounded-3xl p-6 sm:p-7 border border-[rgba(0,0,0,0.06)] shadow-apple text-[#1D1D1F] relative overflow-hidden transition-all duration-300">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="flex items-start gap-4">
             <img 
               src={currentUser.avatar} 
               alt={currentUser.name} 
-              className="w-16 h-16 rounded-2xl object-cover ring-2 ring-blue-400/40 shadow-lg"
+              className="w-16 h-16 rounded-2xl object-cover border border-[rgba(0,0,0,0.08)] shadow-apple-sm"
             />
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-2xl font-bold">{currentUser.name}</h1>
-                <span className="font-mono bg-blue-400/20 text-blue-200 border border-blue-400/40 text-xs px-2.5 py-0.5 rounded-full font-bold">
+                <h1 className="text-2xl font-bold tracking-tight text-[#1D1D1F]">{currentUser.name}</h1>
+                <span className="font-mono bg-[#E8E8ED] text-[#1D1D1F] text-xs px-2.5 py-0.5 rounded-full font-semibold tabular-nums">
                   ID: {currentUser.loginId}
                 </span>
-                <span className="bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs px-2.5 py-0.5 rounded-full font-semibold flex items-center gap-1">
-                  <UserCheck className="w-3.5 h-3.5" />
+                <span className="bg-[#34C759]/10 text-[#34C759] border border-[#34C759]/20 text-xs px-2.5 py-0.5 rounded-full font-semibold flex items-center gap-1">
+                  <UserCheck className="w-3.5 h-3.5" strokeWidth={1.75} />
                   Age: {currentUser.age} (Adult Resident)
                 </span>
-                <span className="bg-blue-500/20 text-blue-200 border border-blue-400/30 text-xs px-2.5 py-0.5 rounded-full">
+                <span className="bg-[#007AFF]/10 text-[#007AFF] border border-[#007AFF]/20 text-xs px-2.5 py-0.5 rounded-full font-medium">
                   Room {currentUser.roomNumber}, {currentUser.block}
                 </span>
               </div>
-              <p className="text-gray-300 text-sm mt-1">
-                {currentUser.course} • {currentUser.year} • Password (DOB): <code>{currentUser.dateOfBirth}</code>
+              <p className="text-[#86868B] text-[13px] mt-1.5">
+                {currentUser.course} • {currentUser.year} • Password (DOB): <code className="bg-[#E8E8ED] px-1.5 py-0.5 rounded text-[#1D1D1F] font-mono text-[11px] tabular-nums">{currentUser.dateOfBirth}</code>
               </p>
               
               {/* Highlight 21+ Gate Policy & Direct Incharge Guarantee */}
-              <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-blue-200 bg-white/10 backdrop-blur-xs px-3 py-1.5 rounded-xl border border-white/10 max-w-2xl">
-                <span className="font-semibold text-amber-300 flex items-center gap-1">
-                  <ShieldCheck className="w-4 h-4 text-amber-400" />
+              <div className="mt-3.5 flex flex-wrap items-center gap-2 text-[13px] text-[#1D1D1F] bg-[#F5F5F7] px-3.5 py-2 rounded-2xl border border-[rgba(0,0,0,0.05)] max-w-2xl">
+                <span className="font-semibold text-[#007AFF] flex items-center gap-1.5">
+                  <ShieldCheck className="w-4 h-4 text-[#007AFF]" strokeWidth={1.75} />
                   Direct Incharge Routing:
                 </span>
-                <span>
-                  Food complaints reach <strong>Food Incharge</strong>, water reaches <strong>Water Incharge</strong>. 
-                  As a <strong>21-year-old student</strong>, you have <strong>self-service gate pass</strong> rights.
+                <span className="text-[#86868B]">
+                  Food complaints reach <strong className="text-[#1D1D1F]">Food Incharge</strong>, water reaches <strong className="text-[#1D1D1F]">Water Incharge</strong>. 
+                  As a 21-year-old resident, you have <strong className="text-[#1D1D1F]">instant self-service gate pass</strong> rights.
                 </span>
               </div>
             </div>
           </div>
 
-          {/* Quick Real-Time Status Widgets */}
+          {/* Quick Real-Time Status Widgets (Apple Inset Cards) */}
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-            <div className={`p-3 rounded-xl border text-xs backdrop-blur-xs ${
+            <div className={`p-3.5 rounded-2xl border text-xs transition-all ${
               myFloorHw?.status === 'operational'
-                ? 'bg-emerald-950/40 border-emerald-500/30 text-emerald-200'
-                : 'bg-red-950/40 border-red-500/30 text-red-200'
+                ? 'bg-[#34C759]/8 border-[#34C759]/20 text-[#1D1D1F]'
+                : 'bg-[#FF3B30]/8 border-[#FF3B30]/20 text-[#1D1D1F]'
             }`}>
               <div className="flex items-center justify-between font-semibold">
-                <span className="flex items-center gap-1">
-                  <Flame className="w-3.5 h-3.5" /> 3rd Flr Geyser
+                <span className="flex items-center gap-1.5">
+                  <Flame className="w-3.5 h-3.5 text-[#FF9500]" strokeWidth={1.75} /> 3rd Flr Geyser
                 </span>
-                <span className={`w-2 h-2 rounded-full ${myFloorHw?.status === 'operational' ? 'bg-emerald-400' : 'bg-red-400 animate-ping'}`}></span>
+                <span className={`w-2 h-2 rounded-full ${myFloorHw?.status === 'operational' ? 'bg-[#34C759]' : 'bg-[#FF3B30] animate-ping'}`}></span>
               </div>
-              <p className="mt-1 font-bold text-sm">
+              <p className="mt-1 font-bold text-sm tabular-nums">
                 {myFloorHw?.status === 'operational' ? `${myFloorHw.temperature}°C (Hot)` : 'Cold / Tripping!'}
               </p>
-              <p className="text-[10px] text-gray-300 mt-0.5">
+              <p className="text-[11px] text-[#86868B] mt-0.5">
                 {myFloorHw?.status === 'operational' ? 'Heating Active' : 'Under Incharge SLA'}
               </p>
             </div>
 
-            <div className="p-3 rounded-xl border border-white/15 bg-white/5 text-xs backdrop-blur-xs text-blue-200">
+            <div className="p-3.5 rounded-2xl border border-[rgba(0,0,0,0.06)] bg-[#F5F5F7] text-xs text-[#1D1D1F]">
               <div className="flex items-center justify-between font-semibold">
-                <span className="flex items-center gap-1">
-                  <Ticket className="w-3.5 h-3.5" /> Gate Outpass
+                <span className="flex items-center gap-1.5">
+                  <Ticket className="w-3.5 h-3.5 text-[#007AFF]" strokeWidth={1.75} /> Gate Outpass
                 </span>
-                <span className="text-[10px] bg-blue-500/30 text-blue-200 px-1 rounded">21+ Self</span>
+                <span className="text-[10px] bg-[#007AFF]/10 text-[#007AFF] px-1.5 py-0.5 rounded-full font-medium">21+ Self</span>
               </div>
-              <p className="mt-1 font-bold text-sm text-white">
+              <p className="mt-1 font-bold text-sm text-[#1D1D1F] font-mono tabular-nums">
                 {myActivePass ? myActivePass.passCode : 'No Active Pass'}
               </p>
-              <p className="text-[10px] text-gray-300 mt-0.5">
+              <p className="text-[11px] text-[#86868B] mt-0.5">
                 {myActivePass ? (myActivePass.status === 'departed' ? 'Outside Campus' : 'Ready at Gate') : 'Generate in 10s'}
               </p>
             </div>
 
-            <div className="p-3 rounded-xl border border-white/15 bg-white/5 text-xs backdrop-blur-xs text-amber-200 col-span-2 sm:col-span-1">
+            <div className="p-3.5 rounded-2xl border border-[rgba(0,0,0,0.06)] bg-[#F5F5F7] text-xs text-[#1D1D1F] col-span-2 sm:col-span-1">
               <div className="flex items-center justify-between font-semibold">
-                <span className="flex items-center gap-1">
-                  <CreditCard className="w-3.5 h-3.5 text-amber-400" /> Fees Status
+                <span className="flex items-center gap-1.5">
+                  <CreditCard className="w-3.5 h-3.5 text-[#34C759]" strokeWidth={1.75} /> Fees Status
                 </span>
-                <span className={`text-[10px] px-1 rounded font-bold uppercase ${
-                  myFee?.status === 'paid' ? 'bg-emerald-500/30 text-emerald-200' : 'bg-amber-500/30 text-amber-200'
+                <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase ${
+                  myFee?.status === 'paid' ? 'bg-[#34C759]/15 text-[#34C759]' : 'bg-[#FF9500]/15 text-[#FF9500]'
                 }`}>
                   {myFee?.status || 'Active'}
                 </span>
               </div>
-              <p className="mt-1 font-bold text-sm text-white">
-                {myFee ? `₹${myFee.paidAmount} / ₹${myFee.totalAmount}` : 'Settled'}
+              <p className="mt-1 font-bold text-sm text-[#1D1D1F] tabular-nums">
+                {myFee ? `₹${myFee.paidAmount.toLocaleString()} / ₹${myFee.totalAmount.toLocaleString()}` : 'Settled'}
               </p>
-              <p className="text-[10px] text-gray-300 mt-0.5">Hostel + Mess Fee</p>
+              <p className="text-[11px] text-[#86868B] mt-0.5">Hostel + Mess Fee</p>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Main Tab Navigation */}
-      <div className="bg-white rounded-2xl p-2 shadow-xs border border-gray-200 flex flex-wrap gap-1.5 text-xs font-semibold">
+      {/* Main Apple Segmented Tab Navigation */}
+      <div className="bg-[#E8E8ED]/80 backdrop-blur-md rounded-full p-1.5 border border-[rgba(0,0,0,0.04)] flex flex-wrap gap-1 shadow-2xs">
         <button
           onClick={() => setActiveTab('room')}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl transition-all ${
-            activeTab === 'room' ? 'bg-blue-600 text-white shadow-xs' : 'text-gray-600 hover:bg-gray-100'
+          className={`flex items-center gap-2 px-4 py-2 rounded-full text-[13px] font-medium transition-all apple-press ${
+            activeTab === 'room' ? 'bg-white text-[#1D1D1F] font-semibold shadow-apple-sm' : 'text-[#86868B] hover:text-[#1D1D1F] hover:bg-white/40'
           }`}
         >
-          <Home className="w-4 h-4" />
+          <Home className="w-4 h-4" strokeWidth={1.75} />
           <span>1. Room Details</span>
         </button>
 
         <button
           onClick={() => setActiveTab('complaints')}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl transition-all ${
-            activeTab === 'complaints' ? 'bg-red-600 text-white shadow-xs' : 'text-gray-600 hover:bg-gray-100'
+          className={`flex items-center gap-2 px-4 py-2 rounded-full text-[13px] font-medium transition-all apple-press ${
+            activeTab === 'complaints' ? 'bg-white text-[#1D1D1F] font-semibold shadow-apple-sm' : 'text-[#86868B] hover:text-[#1D1D1F] hover:bg-white/40'
           }`}
         >
-          <AlertTriangle className="w-4 h-4" />
-          <span>2. Complaints & Incharge Routing</span>
-          <span className="bg-red-100 text-red-800 px-1.5 py-0.2 rounded-full text-[10px]">
+          <AlertTriangle className="w-4 h-4 text-[#FF3B30]" strokeWidth={1.75} />
+          <span>2. Complaints & SLA</span>
+          <span className="bg-[#FF3B30]/10 text-[#FF3B30] px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums">
             {complaints.filter(c => c.status !== 'resolved').length}
           </span>
         </button>
 
         <button
           onClick={() => setActiveTab('mess')}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl transition-all ${
-            activeTab === 'mess' ? 'bg-amber-600 text-white shadow-xs' : 'text-gray-600 hover:bg-gray-100'
+          className={`flex items-center gap-2 px-4 py-2 rounded-full text-[13px] font-medium transition-all apple-press ${
+            activeTab === 'mess' ? 'bg-white text-[#1D1D1F] font-semibold shadow-apple-sm' : 'text-[#86868B] hover:text-[#1D1D1F] hover:bg-white/40'
           }`}
         >
-          <Utensils className="w-4 h-4" />
+          <Utensils className="w-4 h-4 text-[#FF9500]" strokeWidth={1.75} />
           <span>3. Mess & Diet Menu</span>
         </button>
 
         <button
           onClick={() => setActiveTab('fees')}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl transition-all ${
-            activeTab === 'fees' ? 'bg-indigo-600 text-white shadow-xs' : 'text-gray-600 hover:bg-gray-100'
+          className={`flex items-center gap-2 px-4 py-2 rounded-full text-[13px] font-medium transition-all apple-press ${
+            activeTab === 'fees' ? 'bg-white text-[#1D1D1F] font-semibold shadow-apple-sm' : 'text-[#86868B] hover:text-[#1D1D1F] hover:bg-white/40'
           }`}
         >
-          <CreditCard className="w-4 h-4" />
+          <CreditCard className="w-4 h-4 text-[#34C759]" strokeWidth={1.75} />
           <span>4. Fees & Receipts</span>
         </button>
 
         <button
           onClick={() => setActiveTab('gatepass')}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl transition-all ${
-            activeTab === 'gatepass' ? 'bg-emerald-600 text-white shadow-xs' : 'text-gray-600 hover:bg-gray-100'
+          className={`flex items-center gap-2 px-4 py-2 rounded-full text-[13px] font-medium transition-all apple-press ${
+            activeTab === 'gatepass' ? 'bg-white text-[#1D1D1F] font-semibold shadow-apple-sm' : 'text-[#86868B] hover:text-[#1D1D1F] hover:bg-white/40'
           }`}
         >
-          <Ticket className="w-4 h-4" />
+          <Ticket className="w-4 h-4 text-[#007AFF]" strokeWidth={1.75} />
           <span>5. Instant 21+ Gate Pass</span>
-          {myActivePass && <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>}
+          {myActivePass && <span className="w-2 h-2 rounded-full bg-[#34C759] animate-pulse"></span>}
         </button>
 
         <button
           onClick={() => setActiveTab('notices')}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl transition-all ${
-            activeTab === 'notices' ? 'bg-purple-600 text-white shadow-xs' : 'text-gray-600 hover:bg-gray-100'
+          className={`flex items-center gap-2 px-4 py-2 rounded-full text-[13px] font-medium transition-all apple-press ${
+            activeTab === 'notices' ? 'bg-white text-[#1D1D1F] font-semibold shadow-apple-sm' : 'text-[#86868B] hover:text-[#1D1D1F] hover:bg-white/40'
           }`}
         >
-          <Bell className="w-4 h-4" />
-          <span>6. Notifications ({announcements.length})</span>
+          <Bell className="w-4 h-4 text-[#AF52DE]" strokeWidth={1.75} />
+          <span>6. Notices</span>
+          <span className="bg-[#E8E8ED] text-[#1D1D1F] px-1.5 py-0.2 rounded-full text-[11px] tabular-nums">
+            {announcements.length}
+          </span>
         </button>
 
         <button
           onClick={() => setActiveTab('idcard')}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl transition-all ${
-            activeTab === 'idcard' ? 'bg-teal-700 text-white shadow-xs' : 'text-gray-600 hover:bg-gray-100'
+          className={`flex items-center gap-2 px-4 py-2 rounded-full text-[13px] font-medium transition-all apple-press ${
+            activeTab === 'idcard' ? 'bg-white text-[#1D1D1F] font-semibold shadow-apple-sm' : 'text-[#86868B] hover:text-[#1D1D1F] hover:bg-white/40'
           }`}
         >
-          <CreditCard className="w-4 h-4" />
-          <span>7. Virtual ID Card</span>
+          <CreditCard className="w-4 h-4 text-[#007AFF]" strokeWidth={1.75} />
+          <span>7. Virtual ID</span>
         </button>
       </div>
 

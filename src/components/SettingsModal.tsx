@@ -363,150 +363,150 @@ export function SettingsModal() {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 animate-in fade-in duration-150 no-print">
+    <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 animate-in fade-in duration-200 no-print font-apple">
       <div 
-        className="bg-white rounded-3xl max-w-3xl w-full shadow-2xl border border-gray-200 overflow-hidden flex flex-col max-h-[92vh] animate-in zoom-in-95 duration-150"
+        className="bg-white rounded-3xl max-w-3xl w-full shadow-apple-modal border border-[rgba(0,0,0,0.08)] overflow-hidden flex flex-col max-h-[92vh] animate-in zoom-in-95 duration-200"
         role="dialog"
         aria-modal="true"
         aria-labelledby="settings-heading"
       >
-        {/* Header */}
-        <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between bg-slate-900 text-white">
+        {/* Header (Apple System Settings Style) */}
+        <div className="px-5 py-3.5 border-b border-[rgba(0,0,0,0.06)] flex items-center justify-between bg-white/80 backdrop-blur-md text-[#1D1D1F]">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-md shadow-blue-500/20">
-              <SettingsIcon className="w-5 h-5" />
+            <div className="w-8 h-8 rounded-xl bg-[#007AFF] flex items-center justify-center text-white shadow-apple-sm">
+              <SettingsIcon className="w-4 h-4" strokeWidth={1.75} />
             </div>
             <div>
-              <h2 id="settings-heading" className="text-base font-bold text-white flex items-center gap-2">
+              <h2 id="settings-heading" className="text-[15px] font-semibold text-[#1D1D1F] flex items-center gap-2 tracking-tight">
                 HostelVoice Settings
-                <span className="text-[10px] font-mono font-medium bg-slate-800 text-blue-300 px-2 py-0.5 rounded border border-slate-700">
+                <span className="text-[10px] font-mono font-medium bg-[#E8E8ED] text-[#1D1D1F] px-2 py-0.5 rounded-full tabular-nums">
                   {hostel.code}
                 </span>
               </h2>
-              <p className="text-[11px] text-gray-400">
+              <p className="text-[11px] text-[#86868B]">
                 Personal preferences, permissions, and system controls
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
-            <kbd className="hidden sm:inline bg-slate-800 text-gray-400 text-[10px] px-2 py-0.5 rounded border border-slate-700 font-mono">
+            <kbd className="hidden sm:inline bg-[#E8E8ED] text-[#86868B] text-[10px] px-2 py-0.5 rounded-md font-mono border border-[rgba(0,0,0,0.06)]">
               ESC
             </kbd>
             <button
               type="button"
               onClick={closeSettings}
-              className="text-gray-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800 transition-colors"
+              className="w-7 h-7 rounded-full hover:bg-[#E8E8ED] text-[#86868B] hover:text-[#1D1D1F] flex items-center justify-center transition-colors apple-press"
               title="Close Settings (Escape)"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4" strokeWidth={1.75} />
             </button>
           </div>
         </div>
 
-        {/* Tab Navigation Pill Bar */}
-        <div className="bg-slate-50 border-b border-gray-200 px-4 py-2 flex items-center gap-1.5 overflow-x-auto text-xs scrollbar-none">
+        {/* Tab Navigation Pill Bar (Apple Segmented Style) */}
+        <div className="bg-[#E8E8ED]/70 backdrop-blur-md border-b border-[rgba(0,0,0,0.06)] px-3 py-1.5 flex items-center gap-1 overflow-x-auto text-xs scrollbar-none">
           <button
             type="button"
             onClick={() => setActiveTab('account')}
-            className={`px-3 py-1.5 rounded-xl font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap ${
+            className={`px-3 py-1.5 rounded-full font-medium flex items-center gap-1.5 transition-all whitespace-nowrap text-[12px] apple-press ${
               activeTab === 'account'
-                ? 'bg-blue-600 text-white shadow-xs'
-                : 'text-gray-600 hover:bg-gray-200/60 hover:text-gray-900'
+                ? 'bg-white text-[#1D1D1F] font-semibold shadow-apple-sm'
+                : 'text-[#86868B] hover:bg-white/40 hover:text-[#1D1D1F]'
             }`}
           >
-            <User className="w-3.5 h-3.5" />
+            <User className="w-3.5 h-3.5 text-[#007AFF]" strokeWidth={1.75} />
             <span>Profile & Account</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('appearance')}
-            className={`px-3 py-1.5 rounded-xl font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap ${
+            className={`px-3 py-1.5 rounded-full font-medium flex items-center gap-1.5 transition-all whitespace-nowrap text-[12px] apple-press ${
               activeTab === 'appearance'
-                ? 'bg-blue-600 text-white shadow-xs'
-                : 'text-gray-600 hover:bg-gray-200/60 hover:text-gray-900'
+                ? 'bg-white text-[#1D1D1F] font-semibold shadow-apple-sm'
+                : 'text-[#86868B] hover:bg-white/40 hover:text-[#1D1D1F]'
             }`}
           >
-            <Palette className="w-3.5 h-3.5" />
+            <Palette className="w-3.5 h-3.5 text-[#AF52DE]" strokeWidth={1.75} />
             <span>Display & Zoom</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('permissions')}
-            className={`px-3 py-1.5 rounded-xl font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap ${
+            className={`px-3 py-1.5 rounded-full font-medium flex items-center gap-1.5 transition-all whitespace-nowrap text-[12px] apple-press ${
               activeTab === 'permissions'
-                ? 'bg-blue-600 text-white shadow-xs'
-                : 'text-gray-600 hover:bg-gray-200/60 hover:text-gray-900'
+                ? 'bg-white text-[#1D1D1F] font-semibold shadow-apple-sm'
+                : 'text-[#86868B] hover:bg-white/40 hover:text-[#1D1D1F]'
             }`}
           >
-            <Camera className="w-3.5 h-3.5" />
+            <Camera className="w-3.5 h-3.5 text-[#34C759]" strokeWidth={1.75} />
             <span>Permissions & GPS</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('alerts')}
-            className={`px-3 py-1.5 rounded-xl font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap ${
+            className={`px-3 py-1.5 rounded-full font-medium flex items-center gap-1.5 transition-all whitespace-nowrap text-[12px] apple-press ${
               activeTab === 'alerts'
-                ? 'bg-blue-600 text-white shadow-xs'
-                : 'text-gray-600 hover:bg-gray-200/60 hover:text-gray-900'
+                ? 'bg-white text-[#1D1D1F] font-semibold shadow-apple-sm'
+                : 'text-[#86868B] hover:bg-white/40 hover:text-[#1D1D1F]'
             }`}
           >
-            <Bell className="w-3.5 h-3.5" />
+            <Bell className="w-3.5 h-3.5 text-[#FF9500]" strokeWidth={1.75} />
             <span>Alerts & Audio</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('gateway')}
-            className={`px-3 py-1.5 rounded-xl font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap ${
+            className={`px-3 py-1.5 rounded-full font-medium flex items-center gap-1.5 transition-all whitespace-nowrap text-[12px] apple-press ${
               activeTab === 'gateway'
-                ? 'bg-blue-600 text-white shadow-xs'
-                : 'text-gray-600 hover:bg-gray-200/60 hover:text-gray-900'
+                ? 'bg-white text-[#1D1D1F] font-semibold shadow-apple-sm'
+                : 'text-[#86868B] hover:bg-white/40 hover:text-[#1D1D1F]'
             }`}
           >
-            <Radio className="w-3.5 h-3.5 text-emerald-500" />
+            <Radio className="w-3.5 h-3.5 text-[#34C759]" strokeWidth={1.75} />
             <span>Real Gateways</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('ai')}
-            className={`px-3 py-1.5 rounded-xl font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap ${
+            className={`px-3 py-1.5 rounded-full font-medium flex items-center gap-1.5 transition-all whitespace-nowrap text-[12px] apple-press ${
               activeTab === 'ai'
-                ? 'bg-purple-600 text-white shadow-xs'
-                : 'text-gray-600 hover:bg-gray-200/60 hover:text-gray-900'
+                ? 'bg-white text-[#1D1D1F] font-semibold shadow-apple-sm'
+                : 'text-[#86868B] hover:bg-white/40 hover:text-[#1D1D1F]'
             }`}
           >
-            <Sparkles className="w-3.5 h-3.5 text-purple-400" />
-            <span>AI & Gemini</span>
+            <Sparkles className="w-3.5 h-3.5 text-[#AF52DE]" strokeWidth={1.75} />
+            <span>Intelligence & AI</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('shortcuts')}
-            className={`px-3 py-1.5 rounded-xl font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap ${
+            className={`px-3 py-1.5 rounded-full font-medium flex items-center gap-1.5 transition-all whitespace-nowrap text-[12px] apple-press ${
               activeTab === 'shortcuts'
-                ? 'bg-blue-600 text-white shadow-xs'
-                : 'text-gray-600 hover:bg-gray-200/60 hover:text-gray-900'
+                ? 'bg-white text-[#1D1D1F] font-semibold shadow-apple-sm'
+                : 'text-[#86868B] hover:bg-white/40 hover:text-[#1D1D1F]'
             }`}
           >
-            <Keyboard className="w-3.5 h-3.5" />
-            <span>Shortcuts Guide</span>
+            <Keyboard className="w-3.5 h-3.5 text-[#86868B]" strokeWidth={1.75} />
+            <span>Shortcuts</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('system')}
-            className={`px-3 py-1.5 rounded-xl font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap ${
+            className={`px-3 py-1.5 rounded-full font-medium flex items-center gap-1.5 transition-all whitespace-nowrap text-[12px] apple-press ${
               activeTab === 'system'
-                ? 'bg-blue-600 text-white shadow-xs'
-                : 'text-gray-600 hover:bg-gray-200/60 hover:text-gray-900'
+                ? 'bg-white text-[#1D1D1F] font-semibold shadow-apple-sm'
+                : 'text-[#86868B] hover:bg-white/40 hover:text-[#1D1D1F]'
             }`}
           >
-            <Building2 className="w-3.5 h-3.5" />
+            <Building2 className="w-3.5 h-3.5 text-[#007AFF]" strokeWidth={1.75} />
             <span>Hostel & Demo Data</span>
           </button>
         </div>

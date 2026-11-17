@@ -71,44 +71,47 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50">
+    <div className="min-h-screen flex flex-col bg-[#F5F5F7] font-apple text-[#1D1D1F]">
       <Navbar onOpenCreateHostel={() => setShowCreateHostelModal(true)} />
 
       {/* Main Container */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-        {/* Anti-Neglect & Direct Routing Guidance Callout */}
+        {/* Anti-Neglect & Direct Routing Guidance Callout (Apple HIG Inset Card) */}
         {showInfoBanner && (
-          <div className="bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 border border-blue-200/80 rounded-2xl p-4 sm:p-5 shadow-xs relative">
+          <div className="bg-white rounded-2xl border border-[rgba(0,0,0,0.06)] p-5 shadow-apple relative overflow-hidden transition-all duration-300">
+            <div className="absolute top-0 left-0 w-1.5 h-full bg-[#007AFF]" />
+            
             <button
               onClick={() => setShowInfoBanner(false)}
-              className="absolute right-3 top-3 text-gray-400 hover:text-gray-700 p-1"
+              className="absolute right-3.5 top-3.5 text-[#86868B] hover:text-[#1D1D1F] p-1.5 rounded-full hover:bg-[#E8E8ED] apple-press transition-colors"
               title="Dismiss"
             >
-              <X className="w-4 h-4" />
+              <X className="w-4 h-4" strokeWidth={1.75} />
             </button>
 
-            <div className="flex items-start gap-3.5 pr-8">
-              <div className="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-sm">
-                <Info className="w-5 h-5" />
+            <div className="flex items-start gap-4 pr-8">
+              <div className="w-9 h-9 rounded-xl bg-[#007AFF]/10 text-[#007AFF] flex items-center justify-center shrink-0 border border-[#007AFF]/15">
+                <Info className="w-5 h-5" strokeWidth={1.75} />
               </div>
-              <div className="space-y-1 text-xs sm:text-sm">
-                <p className="font-bold text-gray-900">
-                  Hostel Management Architecture (Role-Based Logins with Password = Date of Birth):
+              <div className="space-y-1.5 text-xs sm:text-[13px]">
+                <p className="font-semibold text-[#1D1D1F] text-[15px] tracking-tight">
+                  Hostel Management Architecture (Role-Based Logins with Password = Date of Birth)
                 </p>
-                <p className="text-gray-600 leading-relaxed text-xs">
-                  • <strong>Warden creates Hostel:</strong> Configures <strong>1. Units & Rooms</strong>, <strong>2. Mess</strong>, <strong>3. Incharges</strong> (Mess, Water, Cleaning), <strong>4. Student Allocations</strong>, <strong>5. Fees</strong>, <strong>6. Complaints Oversight</strong>.
+                <p className="text-[#86868B] leading-relaxed">
+                  • <strong className="text-[#1D1D1F]">Warden creates Hostel:</strong> Configures <strong>1. Units & Rooms</strong>, <strong>2. Mess</strong>, <strong>3. Incharges</strong> (Mess, Water, Cleaning), <strong>4. Student Allocations</strong>, <strong>5. Fees</strong>, <strong>6. Complaints Oversight</strong>.
                   <br />
-                  • <strong>Student Login:</strong> Enters Student ID (e.g. <code>STU-304</code>) and password = <strong>Date of Birth</strong> (<code>2005-04-12</code>). Views Room details, Mess menu, Fees, Instant 21+ Gate pass, and raises direct complaints.
+                  • <strong className="text-[#1D1D1F]">Student Login:</strong> Enters Student ID (e.g. <code className="bg-[#E8E8ED] px-1.5 py-0.5 rounded text-[#1D1D1F] font-mono text-[11px]">STU-304</code>) and password = <strong>Date of Birth</strong> (<code className="bg-[#E8E8ED] px-1.5 py-0.5 rounded text-[#1D1D1F] font-mono text-[11px]">2005-04-12</code>). Views Room details, Mess menu, Fees, Instant 21+ Gate pass, and raises direct complaints.
                   <br />
-                  • <strong>Incharge Login:</strong> Enters Incharge ID (e.g. <code>INC-MESS</code>) and password = <strong>Date of Birth</strong> (<code>1982-08-14</code>). Resolves food grievances, updates menus, requests grocery permissions from Warden, and logs food inspections!
+                  • <strong className="text-[#1D1D1F]">Incharge Login:</strong> Enters Incharge ID (e.g. <code className="bg-[#E8E8ED] px-1.5 py-0.5 rounded text-[#1D1D1F] font-mono text-[11px]">INC-MESS</code>) and password = <strong>Date of Birth</strong> (<code className="bg-[#E8E8ED] px-1.5 py-0.5 rounded text-[#1D1D1F] font-mono text-[11px]">1982-08-14</code>). Resolves food grievances, updates menus, requests grocery permissions from Warden, and logs food inspections!
                 </p>
 
-                <div className="flex flex-wrap items-center gap-3 pt-2 text-xs">
-                  <span className="font-semibold text-blue-900 bg-blue-100/70 px-2 py-0.5 rounded">
-                    Logged in as: <strong>{currentUser.name}</strong> ({currentUser.roleTitle})
+                <div className="flex flex-wrap items-center gap-2 pt-2 text-[12px]">
+                  <span className="font-medium text-[#007AFF] bg-[#007AFF]/10 border border-[#007AFF]/20 px-2.5 py-1 rounded-full flex items-center gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#007AFF]" />
+                    Logged in as: <strong className="font-semibold text-[#1D1D1F]">{currentUser.name}</strong> ({currentUser.roleTitle})
                   </span>
-                  <span className="font-mono text-purple-700 font-bold bg-purple-100/70 px-2 py-0.5 rounded">
-                    Login ID: {currentUser.loginId} • Password (DOB): {currentUser.dateOfBirth}
+                  <span className="font-mono text-[#86868B] bg-[#E8E8ED] px-2.5 py-1 rounded-full text-[11px] tabular-nums">
+                    Login ID: <strong className="text-[#1D1D1F]">{currentUser.loginId}</strong> • Password (DOB): <strong className="text-[#1D1D1F]">{currentUser.dateOfBirth}</strong>
                   </span>
                 </div>
               </div>
@@ -123,15 +126,15 @@ export default function Home() {
         {renderRolePortal()}
       </main>
 
-      {/* Footer */}
-      <footer className="bg-white border-t border-gray-200 mt-12 py-6 text-xs text-gray-500">
+      {/* Footer (Apple Clean Hairline) */}
+      <footer className="border-t border-[rgba(0,0,0,0.06)] bg-white/70 backdrop-blur-md mt-12 py-6 text-[13px] text-[#86868B]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2">
-            <Building2 className="w-4 h-4 text-blue-600" />
-            <span className="font-bold text-gray-800">{hostel.name}</span>
+            <Building2 className="w-4 h-4 text-[#007AFF]" strokeWidth={1.75} />
+            <span className="font-semibold text-[#1D1D1F]">{hostel.name}</span>
             <span>• Direct Incharge Routing & Transparent Grievance Resolution</span>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-4 text-[12px]">
             <span>Units & Rooms • Mess Groceries • Duty Rosters • Instant 21+ Gate Pass</span>
           </div>
         </div>

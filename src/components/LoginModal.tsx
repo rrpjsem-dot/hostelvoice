@@ -130,30 +130,30 @@ export function LoginModal({ onOpenCreateHostel }: Props) {
   };
 
   return (
-    <div className="min-h-screen bg-slate-900 flex flex-col justify-center items-center p-4">
-      <div className="max-w-4xl w-full grid grid-cols-1 md:grid-cols-2 gap-6 bg-white rounded-3xl shadow-2xl overflow-hidden border border-gray-200">
-        {/* Left Side: Brand & Quick Demo Logins */}
-        <div className="bg-gradient-to-br from-blue-900 via-indigo-950 to-slate-900 text-white p-6 sm:p-8 flex flex-col justify-between">
+    <div className="min-h-screen bg-[#F5F5F7] flex flex-col justify-center items-center p-4 sm:p-6 font-apple text-[#1D1D1F]">
+      <div className="max-w-4xl w-full grid grid-cols-1 md:grid-cols-2 bg-white rounded-3xl shadow-apple-modal overflow-hidden border border-[rgba(0,0,0,0.06)]">
+        {/* Left Side: Brand & Quick Demo Logins (Apple Sidebar Style) */}
+        <div className="bg-[#F5F5F7]/70 backdrop-blur-md border-r border-[rgba(0,0,0,0.06)] p-6 sm:p-8 flex flex-col justify-between">
           <div className="space-y-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-blue-500 to-indigo-500 flex items-center justify-center text-white shadow-md">
-                <Building2 className="w-5 h-5" />
+              <div className="w-9 h-9 rounded-xl bg-[#007AFF] flex items-center justify-center text-white shadow-apple-sm">
+                <Building2 className="w-5 h-5" strokeWidth={1.75} />
               </div>
               <div>
-                <span className="text-xl font-bold">HostelVoice</span>
-                <span className="block text-[10px] text-blue-300 uppercase tracking-widest font-semibold">
+                <span className="text-[17px] font-bold tracking-tight text-[#1D1D1F]">HostelVoice</span>
+                <span className="block text-[10px] text-[#86868B] uppercase tracking-wider font-semibold">
                   Accountability Platform
                 </span>
               </div>
             </div>
 
-            <p className="text-xs text-gray-300 leading-relaxed">
-              Sign in with your assigned ID. <strong>Your password is your Date of Birth (DOB)</strong> registered by the Warden.
+            <p className="text-[13px] text-[#86868B] leading-relaxed">
+              Sign in with your assigned ID. <strong className="text-[#1D1D1F]">Your password is your Date of Birth (DOB)</strong> registered by the Warden.
             </p>
 
             {/* Quick Demo Autofill List */}
             <div className="space-y-2 pt-2">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400 block">
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-[#86868B] block">
                 Quick 1-Click Demo Profiles (Testing):
               </span>
 
@@ -164,27 +164,27 @@ export function LoginModal({ onOpenCreateHostel }: Props) {
                     <button
                       key={u.id}
                       onClick={() => handleQuickDemoFill(u.loginId, u.dateOfBirth)}
-                      className={`w-full text-left p-2.5 rounded-xl border transition-all flex items-center justify-between text-xs ${
+                      className={`w-full text-left p-2.5 rounded-2xl border transition-all flex items-center justify-between text-xs apple-press ${
                         isFees 
-                          ? 'bg-teal-900/40 hover:bg-teal-900/60 border-teal-400/50 ring-1 ring-teal-400/30' 
-                          : 'bg-white/10 hover:bg-white/20 border-white/10'
+                          ? 'bg-[#34C759]/10 hover:bg-[#34C759]/15 border-[#34C759]/30' 
+                          : 'bg-white hover:bg-[#FAFAFC] border-[rgba(0,0,0,0.06)] shadow-apple-sm'
                       }`}
                     >
-                      <div className="flex items-center gap-2">
-                        <img src={u.avatar} alt={u.name} className="w-7 h-7 rounded-lg object-cover" />
+                      <div className="flex items-center gap-2.5">
+                        <img src={u.avatar} alt={u.name} className="w-7 h-7 rounded-full object-cover border border-[rgba(0,0,0,0.06)]" />
                         <div>
-                          <div className="font-semibold text-white leading-tight flex items-center gap-1.5">
+                          <div className="font-semibold text-[#1D1D1F] leading-tight flex items-center gap-1.5 text-[13px]">
                             <span>{u.name}</span>
-                            {isFees && <span className="bg-teal-400 text-slate-950 font-bold text-[9px] px-1 rounded">💳 FEE HEAD</span>}
+                            {isFees && <span className="bg-[#34C759] text-white font-bold text-[9px] px-1.5 py-0.2 rounded-full">FEE</span>}
                           </div>
-                          <div className="text-[10px] text-gray-300">{u.roleTitle}</div>
+                          <div className="text-[11px] text-[#86868B]">{u.roleTitle}</div>
                         </div>
                       </div>
                       <div className="text-right font-mono text-[10px]">
-                        <span className={`px-1.5 py-0.5 rounded font-bold ${isFees ? 'bg-teal-400 text-slate-950' : 'bg-blue-500/30 text-blue-200'}`}>
+                        <span className={`px-2 py-0.5 rounded-full font-bold tabular-nums ${isFees ? 'bg-[#34C759] text-white' : 'bg-[#007AFF]/10 text-[#007AFF]'}`}>
                           {u.loginId}
                         </span>
-                        <span className="block text-gray-400 text-[9px] mt-0.5">Pass: {u.dateOfBirth}</span>
+                        <span className="block text-[#86868B] text-[10px] mt-0.5 tabular-nums">Pass: {u.dateOfBirth}</span>
                       </div>
                     </button>
                   );
@@ -193,49 +193,48 @@ export function LoginModal({ onOpenCreateHostel }: Props) {
             </div>
           </div>
 
-          <div className="pt-4 border-t border-white/10 flex items-center justify-between text-[11px] text-gray-400">
-            <span>Student-First Hostel Governance</span>
+          <div className="pt-4 border-t border-[rgba(0,0,0,0.06)] flex items-center justify-between text-[12px] text-[#86868B]">
+            <span>Student-First Governance</span>
             <button
               onClick={onOpenCreateHostel}
-              className="text-amber-300 hover:text-white font-semibold flex items-center gap-1"
+              className="text-[#007AFF] hover:underline font-semibold flex items-center gap-1 apple-press"
             >
-              <Plus className="w-3.5 h-3.5" />
+              <Plus className="w-3.5 h-3.5" strokeWidth={2} />
               <span>Create New Hostel</span>
             </button>
           </div>
         </div>
 
         {/* Right Side: Login Form */}
-        <div className="p-6 sm:p-8 flex flex-col justify-center space-y-5">
+        <div className="p-6 sm:p-8 flex flex-col justify-center space-y-5 bg-white">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-2xl font-bold text-gray-900">Sign In to Hostel</h2>
-              <p className="text-xs text-gray-500 mt-1">
-                Enter your Student ID or Incharge ID and your Date of Birth as password.
+              <h2 className="text-2xl font-bold tracking-tight text-[#1D1D1F]">Sign In to Hostel</h2>
+              <p className="text-[13px] text-[#86868B] mt-1">
+                Enter your Student or Incharge ID and Date of Birth as password.
               </p>
             </div>
             <button
               type="button"
               onClick={openSettings}
-              className="p-2 text-gray-500 hover:text-gray-900 hover:bg-gray-100 rounded-xl transition-colors flex items-center gap-1.5 text-xs font-semibold"
-              title="Settings & System Preferences (Alt+S or Ctrl+,)"
+              className="w-9 h-9 rounded-full bg-[#E8E8ED]/70 hover:bg-[#E8E8ED] text-[#1D1D1F] flex items-center justify-center transition-colors apple-press"
+              title="Settings & System Preferences (⌘,)"
             >
-              <Settings className="w-4 h-4 text-blue-600" />
-              <span className="hidden sm:inline">Settings</span>
+              <Settings className="w-4 h-4 text-[#86868B]" strokeWidth={1.75} />
             </button>
           </div>
 
           {(errorMsg || loginError) && (
-            <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-start gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>{errorMsg || loginError}</span>
+            <div className="p-3.5 rounded-2xl bg-[#FF3B30]/8 border border-[#FF3B30]/20 text-[#FF3B30] text-[12px] flex items-start gap-2.5">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" strokeWidth={1.75} />
+              <span className="font-medium">{errorMsg || loginError}</span>
             </div>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-xs font-bold text-gray-700 uppercase mb-1">
-                Login ID (Student ID / Incharge ID):
+              <label className="block text-[11px] font-semibold text-[#86868B] uppercase tracking-wider mb-1">
+                Login ID (Student ID / Incharge ID)
               </label>
               <div className="relative">
                 <input
@@ -244,17 +243,17 @@ export function LoginModal({ onOpenCreateHostel }: Props) {
                   placeholder="e.g. WARDEN-01, INC-FEES, STU-101"
                   value={loginId}
                   onChange={(e) => setLoginId(e.target.value.toUpperCase())}
-                  className="w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm font-mono focus:ring-2 focus:ring-blue-600 bg-white"
+                  className="w-full bg-[#F5F5F7] border border-[rgba(0,0,0,0.08)] rounded-xl px-3.5 py-2.5 text-[14px] font-mono text-[#1D1D1F] focus:ring-2 focus:ring-[#007AFF]/25 focus:bg-white focus:border-[#007AFF] transition-all tabular-nums"
                 />
               </div>
-              <span className="text-[10px] text-gray-400 mt-0.5 block">
-                Examples: WARDEN-01 (Chief Warden), INC-FEES (Fee Incharge), STU-101 (Student)
+              <span className="text-[11px] text-[#86868B] mt-1 block">
+                Examples: WARDEN-01 (Warden), INC-FEES (Fee Head), STU-101 (Student)
               </span>
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-gray-700 uppercase mb-1">
-                Password = Date of Birth (YYYY-MM-DD):
+              <label className="block text-[11px] font-semibold text-[#86868B] uppercase tracking-wider mb-1">
+                Password = Date of Birth (YYYY-MM-DD)
               </label>
               <div className="relative">
                 <input
@@ -263,12 +262,12 @@ export function LoginModal({ onOpenCreateHostel }: Props) {
                   placeholder="YYYY-MM-DD (e.g. 2005-04-12)"
                   value={dobPassword}
                   onChange={(e) => setDobPassword(e.target.value)}
-                  className="w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm font-mono focus:ring-2 focus:ring-blue-600 bg-white"
+                  className="w-full bg-[#F5F5F7] border border-[rgba(0,0,0,0.08)] rounded-xl px-3.5 py-2.5 text-[14px] font-mono text-[#1D1D1F] focus:ring-2 focus:ring-[#007AFF]/25 focus:bg-white focus:border-[#007AFF] transition-all tabular-nums"
                 />
               </div>
-              <div className="flex items-center justify-between mt-1">
-                <span className="text-[10px] text-emerald-700 font-semibold">
-                  Rule: Password is always the user&apos;s Date of Birth.
+              <div className="flex items-center justify-between mt-1.5">
+                <span className="text-[11px] text-[#34C759] font-medium">
+                  Rule: Password is always the registered Date of Birth.
                 </span>
                 <button
                   type="button"
@@ -276,9 +275,9 @@ export function LoginModal({ onOpenCreateHostel }: Props) {
                     setResetIdInput(loginId);
                     setShowForgotModal(true);
                   }}
-                  className="text-[11px] font-bold text-blue-600 hover:text-blue-800 hover:underline flex items-center gap-1"
+                  className="text-[12px] font-semibold text-[#007AFF] hover:underline flex items-center gap-1 apple-press"
                 >
-                  <Lock className="w-3 h-3" />
+                  <Lock className="w-3 h-3" strokeWidth={1.75} />
                   <span>Forgot Password?</span>
                 </button>
               </div>
@@ -286,18 +285,18 @@ export function LoginModal({ onOpenCreateHostel }: Props) {
 
             <button
               type="submit"
-              className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl text-sm shadow-md shadow-blue-500/20 transition-all flex items-center justify-center gap-2"
+              className="apple-btn-blue w-full py-3 text-[14px] font-semibold rounded-full shadow-apple-sm transition-all flex items-center justify-center gap-2 apple-press"
             >
-              <LogIn className="w-4 h-4" />
+              <LogIn className="w-4 h-4" strokeWidth={2} />
               <span>Sign In to Dashboard</span>
             </button>
           </form>
 
-          <div className="pt-2 text-center text-xs text-gray-500">
+          <div className="pt-2 text-center text-[12px] text-[#86868B]">
             <span>Are you a Chief Warden setting up a new hostel? </span>
             <button
               onClick={onOpenCreateHostel}
-              className="font-bold text-blue-600 hover:text-blue-800 underline"
+              className="font-semibold text-[#007AFF] hover:underline"
             >
               Create Hostel Wizard
             </button>

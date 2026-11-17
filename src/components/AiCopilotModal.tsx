@@ -299,79 +299,79 @@ export function AiCopilotModal({ isOpen, onClose, initialPrompt }: Props) {
         onClick={onClose}
       />
 
-      {/* Main Drawer / Modal */}
+      {/* Main Apple Intelligence Sheet / Drawer */}
       <div 
-        className={`bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-purple-200/80 flex flex-col pointer-events-auto overflow-hidden transition-all duration-200 w-full ${
+        className={`apple-glass-elevated rounded-t-3xl sm:rounded-3xl shadow-apple-modal border border-[rgba(0,0,0,0.08)] flex flex-col pointer-events-auto overflow-hidden transition-all duration-300 w-full font-apple ${
           isExpanded 
-            ? 'sm:w-[650px] h-[92vh] sm:h-[800px]' 
-            : 'sm:w-[460px] h-[85vh] sm:h-[620px]'
+            ? 'sm:w-[680px] h-[92vh] sm:h-[800px]' 
+            : 'sm:w-[480px] h-[85vh] sm:h-[640px]'
         }`}
       >
-        {/* Header */}
-        <div className="bg-gradient-to-r from-purple-800 via-indigo-800 to-slate-900 text-white p-4 shrink-0 flex items-center justify-between shadow-sm">
+        {/* Apple Intelligence Header */}
+        <div className="px-4 py-3.5 border-b border-[rgba(0,0,0,0.06)] bg-white/70 backdrop-blur-md shrink-0 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-purple-500/30 border border-purple-400/40 flex items-center justify-center shadow-xs">
-              <Sparkles className="w-4 h-4 text-purple-300 animate-pulse" />
+            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#AF52DE]/20 via-[#007AFF]/15 to-[#34C759]/20 border border-[#AF52DE]/25 flex items-center justify-center shadow-2xs">
+              <Sparkles className="w-4 h-4 text-[#AF52DE]" strokeWidth={1.75} />
             </div>
             <div>
               <div className="flex items-center gap-1.5">
-                <h3 className="font-bold text-sm text-white">HostelVoice AI Copilot</h3>
-                <span className="text-[10px] bg-purple-400/20 text-purple-200 border border-purple-400/30 px-1.5 py-0.2 rounded font-mono">
-                  Unrestricted
+                <h3 className="font-semibold text-[15px] tracking-tight text-[#1D1D1F]">HostelVoice Intelligence</h3>
+                <span className="text-[10px] bg-[#AF52DE]/10 text-[#AF52DE] border border-[#AF52DE]/20 px-2 py-0.2 rounded-full font-medium">
+                  Active
                 </span>
               </div>
-              <p className="text-[11px] text-purple-200/80 truncate max-w-[220px]">
-                Active persona: <strong>{currentUser.name}</strong> ({currentUser.roleTitle.split(' ')[0]})
+              <p className="text-[11px] text-[#86868B] truncate max-w-[240px]">
+                Active persona: <strong className="text-[#1D1D1F] font-semibold">{currentUser.name}</strong> ({currentUser.roleTitle.split(' ')[0]})
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-1 text-purple-200">
+          <div className="flex items-center gap-1 text-[#86868B]">
             <button
               onClick={() => {
                 onClose();
                 openSettings();
               }}
-              className="p-1.5 rounded-lg hover:bg-white/10 hover:text-white transition-colors"
+              className="w-7 h-7 rounded-full hover:bg-[#E8E8ED] hover:text-[#1D1D1F] flex items-center justify-center transition-colors apple-press"
               title="Configure Gemini API Key in Settings"
             >
-              <SettingsIcon className="w-4 h-4" />
+              <SettingsIcon className="w-3.5 h-3.5" strokeWidth={1.75} />
             </button>
             <button
               onClick={() => setIsExpanded(!isExpanded)}
-              className="p-1.5 rounded-lg hover:bg-white/10 hover:text-white transition-colors hidden sm:block"
+              className="w-7 h-7 rounded-full hover:bg-[#E8E8ED] hover:text-[#1D1D1F] flex items-center justify-center transition-colors hidden sm:flex apple-press"
               title={isExpanded ? 'Restore Size' : 'Expand Width'}
             >
-              {isExpanded ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+              {isExpanded ? <Minimize2 className="w-3.5 h-3.5" strokeWidth={1.75} /> : <Maximize2 className="w-3.5 h-3.5" strokeWidth={1.75} />}
             </button>
             <button
               onClick={() => setMessages([])}
-              className="p-1.5 rounded-lg hover:bg-white/10 hover:text-white transition-colors"
+              className="w-7 h-7 rounded-full hover:bg-[#E8E8ED] hover:text-[#1D1D1F] flex items-center justify-center transition-colors apple-press"
               title="Clear Chat Conversation"
             >
-              <RotateCcw className="w-4 h-4" />
+              <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} />
             </button>
             <button
               onClick={onClose}
-              className="p-1.5 rounded-lg hover:bg-white/10 hover:text-white transition-colors ml-1"
+              className="w-7 h-7 rounded-full hover:bg-[#E8E8ED] hover:text-[#1D1D1F] flex items-center justify-center transition-colors ml-1 apple-press"
               title="Close AI Assistant"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4" strokeWidth={1.75} />
             </button>
           </div>
         </div>
 
-        {/* Quick Suggestion Chips */}
-        <div className="px-3 py-2 bg-purple-50/70 border-b border-purple-100 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
-          <span className="text-[10px] font-bold text-purple-900 shrink-0 uppercase tracking-wider flex items-center gap-1">
-            <Zap className="w-3 h-3 text-purple-600" />
+        {/* Quick Suggestion Chips (Apple Inset Row) */}
+        <div className="px-3 py-2 bg-[#F5F5F7]/80 border-b border-[rgba(0,0,0,0.05)] flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
+          <span className="text-[10px] font-semibold text-[#86868B] shrink-0 uppercase tracking-wider flex items-center gap-1">
+            <Zap className="w-3 h-3 text-[#FF9500]" strokeWidth={1.75} />
             Suggested:
           </span>
           {getPromptSuggestions().map((sug, idx) => (
             <button
               key={idx}
               onClick={() => handleSendMessage(sug)}
-              className="text-[11px] text-purple-800 bg-white hover:bg-purple-100/80 border border-purple-200 px-2.5 py-1 rounded-full whitespace-nowrap transition-all font-medium shrink-0 shadow-2xs"
+              className="text-[11px] text-[#1D1D1F] bg-white hover:bg-[#E8E8ED] border border-[rgba(0,0,0,0.06)] px-2.5 py-1 rounded-full whitespace-nowrap transition-all font-medium shrink-0 shadow-apple-sm apple-press"
             >
               {sug}
             </button>
@@ -379,27 +379,27 @@ export function AiCopilotModal({ isOpen, onClose, initialPrompt }: Props) {
         </div>
 
         {/* Message Thread */}
-        <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-4 overscroll-contain bg-slate-50/50">
+        <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-3.5 overscroll-contain bg-[#F5F5F7]/40">
           {messages.map(msg => (
             <div
               key={msg.id}
               className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'}`}
             >
               <div
-                className={`max-w-[88%] rounded-2xl p-3.5 text-xs shadow-xs leading-relaxed space-y-1.5 ${
+                className={`max-w-[88%] rounded-2xl p-3.5 text-[13px] leading-relaxed space-y-1.5 ${
                   msg.role === 'user'
-                    ? 'bg-purple-700 text-white rounded-tr-none'
-                    : 'bg-white text-gray-800 border border-gray-200/80 rounded-tl-none'
+                    ? 'bg-[#007AFF] text-white shadow-apple-sm rounded-tr-xs'
+                    : 'bg-white text-[#1D1D1F] border border-[rgba(0,0,0,0.06)] shadow-apple rounded-tl-xs'
                 }`}
               >
-                <div className="flex items-center justify-between gap-4 border-b pb-1 mb-1 opacity-75 text-[10px]">
+                <div className="flex items-center justify-between gap-4 border-b border-black/5 pb-1 mb-1 opacity-70 text-[10px]">
                   <span className="font-semibold flex items-center gap-1">
-                    {msg.role === 'user' ? 'You' : 'HostelVoice AI'}
+                    {msg.role === 'user' ? 'You' : 'HostelVoice Intelligence'}
                   </span>
-                  <span>{msg.timestamp}</span>
+                  <span className="tabular-nums">{msg.timestamp}</span>
                 </div>
 
-                <div className="font-sans text-xs space-y-1">
+                <div className="font-apple text-[13px] space-y-1">
                   {renderFormattedMessage(msg.content, msg.role)}
                 </div>
 
@@ -407,16 +407,16 @@ export function AiCopilotModal({ isOpen, onClose, initialPrompt }: Props) {
                   <div className="flex justify-end pt-1">
                     <button
                       onClick={() => handleCopy(msg.content, msg.id)}
-                      className="text-[10px] text-purple-700 hover:text-purple-900 flex items-center gap-1 bg-purple-50 hover:bg-purple-100 px-2 py-0.5 rounded transition-colors"
+                      className="text-[11px] text-[#007AFF] hover:text-[#0066D6] flex items-center gap-1 bg-[#007AFF]/8 hover:bg-[#007AFF]/15 px-2.5 py-0.5 rounded-full transition-colors font-medium apple-press"
                     >
                       {copiedId === msg.id ? (
                         <>
-                          <Check className="w-3 h-3 text-emerald-600" />
-                          <span className="text-emerald-700 font-semibold">Copied!</span>
+                          <Check className="w-3 h-3 text-[#34C759]" strokeWidth={2} />
+                          <span className="text-[#34C759] font-semibold">Copied!</span>
                         </>
                       ) : (
                         <>
-                          <Copy className="w-3 h-3" />
+                          <Copy className="w-3 h-3" strokeWidth={1.75} />
                           <span>Copy Text</span>
                         </>
                       )}
@@ -428,17 +428,17 @@ export function AiCopilotModal({ isOpen, onClose, initialPrompt }: Props) {
           ))}
 
           {isLoading && (
-            <div className="flex items-center gap-2 text-xs text-purple-700 bg-white p-3 rounded-2xl w-fit border border-purple-100 shadow-2xs">
-              <Sparkles className="w-4 h-4 text-purple-600 animate-spin" />
-              <span>HostelVoice AI is thinking and formulating response...</span>
+            <div className="flex items-center gap-2 text-xs text-[#007AFF] bg-white p-3 rounded-2xl w-fit border border-[rgba(0,0,0,0.06)] shadow-apple">
+              <Sparkles className="w-4 h-4 text-[#007AFF] animate-spin" strokeWidth={1.75} />
+              <span>HostelVoice Intelligence is processing...</span>
             </div>
           )}
 
           <div ref={messagesEndRef} />
         </div>
 
-        {/* Input Bar */}
-        <div className="p-3 bg-white border-t border-gray-100 shrink-0">
+        {/* Input Bar (Apple Glass Inset) */}
+        <div className="p-3 bg-white/80 backdrop-blur-md border-t border-[rgba(0,0,0,0.06)] shrink-0">
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -458,20 +458,20 @@ export function AiCopilotModal({ isOpen, onClose, initialPrompt }: Props) {
                 }
               }}
               placeholder={getRoleSpecificPlaceholder(currentUser.role, currentUser.name)}
-              className="flex-1 resize-none rounded-xl border border-gray-200 p-2.5 text-xs text-gray-900 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent placeholder:text-gray-400"
+              className="flex-1 resize-none rounded-xl bg-[#F5F5F7] border border-[rgba(0,0,0,0.08)] p-2.5 text-[13px] text-[#1D1D1F] focus:outline-none focus:ring-2 focus:ring-[#007AFF]/25 focus:bg-white focus:border-[#007AFF] placeholder:text-[#86868B] transition-all"
             />
             <button
               type="submit"
               disabled={isLoading || !inputText.trim()}
-              className="bg-purple-700 hover:bg-purple-800 disabled:opacity-50 text-white p-2.5 rounded-xl transition-all shadow-md shrink-0 flex items-center justify-center"
+              className="bg-[#007AFF] hover:bg-[#0066D6] disabled:opacity-40 text-white w-9 h-9 rounded-full transition-all shadow-apple-sm shrink-0 flex items-center justify-center apple-press"
               title="Send Prompt (Enter)"
             >
-              <Send className="w-4 h-4" />
+              <Send className="w-4 h-4" strokeWidth={2} />
             </button>
           </form>
-          <div className="flex items-center justify-between text-[10px] text-gray-400 px-1 pt-1.5">
-            <span>Powered by Gemini & Hostel Neural Engine</span>
-            <span>Shift+Enter for new line • Alt+A to toggle</span>
+          <div className="flex items-center justify-between text-[11px] text-[#86868B] px-1 pt-1.5">
+            <span>Powered by Apple Neural Architecture & Gemini</span>
+            <span>Shift+Enter for newline • ⌥A to toggle</span>
           </div>
         </div>
       </div>
