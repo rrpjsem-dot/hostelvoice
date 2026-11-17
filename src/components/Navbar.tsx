@@ -191,41 +191,47 @@ export function Navbar({ onOpenCreateHostel }: Props) {
 
               {/* Notification dropdown */}
               {showNotificationPopup && (
-                <div className="absolute right-0 mt-2 w-80 bg-white rounded-xl shadow-xl border border-gray-200 py-3 px-4 z-50 text-sm">
-                  <div className="flex items-center justify-between border-b pb-2 mb-2">
-                    <span className="font-semibold text-gray-900 flex items-center gap-1.5">
-                      <AlertTriangle className="w-4 h-4 text-amber-500" />
-                      Hostel SLA & Grievance Alerts
-                    </span>
-                    <span className="text-xs text-gray-400">{breachedCount} breached</span>
-                  </div>
+                <>
+                  <div 
+                    className="fixed inset-0 z-40 bg-black/10" 
+                    onClick={() => setShowNotificationPopup(false)} 
+                  />
+                  <div className="absolute right-0 mt-2 w-80 sm:w-88 bg-white rounded-2xl shadow-2xl border border-gray-200 py-3 px-4 z-50 text-sm max-h-[80vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-100">
+                    <div className="flex items-center justify-between border-b pb-2 mb-2 shrink-0">
+                      <span className="font-semibold text-gray-900 flex items-center gap-1.5">
+                        <AlertTriangle className="w-4 h-4 text-amber-500" />
+                        Hostel SLA & Grievance Alerts
+                      </span>
+                      <span className="text-xs text-gray-400 font-mono">{breachedCount} breached</span>
+                    </div>
 
-                  <div className="space-y-2 max-h-60 overflow-y-auto">
-                    {breachedCount === 0 ? (
-                      <p className="text-xs text-gray-500 py-2 text-center">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-500 inline mr-1" />
-                        No neglected complaints right now!
-                      </p>
-                    ) : (
-                      complaints
-                        .filter(c => c.isBreached && c.status !== 'resolved')
-                        .map(comp => (
-                          <div key={comp.id} className="p-2 rounded-lg bg-red-50/70 border border-red-100 text-xs">
-                            <div className="flex items-center justify-between font-semibold text-red-900">
-                              <span>{comp.ticketNumber}</span>
-                              <span className="text-[10px] bg-red-200 text-red-800 px-1.5 py-0.2 rounded">
-                                ⚠️ SLA Breached
-                              </span>
+                    <div className="space-y-2 flex-1 min-h-0 overflow-y-auto pr-1">
+                      {breachedCount === 0 ? (
+                        <p className="text-xs text-gray-500 py-4 text-center">
+                          <CheckCircle2 className="w-4 h-4 text-emerald-500 inline mr-1" />
+                          No neglected complaints right now!
+                        </p>
+                      ) : (
+                        complaints
+                          .filter(c => c.isBreached && c.status !== 'resolved')
+                          .map(comp => (
+                            <div key={comp.id} className="p-2.5 rounded-xl bg-red-50/70 border border-red-100 text-xs">
+                              <div className="flex items-center justify-between font-semibold text-red-900">
+                                <span>{comp.ticketNumber}</span>
+                                <span className="text-[10px] bg-red-200 text-red-800 px-1.5 py-0.5 rounded-md font-medium">
+                                  ⚠️ SLA Breached
+                                </span>
+                              </div>
+                              <p className="text-gray-700 line-clamp-1 mt-0.5">{comp.title}</p>
+                              <p className="text-[10px] text-gray-500 mt-1">
+                                Target: {comp.assignedInchargeName.split('(')[0]}
+                              </p>
                             </div>
-                            <p className="text-gray-700 line-clamp-1 mt-0.5">{comp.title}</p>
-                            <p className="text-[10px] text-gray-500 mt-1">
-                              Target: {comp.assignedInchargeName.split('(')[0]}
-                            </p>
-                          </div>
-                        ))
-                    )}
+                          ))
+                      )}
+                    </div>
                   </div>
-                </div>
+                </>
               )}
             </div>
 
@@ -266,75 +272,110 @@ export function Navbar({ onOpenCreateHostel }: Props) {
 
               {/* Dropdown to switch or view profile */}
               {showRoleDropdown && (
-                <div className="absolute right-0 mt-2 w-72 bg-white rounded-xl shadow-xl border border-gray-200 py-2 z-50">
-                  <div className="px-4 py-2 border-b border-gray-100">
-                    <p className="text-xs font-semibold text-gray-900">{currentUser.name}</p>
-                    <p className="text-[11px] text-gray-500 font-mono">
-                      Login ID: <strong>{currentUser.loginId}</strong> • Password (DOB): <strong>{currentUser.dateOfBirth}</strong>
-                    </p>
-                    {currentUser.role === 'student' && (
-                      <p className="text-[11px] text-blue-600 font-medium mt-0.5">
-                        Room {currentUser.roomNumber}, {currentUser.block} • Age: {currentUser.age} yrs
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="px-2 py-1.5">
-                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider px-2 py-1">
-                      Switch Active Account
-                    </p>
-                    {users.map(u => (
-                      <button
-                        key={u.id}
-                        onClick={() => {
-                          switchUser(u.id);
-                          setShowRoleDropdown(false);
-                        }}
-                        className={`w-full text-left px-3 py-2 rounded-lg text-xs flex items-center gap-2.5 transition-colors ${
-                          u.id === currentUser.id ? 'bg-blue-50 font-semibold text-blue-900' : 'hover:bg-gray-50 text-gray-700'
-                        }`}
-                      >
-                        <div className="w-6 h-6 rounded-full overflow-hidden shrink-0">
-                          <img src={u.avatar} alt={u.name} className="w-full h-full object-cover" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="truncate font-medium">{u.name} ({u.loginId})</div>
-                          <div className="text-[10px] text-gray-500 truncate">Pass: {u.dateOfBirth}</div>
-                        </div>
-                        {u.id === currentUser.id && <CheckCircle2 className="w-3.5 h-3.5 text-blue-600" />}
-                      </button>
-                    ))}
-                  </div>
-
-                  <div className="p-2 border-t border-gray-100 space-y-1">
-                    <button
-                      onClick={() => {
-                        setShowRoleDropdown(false);
-                        openSettings();
-                      }}
-                      className="w-full text-left px-3 py-2 rounded-lg text-xs text-gray-700 hover:bg-gray-100 font-semibold flex items-center justify-between transition-colors"
-                    >
-                      <div className="flex items-center gap-2">
-                        <Settings className="w-4 h-4 text-blue-600" />
-                        <span>Settings & Preferences</span>
+                <>
+                  <div 
+                    className="fixed inset-0 z-40 bg-black/10" 
+                    onClick={() => setShowRoleDropdown(false)} 
+                  />
+                  <div className="absolute right-0 mt-2 w-80 sm:w-88 bg-white rounded-2xl shadow-2xl border border-gray-200 z-50 max-h-[min(82vh,620px)] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-100">
+                    {/* Header - Current Active User Info */}
+                    <div className="px-4 py-3 border-b border-gray-100 shrink-0 bg-slate-50/80">
+                      <div className="flex items-center justify-between">
+                        <p className="text-xs font-bold text-gray-900 truncate">{currentUser.name}</p>
+                        <span className="text-[10px] font-mono font-medium px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200">
+                          {currentUser.loginId}
+                        </span>
                       </div>
-                      <kbd className="font-mono text-[9px] bg-gray-100 text-gray-400 px-1 py-0.5 rounded border border-gray-200">
-                        Alt+S
-                      </kbd>
-                    </button>
+                      <p className="text-[11px] text-gray-500 font-mono mt-0.5">
+                        Password (DOB): <strong>{currentUser.dateOfBirth}</strong>
+                      </p>
+                      {currentUser.role === 'student' && (
+                        <p className="text-[11px] text-blue-600 font-medium mt-0.5">
+                          Room {currentUser.roomNumber}, {currentUser.block} • Age: {currentUser.age} yrs
+                        </p>
+                      )}
+                    </div>
 
-                    <button
-                      onClick={() => {
-                        setShowRoleDropdown(false);
-                        logout();
-                      }}
-                      className="w-full text-left px-3 py-2 rounded-lg text-xs text-red-600 hover:bg-red-50 font-semibold flex items-center gap-2"
-                    >
-                      <LogOut className="w-4 h-4" />
-                      <span>Sign Out to Login Screen</span>
-                    </button>
+                    {/* Scrollable Accounts List */}
+                    <div className="px-2 py-2 overflow-y-auto flex-1 min-h-0 overscroll-contain">
+                      <div className="flex items-center justify-between px-2 pb-1.5 pt-0.5 sticky top-0 bg-white/95 backdrop-blur-xs z-10 border-b border-gray-100/80 mb-1">
+                        <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                          Switch Active Account ({users.length})
+                        </span>
+                        <span className="text-[9px] text-blue-600 font-medium bg-blue-50 px-1.5 py-0.5 rounded-full">
+                          ↕ Scroll to view all
+                        </span>
+                      </div>
+                      
+                      <div className="space-y-1">
+                        {users.map(u => (
+                          <button
+                            key={u.id}
+                            onClick={() => {
+                              switchUser(u.id);
+                              setShowRoleDropdown(false);
+                            }}
+                            className={`w-full text-left px-3 py-2 rounded-xl text-xs flex items-center gap-2.5 transition-colors ${
+                              u.id === currentUser.id 
+                                ? 'bg-blue-50 font-semibold text-blue-900 ring-1 ring-blue-200' 
+                                : 'hover:bg-gray-100/80 text-gray-700'
+                            }`}
+                          >
+                            <div className="w-7 h-7 rounded-full overflow-hidden shrink-0 border border-gray-200 shadow-2xs">
+                              <img src={u.avatar} alt={u.name} className="w-full h-full object-cover" />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="truncate font-medium flex items-center justify-between gap-1">
+                                <span className="truncate">{u.name}</span>
+                                <span className="text-[10px] font-mono text-gray-500 font-normal shrink-0">({u.loginId})</span>
+                              </div>
+                              <div className="text-[10px] text-gray-500 truncate flex items-center gap-1.5">
+                                <span>Pass: {u.dateOfBirth}</span>
+                                {u.roleTitle && (
+                                  <>
+                                    <span>•</span>
+                                    <span className="truncate text-gray-400">{u.roleTitle.split(' ')[0]}</span>
+                                  </>
+                                )}
+                              </div>
+                            </div>
+                            {u.id === currentUser.id && <CheckCircle2 className="w-4 h-4 text-blue-600 shrink-0" />}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Footer - Pinned Actions */}
+                    <div className="p-2 border-t border-gray-100 space-y-1 shrink-0 bg-slate-50/90">
+                      <button
+                        onClick={() => {
+                          setShowRoleDropdown(false);
+                          openSettings();
+                        }}
+                        className="w-full text-left px-3 py-2 rounded-lg text-xs text-gray-700 hover:bg-gray-200/70 font-semibold flex items-center justify-between transition-colors"
+                      >
+                        <div className="flex items-center gap-2">
+                          <Settings className="w-4 h-4 text-blue-600" />
+                          <span>Settings & Preferences</span>
+                        </div>
+                        <kbd className="font-mono text-[9px] bg-white text-gray-500 px-1.5 py-0.5 rounded border border-gray-300 shadow-2xs">
+                          Alt+S
+                        </kbd>
+                      </button>
+
+                      <button
+                        onClick={() => {
+                          setShowRoleDropdown(false);
+                          logout();
+                        }}
+                        className="w-full text-left px-3 py-2 rounded-lg text-xs text-red-600 hover:bg-red-100/70 font-semibold flex items-center gap-2 transition-colors"
+                      >
+                        <LogOut className="w-4 h-4" />
+                        <span>Sign Out to Login Screen</span>
+                      </button>
+                    </div>
                   </div>
-                </div>
+                </>
               )}
             </div>
           </div>
