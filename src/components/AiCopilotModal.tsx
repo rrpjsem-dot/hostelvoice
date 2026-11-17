@@ -25,6 +25,52 @@ interface Props {
   initialPrompt?: string;
 }
 
+function getRoleSpecificGreeting(user: any, hostelName: string): string {
+  switch (user.role) {
+    case 'maintenance_incharge':
+      return `⚡ Hello **Mr. ${user.name}**! I am your **Electrical & Facilities Maintenance Copilot**.\n\nI have complete awareness of **${hostelName}** utility panels, geysers, and maintenance tickets.\n\n• **Electrical Diagnosis**: 3-phase MCB trip analysis, breaker resets, load balancing\n• **Geysers & Boilers**: Immersion heating elements, water temperature calibration\n• **Repair Action Notes**: Draft concise technical resolution notes to close tickets\n• **SLA Tracking**: Resolve high-priority tickets within standard 4-hour window\n\nWhat equipment or repair task shall we address?`;
+
+    case 'mess_incharge':
+      return `🍳 Hello **Mess & Catering Head ${user.name}**! I am your **Kitchen Operations & Diet Copilot**.\n\n• **Diet Plans**: High-protein, balanced meal plans for 220 residents\n• **Grocery Estimation**: Smart quantities factoring student meal skips\n• **Food Grievances**: Courteous, professional action notes for meal feedback\n• **Food Inspections**: Hygiene standards, oil freshness, and temperature checks\n\nHow can I help with kitchen operations today?`;
+
+    case 'cleaning_incharge':
+      return `🧹 Hello **Housekeeping Incharge ${user.name}**! I am your **Sanitation & Hygiene Copilot**.\n\n• **Staff Dispatch**: Daily room cleaning assignments for your housekeeping team\n• **Chemical Dilution**: Safe mixing ratios for floor phenyl, bleach, and sanitizers\n• **Washroom Maintenance**: Floor drain unclogging and odor prevention protocols\n• **Ticket Verification**: Inspection completion notes for student room cleaning\n\nHow can I assist housekeeping management today?`;
+
+    case 'security_guard':
+      return `🛡️ Hello **Security Officer ${user.name}**! I am your **Main Gate Security Copilot**.\n\n• **Gate Clearance**: Verifying 21+ adult resident digital outpass codes\n• **Curfew Monitoring**: Logging late arrivals past 21:30 evening curfew\n• **Visitor Control**: Identity verification protocols and reception room rules\n• **Perimeter Security**: Patrol routines and 24/7 emergency dispatch\n\nWhat gate protocol or security check can I help you with?`;
+
+    case 'fees_incharge':
+      return `💳 Hello **Accounts & Fee Incharge ${user.name}**! I am your **Financial Audit & Fee Copilot**.\n\n• **Payment Reminders**: Draft polite WhatsApp & SMS reminders to students\n• **Bank Reconciliation**: Verifying 12-digit UPI UTR transaction numbers\n• **Official Receipts**: Generating digitally stamped fee certificates\n• **Concession Audits**: Criteria for reviewing student installment requests\n\nWhat fee record would you like to review?`;
+
+    case 'chief_warden':
+      return `👑 Hello **Chief Warden / Rector ${user.name}**! I am your **Hostel Governance & Oversight Copilot**.\n\n• **Official Circulars**: Draft institutional notices, decorum rules, and directives\n• **SLA Governance**: Monitor delinquent incharge queues & enforce contractor penalties\n• **Room Allocation**: Balance student bed placements across units and years\n• **Expenditure Review**: Review grocery indents and annual hostel budgets\n\nWhat administrative directive or oversight task shall we work on?`;
+
+    case 'student':
+    default:
+      return `👋 Hello **${user.name}**! I am your **Student Living & Academic Copilot**.\n\n• **Complaints & Repairs**: Polish broken utility or mess tickets with 4-hr SLA\n• **Gate Passes**: Instant 21+ digital outpass clearance for errands or weekend visits\n• **Mess & Menus**: Check today's meal schedule and vote in weekend dish polls\n• **Hostel Living**: Quiet study hours (after 22:00) and roommate dispute tips\n\nWhat can I help you with in the hostel today?`;
+  }
+}
+
+function getRoleSpecificPlaceholder(role: string, name: string): string {
+  const firstName = name.split(' ')[0];
+  switch (role) {
+    case 'maintenance_incharge':
+      return `Ask electrical troubleshooting, geyser diagnostics, repair notes as ${firstName}...`;
+    case 'mess_incharge':
+      return `Ask diet plans, grocery calculations, kitchen advice as ${firstName}...`;
+    case 'cleaning_incharge':
+      return `Ask cleaning schedules, chemical dilution ratios, room dispatch as ${firstName}...`;
+    case 'security_guard':
+      return `Ask gate pass checks, curfew rules, visitor protocol as ${firstName}...`;
+    case 'fees_incharge':
+      return `Ask UPI UTR verification, fee reminders, receipt drafts as ${firstName}...`;
+    case 'chief_warden':
+      return `Ask notice drafting, SLA penalties, room planning as ${firstName}...`;
+    default:
+      return `Ask room facilities, mess menu, outpasses, complaints as ${firstName}...`;
+  }
+}
+
 export function AiCopilotModal({ isOpen, onClose, initialPrompt }: Props) {
   const { currentUser, hostel, complaints, rooms, openSettings, gatewayConfig } = useApp();
   
@@ -37,13 +83,13 @@ export function AiCopilotModal({ isOpen, onClose, initialPrompt }: Props) {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
-  // Initialize greeting based on current persona
+  // Initialize greeting strictly tailored to current persona
   useEffect(() => {
     if (currentUser) {
       const greeting: AiChatMessage = {
         id: `greet_${currentUser.id}`,
         role: 'assistant',
-        content: `👋 Hello **${currentUser.name}**! I am your **HostelVoice AI Copilot**.\n\nI have complete contextual awareness of **${hostel.name}** and your role as **${currentUser.roleTitle}**.\n\nYou can ask me to draft notices, polish complaints, calculate kitchen groceries, check mess timings, or answer any questions!`,
+        content: getRoleSpecificGreeting(currentUser, hostel.name),
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       };
       setMessages([greeting]);
@@ -411,7 +457,7 @@ export function AiCopilotModal({ isOpen, onClose, initialPrompt }: Props) {
                   handleSendMessage();
                 }
               }}
-              placeholder={`Ask anything as ${currentUser.name.split(' ')[0]} (e.g. polish a notice, diet tips, complaint formatting)...`}
+              placeholder={getRoleSpecificPlaceholder(currentUser.role, currentUser.name)}
               className="flex-1 resize-none rounded-xl border border-gray-200 p-2.5 text-xs text-gray-900 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent placeholder:text-gray-400"
             />
             <button

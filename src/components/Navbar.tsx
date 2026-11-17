@@ -305,33 +305,51 @@ export function Navbar({ onOpenCreateHostel }: Props) {
                     className="fixed inset-0 z-40 bg-black/10" 
                     onClick={() => setShowRoleDropdown(false)} 
                   />
-                  <div className="absolute right-0 mt-2 w-80 sm:w-88 bg-white rounded-2xl shadow-2xl border border-gray-200 z-50 max-h-[calc(100vh-120px)] flex flex-col overflow-y-auto overscroll-contain animate-in fade-in zoom-in-95 duration-100">
-                    {/* Header - Current Active User Info */}
-                    <div className="px-4 py-2.5 border-b border-gray-100 shrink-0 bg-slate-50/90 sticky top-0 z-20">
-                      <div className="flex items-center justify-between">
-                        <p className="text-xs font-bold text-gray-900 truncate">{currentUser.name}</p>
-                        <span className="text-[10px] font-mono font-medium px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200">
-                          {currentUser.loginId}
-                        </span>
+                  <div className="absolute right-0 mt-2 w-80 sm:w-88 bg-white rounded-2xl shadow-2xl border border-gray-200 z-50 max-h-[min(520px,calc(100vh-80px))] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-100">
+                    {/* Header - Current Active User Info & Quick Sign Out */}
+                    <div className="px-4 py-2.5 border-b border-gray-100 shrink-0 bg-slate-50/95">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs font-bold text-gray-900 truncate">{currentUser.name}</p>
+                          <div className="flex items-center gap-1.5 mt-0.5">
+                            <span className="text-[10px] font-mono font-medium px-1.5 py-0.2 rounded bg-blue-50 text-blue-700 border border-blue-200">
+                              {currentUser.loginId}
+                            </span>
+                            <span className="text-[10px] text-gray-500 font-mono">
+                              DOB: {currentUser.dateOfBirth}
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Instant One-Click Sign Out Button in Header */}
+                        <button
+                          onClick={() => {
+                            setShowRoleDropdown(false);
+                            logout();
+                          }}
+                          className="px-2.5 py-1 rounded-lg text-xs font-semibold text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 transition-colors flex items-center gap-1 shrink-0 shadow-2xs"
+                          title="Sign Out immediately to login screen"
+                        >
+                          <LogOut className="w-3.5 h-3.5 text-red-600" />
+                          <span>Sign Out</span>
+                        </button>
                       </div>
-                      <p className="text-[11px] text-gray-500 font-mono mt-0.5">
-                        Password (DOB): <strong>{currentUser.dateOfBirth}</strong>
-                      </p>
+
                       {currentUser.role === 'student' && (
-                        <p className="text-[11px] text-blue-600 font-medium mt-0.5">
+                        <p className="text-[11px] text-blue-600 font-medium mt-1">
                           Room {currentUser.roomNumber}, {currentUser.block} • Age: {currentUser.age} yrs
                         </p>
                       )}
                     </div>
 
-                    {/* Scrollable Accounts List with max-height so dropdown never stretches out */}
-                    <div className="px-2 py-1.5 overflow-y-auto max-h-44 sm:max-h-52 overscroll-contain shrink-0">
+                    {/* Scrollable Accounts List - smoothly flexes between Header and Footer */}
+                    <div className="flex-1 min-h-0 overflow-y-auto px-2 py-1.5 overscroll-contain">
                       <div className="flex items-center justify-between px-2 pb-1 pt-0.5 sticky top-0 bg-white/95 backdrop-blur-xs z-10 border-b border-gray-100/80 mb-1">
                         <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
                           Switch Active Account ({users.length})
                         </span>
                         <span className="text-[9px] text-blue-600 font-medium bg-blue-50 px-1.5 py-0.5 rounded-full">
-                          ↕ Scroll to view all
+                          ↕ Scroll list
                         </span>
                       </div>
                       
@@ -373,8 +391,8 @@ export function Navbar({ onOpenCreateHostel }: Props) {
                       </div>
                     </div>
 
-                    {/* Footer - Pinned Actions ALWAYS VISIBLE */}
-                    <div className="p-2.5 pb-3 border-t border-gray-100 space-y-1.5 shrink-0 bg-slate-50/95 sticky bottom-0 z-20">
+                    {/* Footer - Pinned Actions ALWAYS VISIBLE (Never cut off or scrolled out) */}
+                    <div className="p-2.5 pb-3 border-t border-gray-100 space-y-1.5 shrink-0 bg-slate-50/95">
                       <button
                         onClick={() => {
                           setShowRoleDropdown(false);
