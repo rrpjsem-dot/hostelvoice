@@ -80,7 +80,43 @@ export function WardenPortal() {
     switchUser
   } = useApp();
 
-  const [activeTab, setActiveTab] = useState<'units' | 'mess' | 'incharges' | 'students' | 'sis' | 'ai_ingest' | 'idcard_designer' | 'fees' | 'complaints' | 'notices'>('units');
+  const [activeView, setActiveView] = useState<'home' | 'units' | 'mess' | 'incharges' | 'students' | 'sis' | 'ai_ingest' | 'idcard_designer' | 'fees' | 'complaints'>('home');
+  const [activeTab, setActiveTab] = useState<'units' | 'mess' | 'incharges' | 'students' | 'sis' | 'ai_ingest' | 'idcard_designer' | 'fees' | 'complaints'>('units');
+
+  const openModule = (mod: 'units' | 'mess' | 'incharges' | 'students' | 'sis' | 'ai_ingest' | 'idcard_designer' | 'fees' | 'complaints') => {
+    setActiveTab(mod);
+    setActiveView(mod);
+  };
+
+  const getModuleTitle = (view: string) => {
+    switch (view) {
+      case 'units': return 'Units & Rooms Directory';
+      case 'mess': return 'Mess & Grocery Approvals';
+      case 'incharges': return 'Incharges Management';
+      case 'students': return 'Students & Allocations';
+      case 'sis': return 'College SIS Sync';
+      case 'ai_ingest': return 'AI Register Ingestion';
+      case 'idcard_designer': return 'Virtual ID Card Studio';
+      case 'fees': return 'Fees & Accounts Overview';
+      case 'complaints': return 'Incharge SLA & Grievances';
+      default: return 'Warden Command Center';
+    }
+  };
+
+  const getModuleIcon = (view: string) => {
+    switch (view) {
+      case 'units': return <Building2 className="w-4 h-4 text-[#007AFF]" strokeWidth={1.75} />;
+      case 'mess': return <Utensils className="w-4 h-4 text-[#FF9500]" strokeWidth={1.75} />;
+      case 'incharges': return <ShieldCheck className="w-4 h-4 text-[#007AFF]" strokeWidth={1.75} />;
+      case 'students': return <Users className="w-4 h-4 text-[#34C759]" strokeWidth={1.75} />;
+      case 'sis': return <GraduationCap className="w-4 h-4 text-[#007AFF]" strokeWidth={1.75} />;
+      case 'ai_ingest': return <Sparkles className="w-4 h-4 text-[#AF52DE]" strokeWidth={1.75} />;
+      case 'idcard_designer': return <CreditCard className="w-4 h-4 text-[#007AFF]" strokeWidth={1.75} />;
+      case 'fees': return <CreditCard className="w-4 h-4 text-[#34C759]" strokeWidth={1.75} />;
+      case 'complaints': return <AlertTriangle className="w-4 h-4 text-[#FF3B30]" strokeWidth={1.75} />;
+      default: return null;
+    }
+  };
   const [viewingDocForm, setViewingDocForm] = useState<GoogleDocVerificationForm | null>(null);
 
   // SIS state
@@ -251,155 +287,575 @@ export function WardenPortal() {
 
   return (
     <div className="space-y-6">
-      {/* Header Banner */}
-      <div className="bg-gradient-to-r from-purple-900 via-indigo-950 to-slate-900 text-white rounded-2xl p-6 shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div className="flex items-start gap-4">
-          <div className="w-16 h-16 rounded-2xl bg-purple-700/60 border border-purple-400/40 flex items-center justify-center text-white text-2xl font-bold shadow-lg">
-            👑
+      {/* Warden Profile & Campus Overview Card (Apple Elevated Card) */}
+      <div className="bg-white rounded-3xl p-6 sm:p-7 border border-[rgba(0,0,0,0.06)] shadow-apple text-[#1D1D1F] relative overflow-hidden transition-all duration-300">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="flex items-start gap-4">
+            <div className="w-16 h-16 rounded-2xl bg-[#007AFF]/10 border border-[#007AFF]/20 flex items-center justify-center text-2xl shadow-apple-sm shrink-0">
+              👑
+            </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-2xl font-bold tracking-tight text-[#1D1D1F]">{hostel.name}</h1>
+                <span className="font-mono bg-[#E8E8ED] text-[#1D1D1F] text-xs px-2.5 py-0.5 rounded-full font-semibold tabular-nums">
+                  ID: {hostel.wardenLoginId}
+                </span>
+                <span className="bg-[#007AFF]/10 text-[#007AFF] text-xs px-2.5 py-0.5 rounded-full font-semibold border border-[#007AFF]/20">
+                  Chief Warden Command
+                </span>
+              </div>
+              <p className="text-[#86868B] text-sm mt-1">
+                Chief Rector: <strong className="text-[#1D1D1F]">{hostel.wardenName}</strong> • Password (DOB): <code className="font-mono text-xs bg-[#F2F2F7] px-1.5 py-0.5 rounded text-[#1D1D1F]">{hostel.wardenDob}</code>
+              </p>
+              <p className="text-xs text-[#86868B] mt-0.5">
+                {hostel.campus} • {units.length} Units • {rooms.length} Rooms • <span className="font-semibold text-[#1D1D1F]">{totalBeds} Beds Capacity</span>
+              </p>
+            </div>
           </div>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-bold">{hostel.name}</h1>
-              <span className="bg-purple-500/20 text-purple-300 border border-purple-500/30 text-xs px-2.5 py-0.5 rounded-full font-semibold">
-                Warden Master Command Center
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={() => setShowStudentModal(true)}
+              className="bg-[#34C759] hover:bg-[#30D158] text-white font-medium px-4 py-2 rounded-full text-xs flex items-center gap-1.5 shadow-apple-sm transition-all apple-press"
+            >
+              <UserPlus className="w-3.5 h-3.5" strokeWidth={1.75} />
+              <span>+ Allocate Student</span>
+            </button>
+
+            <button
+              onClick={() => setShowInchargeModal(true)}
+              className="bg-[#007AFF] hover:bg-[#0062CC] text-white font-medium px-4 py-2 rounded-full text-xs flex items-center gap-1.5 shadow-apple-sm transition-all apple-press"
+            >
+              <Plus className="w-3.5 h-3.5" strokeWidth={1.75} />
+              <span>+ Create Incharge ID</span>
+            </button>
+
+            <button
+              onClick={() => setShowNoticeModal(true)}
+              className="bg-[#F2F2F7] hover:bg-[#E8E8ED] text-[#1D1D1F] font-medium px-4 py-2 rounded-full text-xs flex items-center gap-1.5 border border-[rgba(0,0,0,0.06)] transition-all apple-press"
+            >
+              <Megaphone className="w-3.5 h-3.5 text-[#AF52DE]" strokeWidth={1.75} />
+              <span>Post Notice</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Quick Metric Tiles Strip */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-5 border-t border-[rgba(0,0,0,0.06)]">
+          <div className="p-3.5 rounded-2xl border border-[rgba(0,0,0,0.06)] bg-[#F5F5F7] text-xs text-[#1D1D1F]">
+            <div className="flex items-center justify-between font-semibold">
+              <span className="flex items-center gap-1.5">
+                <Building2 className="w-3.5 h-3.5 text-[#007AFF]" strokeWidth={1.75} /> Bed Occupancy
+              </span>
+              <span className="text-[10px] bg-[#007AFF]/10 text-[#007AFF] px-1.5 py-0.5 rounded-full font-medium tabular-nums">
+                {Math.round((occupiedBeds / totalBeds) * 100)}%
               </span>
             </div>
-            <p className="text-gray-300 text-sm mt-1">
-              Chief Warden: <strong>{hostel.wardenName}</strong> (Login: <code>{hostel.wardenLoginId}</code> • Pass: <code>{hostel.wardenDob}</code>)
+            <p className="mt-1 font-bold text-sm text-[#1D1D1F] tabular-nums">
+              {occupiedBeds} / {totalBeds}
             </p>
-            <p className="text-xs text-gray-400">
-              {hostel.campus} • {units.length} Units • {rooms.length} Rooms • {totalBeds} Beds Capacity
+            <p className="text-[11px] text-[#86868B] mt-0.5">{vacantBeds} Beds Available</p>
+          </div>
+
+          <div className="p-3.5 rounded-2xl border border-[rgba(0,0,0,0.06)] bg-[#F5F5F7] text-xs text-[#1D1D1F]">
+            <div className="flex items-center justify-between font-semibold">
+              <span className="flex items-center gap-1.5">
+                <Utensils className="w-3.5 h-3.5 text-[#FF9500]" strokeWidth={1.75} /> Mess Approvals
+              </span>
+              <span className={`w-2 h-2 rounded-full ${pendingGroceries.length > 0 ? 'bg-[#FF3B30] animate-ping' : 'bg-[#34C759]'}`}></span>
+            </div>
+            <p className="mt-1 font-bold text-sm text-[#1D1D1F] tabular-nums">
+              {pendingGroceries.length} Pending
             </p>
+            <p className="text-[11px] text-[#86868B] mt-0.5">Kitchen Indents</p>
+          </div>
+
+          <div className="p-3.5 rounded-2xl border border-[rgba(0,0,0,0.06)] bg-[#F5F5F7] text-xs text-[#1D1D1F]">
+            <div className="flex items-center justify-between font-semibold">
+              <span className="flex items-center gap-1.5">
+                <CreditCard className="w-3.5 h-3.5 text-[#34C759]" strokeWidth={1.75} /> Fee Collection
+              </span>
+              <span className="text-[10px] bg-[#34C759]/10 text-[#34C759] px-1.5 py-0.5 rounded-full font-medium tabular-nums">
+                {Math.round((totalFeeCollected / totalFeeDue) * 100)}%
+              </span>
+            </div>
+            <p className="mt-1 font-bold text-sm text-[#1D1D1F] tabular-nums">
+              ₹{(totalFeeCollected / 1000).toFixed(0)}k / ₹{(totalFeeDue / 1000).toFixed(0)}k
+            </p>
+            <p className="text-[11px] text-[#86868B] mt-0.5">Hostel & Mess Accounts</p>
+          </div>
+
+          <div className="p-3.5 rounded-2xl border border-[rgba(0,0,0,0.06)] bg-[#F5F5F7] text-xs text-[#1D1D1F]">
+            <div className="flex items-center justify-between font-semibold">
+              <span className="flex items-center gap-1.5">
+                <AlertTriangle className="w-3.5 h-3.5 text-[#FF3B30]" strokeWidth={1.75} /> SLA Health
+              </span>
+              <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase ${
+                complaints.filter(c => c.isBreached).length > 0 ? 'bg-[#FF3B30]/15 text-[#FF3B30]' : 'bg-[#34C759]/15 text-[#34C759]'
+              }`}>
+                {complaints.filter(c => c.isBreached).length > 0 ? `${complaints.filter(c => c.isBreached).length} Breached` : 'Optimal'}
+              </span>
+            </div>
+            <p className="mt-1 font-bold text-sm text-[#1D1D1F] tabular-nums">
+              {complaints.filter(c => c.status !== 'resolved').length} Active Tickets
+            </p>
+            <p className="text-[11px] text-[#86868B] mt-0.5">Assigned to Incharges</p>
           </div>
         </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            onClick={() => setShowStudentModal(true)}
-            className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3.5 py-2 rounded-xl text-xs flex items-center gap-1.5 shadow-md shadow-emerald-600/20"
-          >
-            <UserPlus className="w-3.5 h-3.5" />
-            <span>+ Allocate Student</span>
-          </button>
-
-          <button
-            onClick={() => setShowInchargeModal(true)}
-            className="bg-blue-600 hover:bg-blue-700 text-white font-bold px-3.5 py-2 rounded-xl text-xs flex items-center gap-1.5 shadow-md shadow-blue-600/20"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>+ Create Incharge ID</span>
-          </button>
-
-          <button
-            onClick={() => setShowNoticeModal(true)}
-            className="bg-purple-600 hover:bg-purple-700 text-white font-bold px-3.5 py-2 rounded-xl text-xs flex items-center gap-1.5 shadow-md shadow-purple-600/20"
-          >
-            <Megaphone className="w-3.5 h-3.5" />
-            <span>Post Notice</span>
-          </button>
-        </div>
       </div>
 
-      {/* Primary Navigation Tabs */}
-      <div className="bg-white rounded-2xl p-2 shadow-xs border border-gray-200 flex flex-wrap gap-1.5 text-xs font-semibold">
-        <button
-          onClick={() => setActiveTab('units')}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl transition-all ${
-            activeTab === 'units' ? 'bg-purple-600 text-white shadow-xs' : 'text-gray-600 hover:bg-gray-100'
-          }`}
-        >
-          <Building2 className="w-4 h-4" />
-          <span>1. Units & Rooms ({units.length} Units, {rooms.length} Rooms)</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('mess')}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl transition-all ${
-            activeTab === 'mess' ? 'bg-amber-600 text-white shadow-xs' : 'text-gray-600 hover:bg-gray-100'
-          }`}
-        >
-          <Utensils className="w-4 h-4" />
-          <span>2. Mess & Grocery Approvals</span>
-          {pendingGroceries.length > 0 && (
-            <span className="bg-red-500 text-white px-1.5 py-0.2 rounded-full text-[10px]">
-              {pendingGroceries.length}
+      {/* ========================================================================= */}
+      {/* HOME VIEW: Warden Bento Grid (9 Modules)                                  */}
+      {/* ========================================================================= */}
+      {activeView === 'home' && (
+        <div className="space-y-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-[18px] font-bold text-[#1D1D1F] tracking-tight">Hostel Administration & Staff Modules</h2>
+              <p className="text-[13px] text-[#86868B]">Tap any administrative module below to inspect live operations or manage workflows.</p>
+            </div>
+            <span className="text-[11px] font-semibold text-[#007AFF] bg-[#007AFF]/10 px-2.5 py-1 rounded-full border border-[#007AFF]/20">
+              9 Active Modules
             </span>
-          )}
-        </button>
+          </div>
 
-        <button
-          onClick={() => setActiveTab('incharges')}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl transition-all ${
-            activeTab === 'incharges' ? 'bg-blue-600 text-white shadow-xs' : 'text-gray-600 hover:bg-gray-100'
-          }`}
-        >
-          <ShieldCheck className="w-4 h-4" />
-          <span>3. Incharges Management ({inchargesList.length})</span>
-        </button>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {/* 1. Units & Rooms */}
+            <div 
+              onClick={() => openModule('units')}
+              className="bg-white rounded-2xl p-5 border border-[rgba(0,0,0,0.06)] shadow-apple hover:shadow-apple-hover transition-all cursor-pointer apple-press flex flex-col justify-between group"
+            >
+              <div>
+                <div className="flex items-center justify-between">
+                  <div className="w-10 h-10 rounded-xl bg-[#007AFF]/10 text-[#007AFF] flex items-center justify-center">
+                    <Building2 className="w-5 h-5" strokeWidth={1.75} />
+                  </div>
+                  <span className="text-[11px] font-semibold text-[#007AFF] bg-[#007AFF]/10 px-2 py-0.5 rounded-full">
+                    {units.length} Units • {rooms.length} Rooms
+                  </span>
+                </div>
+                <h3 className="text-[16px] font-semibold text-[#1D1D1F] mt-3 tracking-tight group-hover:text-[#007AFF] transition-colors">
+                  Units & Rooms Directory
+                </h3>
+                <p className="text-[12px] text-[#86868B] mt-1 line-clamp-2">
+                  Inspect campus wings, block occupancies, bed capacities, and real-time room allotments.
+                </p>
+                <div className="mt-3 flex items-center gap-2">
+                  <span className="text-[11px] font-bold text-[#1D1D1F] tabular-nums">
+                    {occupiedBeds} Beds Occupied
+                  </span>
+                  <span className="text-[10px] text-[#86868B]">
+                    ({vacantBeds} Available)
+                  </span>
+                </div>
+              </div>
+              <div className="mt-4 pt-3 border-t border-[rgba(0,0,0,0.04)] flex items-center justify-between text-[12px] font-medium text-[#007AFF]">
+                <span>Manage Rooms & Units</span>
+                <span className="group-hover:translate-x-1 transition-transform">→</span>
+              </div>
+            </div>
 
-        <button
-          onClick={() => setActiveTab('students')}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl transition-all ${
-            activeTab === 'students' ? 'bg-emerald-600 text-white shadow-xs' : 'text-gray-600 hover:bg-gray-100'
-          }`}
-        >
-          <Users className="w-4 h-4" />
-          <span>4. Students & Allocations ({studentsList.length})</span>
-        </button>
+            {/* 2. Mess & Grocery Approvals */}
+            <div 
+              onClick={() => openModule('mess')}
+              className="bg-white rounded-2xl p-5 border border-[rgba(0,0,0,0.06)] shadow-apple hover:shadow-apple-hover transition-all cursor-pointer apple-press flex flex-col justify-between group"
+            >
+              <div>
+                <div className="flex items-center justify-between">
+                  <div className="w-10 h-10 rounded-xl bg-[#FF9500]/10 text-[#FF9500] flex items-center justify-center">
+                    <Utensils className="w-5 h-5" strokeWidth={1.75} />
+                  </div>
+                  <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
+                    pendingGroceries.length > 0 ? 'bg-[#FF3B30]/10 text-[#FF3B30]' : 'bg-[#34C759]/10 text-[#34C759]'
+                  }`}>
+                    {pendingGroceries.length} Pending Approval
+                  </span>
+                </div>
+                <h3 className="text-[16px] font-semibold text-[#1D1D1F] mt-3 tracking-tight group-hover:text-[#FF9500] transition-colors">
+                  Mess & Grocery Requisitions
+                </h3>
+                <p className="text-[12px] text-[#86868B] mt-1 line-clamp-2">
+                  Review kitchen stock purchase indents submitted by the mess head, approve budget, and audit food hygiene.
+                </p>
+                <div className="mt-3 flex items-center gap-2">
+                  <span className="text-[10px] bg-[#FF9500]/10 text-[#FF9500] px-2 py-0.5 rounded-full font-medium tabular-nums">
+                    Est. ₹{pendingGroceries.reduce((s, g) => s + (g.totalCost || 0), 0).toLocaleString()} Requisitioned
+                  </span>
+                </div>
+              </div>
+              <div className="mt-4 pt-3 border-t border-[rgba(0,0,0,0.04)] flex items-center justify-between text-[12px] font-medium text-[#FF9500]">
+                <span>Review Requisitions</span>
+                <span className="group-hover:translate-x-1 transition-transform">→</span>
+              </div>
+            </div>
 
-        <button
-          onClick={() => setActiveTab('sis')}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl transition-all ${
-            activeTab === 'sis' ? 'bg-sky-700 text-white shadow-xs' : 'text-gray-600 hover:bg-gray-100'
-          }`}
-        >
-          <GraduationCap className="w-4 h-4" />
-          <span>5. College SIS Sync</span>
-        </button>
+            {/* 3. Incharges Management */}
+            <div 
+              onClick={() => openModule('incharges')}
+              className="bg-white rounded-2xl p-5 border border-[rgba(0,0,0,0.06)] shadow-apple hover:shadow-apple-hover transition-all cursor-pointer apple-press flex flex-col justify-between group"
+            >
+              <div>
+                <div className="flex items-center justify-between">
+                  <div className="w-10 h-10 rounded-xl bg-[#007AFF]/10 text-[#007AFF] flex items-center justify-center">
+                    <ShieldCheck className="w-5 h-5" strokeWidth={1.75} />
+                  </div>
+                  <span className="text-[11px] font-semibold text-[#007AFF] bg-[#007AFF]/10 px-2 py-0.5 rounded-full">
+                    {inchargesList.length} Active Staff
+                  </span>
+                </div>
+                <h3 className="text-[16px] font-semibold text-[#1D1D1F] mt-3 tracking-tight group-hover:text-[#007AFF] transition-colors">
+                  Incharges & Staff Management
+                </h3>
+                <p className="text-[12px] text-[#86868B] mt-1 line-clamp-2">
+                  Direct department heads across food, water facilities, housekeeping, security, and fee accounts with DOB credential access.
+                </p>
+                <div className="mt-3 flex items-center gap-2">
+                  <span className="text-[10px] bg-[#E8E8ED] text-[#1D1D1F] px-2 py-0.5 rounded-full font-medium">
+                    5 Departments Active
+                  </span>
+                </div>
+              </div>
+              <div className="mt-4 pt-3 border-t border-[rgba(0,0,0,0.04)] flex items-center justify-between text-[12px] font-medium text-[#007AFF]">
+                <span>Manage Incharge Staff</span>
+                <span className="group-hover:translate-x-1 transition-transform">→</span>
+              </div>
+            </div>
 
-        <button
-          onClick={() => setActiveTab('ai_ingest')}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl transition-all ${
-            activeTab === 'ai_ingest' ? 'bg-violet-700 text-white shadow-xs' : 'text-gray-600 hover:bg-gray-100'
-          }`}
-        >
-          <Sparkles className="w-4 h-4" />
-          <span>6. AI Register Ingestion (PDF/Excel)</span>
-        </button>
+            {/* 4. Students & Allocations */}
+            <div 
+              onClick={() => openModule('students')}
+              className="bg-white rounded-2xl p-5 border border-[rgba(0,0,0,0.06)] shadow-apple hover:shadow-apple-hover transition-all cursor-pointer apple-press flex flex-col justify-between group"
+            >
+              <div>
+                <div className="flex items-center justify-between">
+                  <div className="w-10 h-10 rounded-xl bg-[#34C759]/10 text-[#34C759] flex items-center justify-center">
+                    <Users className="w-5 h-5" strokeWidth={1.75} />
+                  </div>
+                  <span className="text-[11px] font-semibold text-[#34C759] bg-[#34C759]/10 px-2 py-0.5 rounded-full">
+                    {studentsList.length} Residents
+                  </span>
+                </div>
+                <h3 className="text-[16px] font-semibold text-[#1D1D1F] mt-3 tracking-tight group-hover:text-[#34C759] transition-colors">
+                  Students & Allocations
+                </h3>
+                <p className="text-[12px] text-[#86868B] mt-1 line-clamp-2">
+                  Enrolled resident directory, automated WhatsApp / SMS dispatch, and instant room reassignment.
+                </p>
+                <div className="mt-3 flex items-center gap-2">
+                  <span className="text-[10px] bg-[#34C759]/10 text-[#34C759] px-2 py-0.5 rounded-full font-medium">
+                    100% Resident Profiles Synced
+                  </span>
+                </div>
+              </div>
+              <div className="mt-4 pt-3 border-t border-[rgba(0,0,0,0.04)] flex items-center justify-between text-[12px] font-medium text-[#34C759]">
+                <span>View Resident List</span>
+                <span className="group-hover:translate-x-1 transition-transform">→</span>
+              </div>
+            </div>
 
-        <button
-          onClick={() => setActiveTab('idcard_designer')}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl transition-all ${
-            activeTab === 'idcard_designer' ? 'bg-teal-700 text-white shadow-xs' : 'text-gray-600 hover:bg-gray-100'
-          }`}
-        >
-          <CreditCard className="w-4 h-4" />
-          <span>7. Virtual ID Card Customizer</span>
-        </button>
+            {/* 5. College SIS Sync */}
+            <div 
+              onClick={() => openModule('sis')}
+              className="bg-white rounded-2xl p-5 border border-[rgba(0,0,0,0.06)] shadow-apple hover:shadow-apple-hover transition-all cursor-pointer apple-press flex flex-col justify-between group"
+            >
+              <div>
+                <div className="flex items-center justify-between">
+                  <div className="w-10 h-10 rounded-xl bg-[#007AFF]/10 text-[#007AFF] flex items-center justify-center">
+                    <GraduationCap className="w-5 h-5" strokeWidth={1.75} />
+                  </div>
+                  <span className="text-[11px] font-semibold text-[#007AFF] bg-[#007AFF]/10 px-2 py-0.5 rounded-full">
+                    {sisStudents.length} SIS Records
+                  </span>
+                </div>
+                <h3 className="text-[16px] font-semibold text-[#1D1D1F] mt-3 tracking-tight group-hover:text-[#007AFF] transition-colors">
+                  College SIS Database Sync
+                </h3>
+                <p className="text-[12px] text-[#86868B] mt-1 line-clamp-2">
+                  Real-time bridge with college registrar database to instantly verify eligible hostel entrants and bulk auto-enroll.
+                </p>
+                <div className="mt-3 flex items-center gap-2">
+                  <span className="text-[10px] bg-[#007AFF]/10 text-[#007AFF] px-2 py-0.5 rounded-full font-medium">
+                    Registrar API Bridge Active
+                  </span>
+                </div>
+              </div>
+              <div className="mt-4 pt-3 border-t border-[rgba(0,0,0,0.04)] flex items-center justify-between text-[12px] font-medium text-[#007AFF]">
+                <span>Sync SIS Database</span>
+                <span className="group-hover:translate-x-1 transition-transform">→</span>
+              </div>
+            </div>
 
-        <button
-          onClick={() => setActiveTab('fees')}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl transition-all ${
-            activeTab === 'fees' ? 'bg-indigo-600 text-white shadow-xs' : 'text-gray-600 hover:bg-gray-100'
-          }`}
-        >
-          <CreditCard className="w-4 h-4" />
-          <span>8. Fees & Accounts</span>
-        </button>
+            {/* 6. AI Register Ingestion */}
+            <div 
+              onClick={() => openModule('ai_ingest')}
+              className="bg-white rounded-2xl p-5 border border-[rgba(0,0,0,0.06)] shadow-apple hover:shadow-apple-hover transition-all cursor-pointer apple-press flex flex-col justify-between group"
+            >
+              <div>
+                <div className="flex items-center justify-between">
+                  <div className="w-10 h-10 rounded-xl bg-[#AF52DE]/10 text-[#AF52DE] flex items-center justify-center">
+                    <Sparkles className="w-5 h-5" strokeWidth={1.75} />
+                  </div>
+                  <span className="text-[11px] font-semibold text-[#AF52DE] bg-[#AF52DE]/10 px-2 py-0.5 rounded-full">
+                    Multimodal OCR
+                  </span>
+                </div>
+                <h3 className="text-[16px] font-semibold text-[#1D1D1F] mt-3 tracking-tight group-hover:text-[#AF52DE] transition-colors">
+                  AI Register Ingestion
+                </h3>
+                <p className="text-[12px] text-[#86868B] mt-1 line-clamp-2">
+                  Upload physical allotment register images, PDF scans, or Excel sheets to automatically parse and populate rooms.
+                </p>
+                <div className="mt-3 flex items-center gap-2">
+                  <span className="text-[10px] bg-[#AF52DE]/10 text-[#AF52DE] px-2 py-0.5 rounded-full font-medium">
+                    Gemini AI Vision Ready
+                  </span>
+                </div>
+              </div>
+              <div className="mt-4 pt-3 border-t border-[rgba(0,0,0,0.04)] flex items-center justify-between text-[12px] font-medium text-[#AF52DE]">
+                <span>Upload & Ingest</span>
+                <span className="group-hover:translate-x-1 transition-transform">→</span>
+              </div>
+            </div>
 
-        <button
-          onClick={() => setActiveTab('complaints')}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl transition-all ${
-            activeTab === 'complaints' ? 'bg-red-600 text-white shadow-xs' : 'text-gray-600 hover:bg-gray-100'
-          }`}
-        >
-          <AlertTriangle className="w-4 h-4" />
-          <span>9. Incharge SLA & AI Majority Oversight</span>
-          <span className="bg-white/20 text-white px-1.5 py-0.2 rounded-full text-[10px]">
-            {complaints.filter(c => c.isBreached).length} Breached
-          </span>
-        </button>
-      </div>
+            {/* 7. Virtual ID Card Customizer */}
+            <div 
+              onClick={() => openModule('idcard_designer')}
+              className="bg-white rounded-2xl p-5 border border-[rgba(0,0,0,0.06)] shadow-apple hover:shadow-apple-hover transition-all cursor-pointer apple-press flex flex-col justify-between group"
+            >
+              <div>
+                <div className="flex items-center justify-between">
+                  <div className="w-10 h-10 rounded-xl bg-[#007AFF]/10 text-[#007AFF] flex items-center justify-center">
+                    <CreditCard className="w-5 h-5" strokeWidth={1.75} />
+                  </div>
+                  <span className="text-[11px] font-semibold text-[#007AFF] bg-[#007AFF]/10 px-2 py-0.5 rounded-full">
+                    Apple Wallet Style
+                  </span>
+                </div>
+                <h3 className="text-[16px] font-semibold text-[#1D1D1F] mt-3 tracking-tight group-hover:text-[#007AFF] transition-colors">
+                  Virtual Resident ID Studio
+                </h3>
+                <p className="text-[12px] text-[#86868B] mt-1 line-clamp-2">
+                  Configure hostel logo, affiliation, digital signature, emergency helpline, and security QR code rules.
+                </p>
+                <div className="mt-3 flex items-center gap-2">
+                  <span className="text-[10px] bg-[#E8E8ED] text-[#1D1D1F] px-2 py-0.5 rounded-full font-medium">
+                    Live Interactive Studio
+                  </span>
+                </div>
+              </div>
+              <div className="mt-4 pt-3 border-t border-[rgba(0,0,0,0.04)] flex items-center justify-between text-[12px] font-medium text-[#007AFF]">
+                <span>Customize ID Cards</span>
+                <span className="group-hover:translate-x-1 transition-transform">→</span>
+              </div>
+            </div>
+
+            {/* 8. Fees & Accounts */}
+            <div 
+              onClick={() => openModule('fees')}
+              className="bg-white rounded-2xl p-5 border border-[rgba(0,0,0,0.06)] shadow-apple hover:shadow-apple-hover transition-all cursor-pointer apple-press flex flex-col justify-between group"
+            >
+              <div>
+                <div className="flex items-center justify-between">
+                  <div className="w-10 h-10 rounded-xl bg-[#34C759]/10 text-[#34C759] flex items-center justify-center">
+                    <CreditCard className="w-5 h-5" strokeWidth={1.75} />
+                  </div>
+                  <span className="text-[11px] font-semibold text-[#34C759] bg-[#34C759]/10 px-2 py-0.5 rounded-full tabular-nums">
+                    ₹{(totalFeeCollected / 1000).toFixed(0)}k Collected
+                  </span>
+                </div>
+                <h3 className="text-[16px] font-semibold text-[#1D1D1F] mt-3 tracking-tight group-hover:text-[#34C759] transition-colors">
+                  Hostel Fees & Accounts
+                </h3>
+                <p className="text-[12px] text-[#86868B] mt-1 line-clamp-2">
+                  High-level accounting oversight of collected rent, mess advances, unpaid balances, and receipts audit.
+                </p>
+                <div className="mt-3 flex items-center gap-2">
+                  <span className="text-[11px] font-bold text-[#1D1D1F] tabular-nums">
+                    ₹{totalFeeCollected.toLocaleString()}
+                  </span>
+                  <span className="text-[10px] text-[#86868B] tabular-nums">
+                    / ₹{totalFeeDue.toLocaleString()} Total
+                  </span>
+                </div>
+              </div>
+              <div className="mt-4 pt-3 border-t border-[rgba(0,0,0,0.04)] flex items-center justify-between text-[12px] font-medium text-[#34C759]">
+                <span>Inspect Fee Accounts</span>
+                <span className="group-hover:translate-x-1 transition-transform">→</span>
+              </div>
+            </div>
+
+            {/* 9. Incharge SLA & Complaints */}
+            <div 
+              onClick={() => openModule('complaints')}
+              className="bg-white rounded-2xl p-5 border border-[rgba(0,0,0,0.06)] shadow-apple hover:shadow-apple-hover transition-all cursor-pointer apple-press flex flex-col justify-between group"
+            >
+              <div>
+                <div className="flex items-center justify-between">
+                  <div className="w-10 h-10 rounded-xl bg-[#FF3B30]/10 text-[#FF3B30] flex items-center justify-center">
+                    <AlertTriangle className="w-5 h-5" strokeWidth={1.75} />
+                  </div>
+                  <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
+                    complaints.filter(c => c.isBreached).length > 0 ? 'bg-[#FF3B30]/10 text-[#FF3B30]' : 'bg-[#34C759]/10 text-[#34C759]'
+                  }`}>
+                    {complaints.filter(c => c.isBreached).length} Breached SLA
+                  </span>
+                </div>
+                <h3 className="text-[16px] font-semibold text-[#1D1D1F] mt-3 tracking-tight group-hover:text-[#FF3B30] transition-colors">
+                  Incharge SLA & Grievances
+                </h3>
+                <p className="text-[12px] text-[#86868B] mt-1 line-clamp-2">
+                  Cross-department grievance dashboard with strict SLA timers, auto-escalation, and AI majority clustering.
+                </p>
+                <div className="mt-3 flex items-center gap-2">
+                  <span className="text-[10px] bg-[#FF3B30]/10 text-[#FF3B30] px-2 py-0.5 rounded-full font-medium tabular-nums">
+                    {complaints.filter(c => c.status !== 'resolved').length} Open Tickets
+                  </span>
+                </div>
+              </div>
+              <div className="mt-4 pt-3 border-t border-[rgba(0,0,0,0.04)] flex items-center justify-between text-[12px] font-medium text-[#FF3B30]">
+                <span>Audit Grievances</span>
+                <span className="group-hover:translate-x-1 transition-transform">→</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* DRILL-DOWN VIEW: Shared Shell (activeView !== 'home')                      */}
+      {/* ========================================================================= */}
+      {activeView !== 'home' && (
+        <div className="space-y-6">
+          {/* Sticky Apple Drill-Down Navigation Header (64px) */}
+          <div className="sticky top-0 z-30 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 bg-white/85 backdrop-blur-xl border-b border-[rgba(0,0,0,0.06)] h-16 flex items-center justify-between shadow-2xs">
+            <button
+              onClick={() => setActiveView('home')}
+              className="bg-[#F2F2F7] hover:bg-[#E8E8ED] text-[#1D1D1F] rounded-full px-4 py-2 text-[13px] font-medium transition-all apple-press flex items-center gap-1.5 shadow-2xs border border-[rgba(0,0,0,0.04)]"
+            >
+              <span className="font-semibold text-sm">←</span>
+              <span>Back to Home</span>
+            </button>
+
+            <div className="flex items-center gap-2">
+              {getModuleIcon(activeTab)}
+              <h1 className="text-[17px] font-semibold text-[#1D1D1F] tracking-tight">
+                {getModuleTitle(activeTab)}
+              </h1>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] font-mono text-[#86868B] hidden sm:inline tabular-nums">
+                {hostel.wardenLoginId}
+              </span>
+              <div className="w-9 h-9 rounded-full bg-[#007AFF]/10 border border-[#007AFF]/20 flex items-center justify-center text-sm shadow-2xs">
+                👑
+              </div>
+            </div>
+          </div>
+
+          <div className="max-w-5xl mx-auto space-y-6">
+            {/* Horizontal Apple Segmented Tab Switcher for In-Drill Switching */}
+            <div className="bg-[#E8E8ED]/80 backdrop-blur-md rounded-2xl sm:rounded-full p-1.5 border border-[rgba(0,0,0,0.04)] flex flex-wrap gap-1 shadow-2xs">
+              <button
+                onClick={() => openModule('units')}
+                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[12px] font-medium transition-all apple-press ${
+                  activeTab === 'units' ? 'bg-white text-[#1D1D1F] font-semibold shadow-apple-sm' : 'text-[#86868B] hover:text-[#1D1D1F] hover:bg-white/40'
+                }`}
+              >
+                <Building2 className="w-3.5 h-3.5" strokeWidth={1.75} />
+                <span>1. Units & Rooms ({units.length})</span>
+              </button>
+
+              <button
+                onClick={() => openModule('mess')}
+                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[12px] font-medium transition-all apple-press ${
+                  activeTab === 'mess' ? 'bg-white text-[#1D1D1F] font-semibold shadow-apple-sm' : 'text-[#86868B] hover:text-[#1D1D1F] hover:bg-white/40'
+                }`}
+              >
+                <Utensils className="w-3.5 h-3.5 text-[#FF9500]" strokeWidth={1.75} />
+                <span>2. Mess Approvals</span>
+                {pendingGroceries.length > 0 && (
+                  <span className="bg-[#FF3B30] text-white px-1.5 py-0.2 rounded-full text-[10px] font-bold tabular-nums">
+                    {pendingGroceries.length}
+                  </span>
+                )}
+              </button>
+
+              <button
+                onClick={() => openModule('incharges')}
+                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[12px] font-medium transition-all apple-press ${
+                  activeTab === 'incharges' ? 'bg-white text-[#1D1D1F] font-semibold shadow-apple-sm' : 'text-[#86868B] hover:text-[#1D1D1F] hover:bg-white/40'
+                }`}
+              >
+                <ShieldCheck className="w-3.5 h-3.5 text-[#007AFF]" strokeWidth={1.75} />
+                <span>3. Incharges ({inchargesList.length})</span>
+              </button>
+
+              <button
+                onClick={() => openModule('students')}
+                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[12px] font-medium transition-all apple-press ${
+                  activeTab === 'students' ? 'bg-white text-[#1D1D1F] font-semibold shadow-apple-sm' : 'text-[#86868B] hover:text-[#1D1D1F] hover:bg-white/40'
+                }`}
+              >
+                <Users className="w-3.5 h-3.5 text-[#34C759]" strokeWidth={1.75} />
+                <span>4. Students ({studentsList.length})</span>
+              </button>
+
+              <button
+                onClick={() => openModule('sis')}
+                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[12px] font-medium transition-all apple-press ${
+                  activeTab === 'sis' ? 'bg-white text-[#1D1D1F] font-semibold shadow-apple-sm' : 'text-[#86868B] hover:text-[#1D1D1F] hover:bg-white/40'
+                }`}
+              >
+                <GraduationCap className="w-3.5 h-3.5 text-[#007AFF]" strokeWidth={1.75} />
+                <span>5. SIS Sync</span>
+              </button>
+
+              <button
+                onClick={() => openModule('ai_ingest')}
+                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[12px] font-medium transition-all apple-press ${
+                  activeTab === 'ai_ingest' ? 'bg-white text-[#1D1D1F] font-semibold shadow-apple-sm' : 'text-[#86868B] hover:text-[#1D1D1F] hover:bg-white/40'
+                }`}
+              >
+                <Sparkles className="w-3.5 h-3.5 text-[#AF52DE]" strokeWidth={1.75} />
+                <span>6. AI Ingest</span>
+              </button>
+
+              <button
+                onClick={() => openModule('idcard_designer')}
+                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[12px] font-medium transition-all apple-press ${
+                  activeTab === 'idcard_designer' ? 'bg-white text-[#1D1D1F] font-semibold shadow-apple-sm' : 'text-[#86868B] hover:text-[#1D1D1F] hover:bg-white/40'
+                }`}
+              >
+                <CreditCard className="w-3.5 h-3.5 text-[#007AFF]" strokeWidth={1.75} />
+                <span>7. ID Cards</span>
+              </button>
+
+              <button
+                onClick={() => openModule('fees')}
+                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[12px] font-medium transition-all apple-press ${
+                  activeTab === 'fees' ? 'bg-white text-[#1D1D1F] font-semibold shadow-apple-sm' : 'text-[#86868B] hover:text-[#1D1D1F] hover:bg-white/40'
+                }`}
+              >
+                <CreditCard className="w-3.5 h-3.5 text-[#34C759]" strokeWidth={1.75} />
+                <span>8. Fees</span>
+              </button>
+
+              <button
+                onClick={() => openModule('complaints')}
+                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[12px] font-medium transition-all apple-press ${
+                  activeTab === 'complaints' ? 'bg-white text-[#1D1D1F] font-semibold shadow-apple-sm' : 'text-[#86868B] hover:text-[#1D1D1F] hover:bg-white/40'
+                }`}
+              >
+                <AlertTriangle className="w-3.5 h-3.5 text-[#FF3B30]" strokeWidth={1.75} />
+                <span>9. SLA Oversight</span>
+                {complaints.filter(c => c.isBreached).length > 0 && (
+                  <span className="bg-[#FF3B30] text-white px-1.5 py-0.2 rounded-full text-[10px] font-bold tabular-nums">
+                    {complaints.filter(c => c.isBreached).length}
+                  </span>
+                )}
+              </button>
+            </div>
 
       {/* ========================================================================= */}
       {/* TAB 1: UNITS & ROOMS                                                     */}
@@ -1856,6 +2312,9 @@ BT22IT056, Ananya Nair, 2005-12-19, Unit 3 (Block-C), Room 316, +91 98765 99881,
                 </div>
               ))}
             </div>
+          </div>
+        </div>
+      )}
           </div>
         </div>
       )}

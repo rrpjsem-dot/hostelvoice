@@ -42,7 +42,31 @@ export function FeeInchargePortal() {
     rejectGoogleDocForm 
   } = useApp();
 
+  const [activeView, setActiveView] = useState<'home' | 'queue' | 'outbox' | 'ledger'>('home');
   const [activeTab, setActiveTab] = useState<'queue' | 'outbox' | 'ledger'>('queue');
+
+  const openModule = (mod: 'queue' | 'outbox' | 'ledger') => {
+    setActiveTab(mod);
+    setActiveView(mod);
+  };
+
+  const getModuleTitle = (view: string) => {
+    switch (view) {
+      case 'queue': return '17-Point Verification Queue';
+      case 'outbox': return 'Dispatched Email Outbox';
+      case 'ledger': return 'Fee Ledger & Accounts Audit';
+      default: return 'Fee & Accounts Portal';
+    }
+  };
+
+  const getModuleIcon = (view: string) => {
+    switch (view) {
+      case 'queue': return <FileText className="w-4 h-4 text-[#007AFF]" strokeWidth={1.75} />;
+      case 'outbox': return <Mail className="w-4 h-4 text-[#AF52DE]" strokeWidth={1.75} />;
+      case 'ledger': return <CreditCard className="w-4 h-4 text-[#34C759]" strokeWidth={1.75} />;
+      default: return null;
+    }
+  };
   const [selectedFormForAudit, setSelectedFormForAudit] = useState<GoogleDocVerificationForm | null>(null);
   const [selectedFormForEdit, setSelectedFormForEdit] = useState<GoogleDocVerificationForm | null>(null);
   const [selectedEmailToView, setSelectedEmailToView] = useState<HostelDispatchedEmail | null>(null);
@@ -95,116 +119,306 @@ export function FeeInchargePortal() {
 
   return (
     <div className="space-y-6">
-      {/* Header Banner */}
-      <div className="bg-gradient-to-r from-teal-900 via-emerald-950 to-slate-900 rounded-2xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden">
-        <div className="absolute right-0 top-0 w-96 h-96 bg-teal-500/10 rounded-full blur-3xl pointer-events-none"></div>
-
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 relative z-10">
-          <div className="flex items-center gap-4">
-            <div className="w-16 h-16 rounded-2xl bg-teal-500/20 border border-teal-400/30 flex items-center justify-center text-teal-300 shadow-inner">
-              <CreditCard className="w-9 h-9" />
+      {/* Accounts Incharge Profile & Fee Bureau Overview Card (Apple Elevated Card) */}
+      <div className="bg-white rounded-3xl p-6 sm:p-7 border border-[rgba(0,0,0,0.06)] shadow-apple text-[#1D1D1F] relative overflow-hidden transition-all duration-300">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="flex items-start gap-4">
+            <div className="w-16 h-16 rounded-2xl bg-[#34C759]/10 border border-[#34C759]/20 flex items-center justify-center text-[#34C759] shadow-apple-sm shrink-0">
+              <CreditCard className="w-8 h-8" strokeWidth={1.75} />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <span className="bg-teal-500/20 text-teal-300 text-xs px-2.5 py-0.5 rounded-full font-bold border border-teal-400/30">
-                  Accounts & Finance Bureau
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-2xl font-bold tracking-tight text-[#1D1D1F]">{currentUser?.name || 'Accounts Bureau'}</h1>
+                <span className="font-mono bg-[#E8E8ED] text-[#1D1D1F] text-xs px-2.5 py-0.5 rounded-full font-semibold tabular-nums">
+                  ID: {currentUser?.loginId || 'INC-FEES'}
                 </span>
-                <span className="text-gray-400 text-xs font-mono">INC-FEES</span>
+                <span className="bg-[#34C759]/10 text-[#34C759] text-xs px-2.5 py-0.5 rounded-full font-semibold border border-[#34C759]/20 flex items-center gap-1">
+                  <CreditCard className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  Fee & Accounts Incharge
+                </span>
               </div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-white mt-1">
-                Fee Incharge & Student Verification Portal
-              </h1>
-              <p className="text-xs sm:text-sm text-gray-300 mt-1">
-                Audits 17-point Google Document submissions, validates fee payment receipts, applies profile data, and dispatches credentials via hostel email.
+              <p className="text-[#86868B] text-sm mt-1">
+                Audits 17-point student admission dossiers, validates fee receipts, and dispatches credentials via hostel email.
+              </p>
+              <p className="text-xs text-[#86868B] mt-0.5">
+                Hostel Linked Email: <strong className="text-[#1D1D1F]">fees@hostelvoice.edu</strong> • Password (DOB): <code className="font-mono text-xs bg-[#F2F2F7] px-1.5 py-0.5 rounded text-[#1D1D1F]">{currentUser?.dateOfBirth || '1987-04-12'}</code>
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 bg-white/10 px-4 py-2.5 rounded-xl border border-white/10 text-xs font-mono">
-            <Mail className="w-4 h-4 text-teal-400" />
-            <span>Hostel Email: <strong className="text-white">fees@hostelvoice.edu</strong></span>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={() => openModule('queue')}
+              className="bg-[#007AFF] hover:bg-[#0062CC] text-white font-medium px-4 py-2 rounded-full text-xs flex items-center gap-1.5 shadow-apple-sm transition-all apple-press"
+            >
+              <FileText className="w-3.5 h-3.5" strokeWidth={1.75} />
+              <span>Verify Queue</span>
+              {pendingCount > 0 && (
+                <span className="bg-white/20 text-white text-[10px] font-bold px-1.5 py-0.2 rounded-full tabular-nums">
+                  {pendingCount}
+                </span>
+              )}
+            </button>
+
+            <button
+              onClick={() => openModule('ledger')}
+              className="bg-[#34C759] hover:bg-[#30D158] text-white font-medium px-4 py-2 rounded-full text-xs flex items-center gap-1.5 shadow-apple-sm transition-all apple-press"
+            >
+              <CreditCard className="w-3.5 h-3.5" strokeWidth={1.75} />
+              <span>Accounts Ledger</span>
+            </button>
           </div>
         </div>
 
-        {/* 4 Key Metrics */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 mt-6 pt-6 border-t border-white/10">
-          <div className="bg-white/5 p-3 rounded-xl border border-white/10 backdrop-blur-xs">
-            <span className="text-gray-400 text-[11px] block">Awaiting Verification</span>
-            <div className="flex items-baseline gap-1.5 mt-0.5">
-              <span className="text-2xl font-bold text-amber-300">{pendingCount}</span>
-              <span className="text-[10px] text-amber-400 font-semibold">Google Docs</span>
+        {/* Quick Metric Tiles Strip */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-5 border-t border-[rgba(0,0,0,0.06)]">
+          <div className="p-3.5 rounded-2xl border border-[rgba(0,0,0,0.06)] bg-[#F5F5F7] text-xs text-[#1D1D1F]">
+            <div className="flex items-center justify-between font-semibold">
+              <span className="flex items-center gap-1.5">
+                <FileText className="w-3.5 h-3.5 text-[#FF9500]" strokeWidth={1.75} /> Awaiting Audit
+              </span>
+              <span className={`w-2 h-2 rounded-full ${pendingCount > 0 ? 'bg-[#FF9500] animate-ping' : 'bg-[#34C759]'}`}></span>
             </div>
+            <p className="mt-1 font-bold text-sm text-[#1D1D1F] tabular-nums">
+              {pendingCount} Submissions
+            </p>
+            <p className="text-[11px] text-[#86868B] mt-0.5">17-Point Google Docs</p>
           </div>
 
-          <div className="bg-white/5 p-3 rounded-xl border border-white/10 backdrop-blur-xs">
-            <span className="text-gray-400 text-[11px] block">Verified & Activated</span>
-            <div className="flex items-baseline gap-1.5 mt-0.5">
-              <span className="text-2xl font-bold text-emerald-300">{verifiedCount}</span>
-              <span className="text-[10px] text-emerald-400 font-semibold">Profiles Active</span>
+          <div className="p-3.5 rounded-2xl border border-[rgba(0,0,0,0.06)] bg-[#F5F5F7] text-xs text-[#1D1D1F]">
+            <div className="flex items-center justify-between font-semibold">
+              <span className="flex items-center gap-1.5">
+                <Check className="w-3.5 h-3.5 text-[#34C759]" strokeWidth={1.75} /> Activated
+              </span>
+              <span className="text-[10px] bg-[#34C759]/10 text-[#34C759] px-1.5 py-0.5 rounded-full font-medium">
+                Verified
+              </span>
             </div>
+            <p className="mt-1 font-bold text-sm text-[#1D1D1F] tabular-nums">
+              {verifiedCount} Students
+            </p>
+            <p className="text-[11px] text-[#86868B] mt-0.5">Profiles live on portal</p>
           </div>
 
-          <div className="bg-white/5 p-3 rounded-xl border border-white/10 backdrop-blur-xs">
-            <span className="text-gray-400 text-[11px] block">Fees Reconciled</span>
-            <div className="flex items-baseline gap-1.5 mt-0.5">
-              <span className="text-2xl font-bold text-teal-300">₹{(totalCollected / 1000).toFixed(0)}k</span>
-              <span className="text-[10px] text-teal-400 font-semibold">100% Audited</span>
+          <div className="p-3.5 rounded-2xl border border-[rgba(0,0,0,0.06)] bg-[#F5F5F7] text-xs text-[#1D1D1F]">
+            <div className="flex items-center justify-between font-semibold">
+              <span className="flex items-center gap-1.5">
+                <CreditCard className="w-3.5 h-3.5 text-[#34C759]" strokeWidth={1.75} /> Reconciled
+              </span>
+              <span className="text-[10px] bg-[#34C759]/10 text-[#34C759] px-1.5 py-0.5 rounded-full font-medium">
+                Audited
+              </span>
             </div>
+            <p className="mt-1 font-bold text-sm text-[#1D1D1F] tabular-nums">
+              ₹{(totalCollected / 1000).toFixed(0)}k Collected
+            </p>
+            <p className="text-[11px] text-[#86868B] mt-0.5">Bank receipts verified</p>
           </div>
 
-          <div className="bg-white/5 p-3 rounded-xl border border-white/10 backdrop-blur-xs">
-            <span className="text-gray-400 text-[11px] block">Credential Emails Sent</span>
-            <div className="flex items-baseline gap-1.5 mt-0.5">
-              <span className="text-2xl font-bold text-sky-300">{dispatchedEmailCount}</span>
-              <span className="text-[10px] text-sky-400 font-semibold">Dispatches</span>
+          <div className="p-3.5 rounded-2xl border border-[rgba(0,0,0,0.06)] bg-[#F5F5F7] text-xs text-[#1D1D1F]">
+            <div className="flex items-center justify-between font-semibold">
+              <span className="flex items-center gap-1.5">
+                <Mail className="w-3.5 h-3.5 text-[#007AFF]" strokeWidth={1.75} /> Email Outbox
+              </span>
+              <span className="text-[10px] bg-[#007AFF]/10 text-[#007AFF] px-1.5 py-0.5 rounded-full font-medium">
+                Sent
+              </span>
             </div>
+            <p className="mt-1 font-bold text-sm text-[#1D1D1F] tabular-nums">
+              {dispatchedEmailCount} Dispatches
+            </p>
+            <p className="text-[11px] text-[#86868B] mt-0.5">Welcome credentials & PDF</p>
           </div>
         </div>
       </div>
 
-      {/* Navigation Tabs */}
-      <div className="flex items-center gap-2 border-b border-gray-200 pb-2">
-        <button
-          onClick={() => setActiveTab('queue')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
-            activeTab === 'queue'
-              ? 'bg-teal-600 text-white shadow-xs'
-              : 'text-gray-600 hover:bg-gray-100'
-          }`}
-        >
-          <FileText className="w-3.5 h-3.5" />
-          <span>1. Google Doc Verification Queue ({googleDocForms.length})</span>
-          {pendingCount > 0 && (
-            <span className="bg-amber-400 text-slate-950 px-1.5 py-0.2 rounded-full text-[10px] font-black">
-              {pendingCount}
+      {/* ========================================================================= */}
+      {/* HOME VIEW: Fee Incharge Bento Grid (3 Modules)                            */}
+      {/* ========================================================================= */}
+      {activeView === 'home' && (
+        <div className="space-y-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-[18px] font-bold text-[#1D1D1F] tracking-tight">Finance & Student Verification Modules</h2>
+              <p className="text-[13px] text-[#86868B]">Tap any financial bureau module below to audit student admissions, email outbox, and fee records.</p>
+            </div>
+            <span className="text-[11px] font-semibold text-[#34C759] bg-[#34C759]/10 px-2.5 py-1 rounded-full border border-[#34C759]/20">
+              3 Active Modules
             </span>
-          )}
-        </button>
+          </div>
 
-        <button
-          onClick={() => setActiveTab('outbox')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
-            activeTab === 'outbox'
-              ? 'bg-teal-600 text-white shadow-xs'
-              : 'text-gray-600 hover:bg-gray-100'
-          }`}
-        >
-          <Mail className="w-3.5 h-3.5" />
-          <span>2. Hostel Linked Email Outbox ({dispatchedEmails.length})</span>
-        </button>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {/* 1. 17-Point Verification Queue */}
+            <div 
+              onClick={() => openModule('queue')}
+              className="bg-white rounded-2xl p-5 border border-[rgba(0,0,0,0.06)] shadow-apple hover:shadow-apple-hover transition-all cursor-pointer apple-press flex flex-col justify-between group"
+            >
+              <div>
+                <div className="flex items-center justify-between">
+                  <div className="w-10 h-10 rounded-xl bg-[#007AFF]/10 text-[#007AFF] flex items-center justify-center">
+                    <FileText className="w-5 h-5" strokeWidth={1.75} />
+                  </div>
+                  <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
+                    pendingCount > 0 ? 'bg-[#FF9500]/10 text-[#FF9500]' : 'bg-[#34C759]/10 text-[#34C759]'
+                  }`}>
+                    {pendingCount > 0 ? `${pendingCount} Awaiting Audit` : 'All Verified'}
+                  </span>
+                </div>
+                <h3 className="text-[16px] font-semibold text-[#1D1D1F] mt-3 tracking-tight group-hover:text-[#007AFF] transition-colors">
+                  17-Point Verification Queue
+                </h3>
+                <p className="text-[12px] text-[#86868B] mt-1 line-clamp-2">
+                  Inspect 17-point student admission dossiers: fee payment proofs, parental photos, medical affidavits, and bank references.
+                </p>
+                <div className="mt-3 flex items-center gap-2">
+                  <span className="text-[10px] bg-[#E8E8ED] text-[#1D1D1F] px-2 py-0.5 rounded-full font-medium tabular-nums">
+                    {googleDocForms.length} Student Submissions Logged
+                  </span>
+                </div>
+              </div>
+              <div className="mt-4 pt-3 border-t border-[rgba(0,0,0,0.04)] flex items-center justify-between text-[12px] font-medium text-[#007AFF]">
+                <span>Audit Verification Queue</span>
+                <span className="group-hover:translate-x-1 transition-transform">→</span>
+              </div>
+            </div>
 
-        <button
-          onClick={() => setActiveTab('ledger')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
-            activeTab === 'ledger'
-              ? 'bg-teal-600 text-white shadow-xs'
-              : 'text-gray-600 hover:bg-gray-100'
-          }`}
-        >
-          <CreditCard className="w-3.5 h-3.5" />
-          <span>3. Fee Ledger & Audit Records</span>
-        </button>
-      </div>
+            {/* 2. Dispatched Email Outbox */}
+            <div 
+              onClick={() => openModule('outbox')}
+              className="bg-white rounded-2xl p-5 border border-[rgba(0,0,0,0.06)] shadow-apple hover:shadow-apple-hover transition-all cursor-pointer apple-press flex flex-col justify-between group"
+            >
+              <div>
+                <div className="flex items-center justify-between">
+                  <div className="w-10 h-10 rounded-xl bg-[#AF52DE]/10 text-[#AF52DE] flex items-center justify-center">
+                    <Mail className="w-5 h-5" strokeWidth={1.75} />
+                  </div>
+                  <span className="text-[11px] font-semibold text-[#AF52DE] bg-[#AF52DE]/10 px-2 py-0.5 rounded-full tabular-nums">
+                    {dispatchedEmails.length} Dispatched
+                  </span>
+                </div>
+                <h3 className="text-[16px] font-semibold text-[#1D1D1F] mt-3 tracking-tight group-hover:text-[#AF52DE] transition-colors">
+                  Hostel Linked Email Outbox
+                </h3>
+                <p className="text-[12px] text-[#86868B] mt-1 line-clamp-2">
+                  Audit real-time credential welcome emails, fee receipt PDFs, room allotment confirmations, and WhatsApp link logs.
+                </p>
+                <div className="mt-3 flex items-center gap-2">
+                  <span className="text-[10px] bg-[#34C759]/10 text-[#34C759] px-2 py-0.5 rounded-full font-medium">
+                    100% Delivery Audit Trail
+                  </span>
+                </div>
+              </div>
+              <div className="mt-4 pt-3 border-t border-[rgba(0,0,0,0.04)] flex items-center justify-between text-[12px] font-medium text-[#AF52DE]">
+                <span>View Email Outbox</span>
+                <span className="group-hover:translate-x-1 transition-transform">→</span>
+              </div>
+            </div>
+
+            {/* 3. Fee Ledger & Accounts Overview */}
+            <div 
+              onClick={() => openModule('ledger')}
+              className="bg-white rounded-2xl p-5 border border-[rgba(0,0,0,0.06)] shadow-apple hover:shadow-apple-hover transition-all cursor-pointer apple-press flex flex-col justify-between group"
+            >
+              <div>
+                <div className="flex items-center justify-between">
+                  <div className="w-10 h-10 rounded-xl bg-[#34C759]/10 text-[#34C759] flex items-center justify-center">
+                    <CreditCard className="w-5 h-5" strokeWidth={1.75} />
+                  </div>
+                  <span className="text-[11px] font-semibold text-[#34C759] bg-[#34C759]/10 px-2 py-0.5 rounded-full tabular-nums">
+                    ₹{(totalCollected / 1000).toFixed(0)}k Collected
+                  </span>
+                </div>
+                <h3 className="text-[16px] font-semibold text-[#1D1D1F] mt-3 tracking-tight group-hover:text-[#34C759] transition-colors">
+                  Fee Ledger & Accounts Audit
+                </h3>
+                <p className="text-[12px] text-[#86868B] mt-1 line-clamp-2">
+                  Reconcile term fees, mess advances, caution deposits, and instant receipt PDF generation with live balance tracking.
+                </p>
+                <div className="mt-3 flex items-center gap-2">
+                  <span className="text-[10px] bg-[#34C759]/10 text-[#34C759] px-2 py-0.5 rounded-full font-medium tabular-nums">
+                    {fees.filter(f => f.status === 'paid').length} / {fees.length} Students Paid
+                  </span>
+                </div>
+              </div>
+              <div className="mt-4 pt-3 border-t border-[rgba(0,0,0,0.04)] flex items-center justify-between text-[12px] font-medium text-[#34C759]">
+                <span>Inspect Fee Ledger</span>
+                <span className="group-hover:translate-x-1 transition-transform">→</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* DRILL-DOWN VIEW: Shared Shell (activeView !== 'home')                      */}
+      {/* ========================================================================= */}
+      {activeView !== 'home' && (
+        <div className="space-y-6">
+          {/* Sticky Apple Drill-Down Navigation Header (64px) */}
+          <div className="sticky top-0 z-30 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 bg-white/85 backdrop-blur-xl border-b border-[rgba(0,0,0,0.06)] h-16 flex items-center justify-between shadow-2xs">
+            <button
+              onClick={() => setActiveView('home')}
+              className="bg-[#F2F2F7] hover:bg-[#E8E8ED] text-[#1D1D1F] rounded-full px-4 py-2 text-[13px] font-medium transition-all apple-press flex items-center gap-1.5 shadow-2xs border border-[rgba(0,0,0,0.04)]"
+            >
+              <span className="font-semibold text-sm">←</span>
+              <span>Back to Home</span>
+            </button>
+
+            <div className="flex items-center gap-2">
+              {getModuleIcon(activeTab)}
+              <h1 className="text-[17px] font-semibold text-[#1D1D1F] tracking-tight">
+                {getModuleTitle(activeTab)}
+              </h1>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] font-mono text-[#86868B] hidden sm:inline tabular-nums">
+                {currentUser?.loginId || 'INC-FEES'}
+              </span>
+              <div className="w-9 h-9 rounded-full bg-[#34C759]/10 border border-[#34C759]/20 flex items-center justify-center text-[#34C759] shadow-2xs">
+                <CreditCard className="w-4 h-4" strokeWidth={1.75} />
+              </div>
+            </div>
+          </div>
+
+          <div className="max-w-5xl mx-auto space-y-6">
+            {/* Horizontal Apple Segmented Tab Switcher for In-Drill Switching */}
+            <div className="bg-[#E8E8ED]/80 backdrop-blur-md rounded-2xl sm:rounded-full p-1.5 border border-[rgba(0,0,0,0.04)] flex flex-wrap gap-1 shadow-2xs">
+              <button
+                onClick={() => openModule('queue')}
+                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[12px] font-medium transition-all apple-press ${
+                  activeTab === 'queue' ? 'bg-white text-[#1D1D1F] font-semibold shadow-apple-sm' : 'text-[#86868B] hover:text-[#1D1D1F] hover:bg-white/40'
+                }`}
+              >
+                <FileText className="w-3.5 h-3.5 text-[#007AFF]" strokeWidth={1.75} />
+                <span>1. Verification Queue ({googleDocForms.length})</span>
+                {pendingCount > 0 && (
+                  <span className="bg-[#FF9500] text-white px-1.5 py-0.2 rounded-full text-[10px] font-bold tabular-nums">
+                    {pendingCount}
+                  </span>
+                )}
+              </button>
+
+              <button
+                onClick={() => openModule('outbox')}
+                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[12px] font-medium transition-all apple-press ${
+                  activeTab === 'outbox' ? 'bg-white text-[#1D1D1F] font-semibold shadow-apple-sm' : 'text-[#86868B] hover:text-[#1D1D1F] hover:bg-white/40'
+                }`}
+              >
+                <Mail className="w-3.5 h-3.5 text-[#AF52DE]" strokeWidth={1.75} />
+                <span>2. Email Outbox ({dispatchedEmails.length})</span>
+              </button>
+
+              <button
+                onClick={() => openModule('ledger')}
+                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[12px] font-medium transition-all apple-press ${
+                  activeTab === 'ledger' ? 'bg-white text-[#1D1D1F] font-semibold shadow-apple-sm' : 'text-[#86868B] hover:text-[#1D1D1F] hover:bg-white/40'
+                }`}
+              >
+                <CreditCard className="w-3.5 h-3.5 text-[#34C759]" strokeWidth={1.75} />
+                <span>3. Fee Ledger & Audit</span>
+              </button>
+            </div>
 
       {/* Tab 1: Verification Queue */}
       {activeTab === 'queue' && (
@@ -451,6 +665,9 @@ export function FeeInchargePortal() {
                 ))}
               </tbody>
             </table>
+          </div>
+        </div>
+      )}
           </div>
         </div>
       )}

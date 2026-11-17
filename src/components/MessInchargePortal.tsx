@@ -59,7 +59,37 @@ export function MessInchargePortal() {
     users
   } = useApp();
 
+  const [activeView, setActiveView] = useState<'home' | 'complaints' | 'menu' | 'grocery' | 'duty' | 'ai' | 'inspection'>('home');
   const [activeTab, setActiveTab] = useState<'complaints' | 'menu' | 'grocery' | 'duty' | 'ai' | 'inspection'>('complaints');
+
+  const openModule = (mod: 'complaints' | 'menu' | 'grocery' | 'duty' | 'ai' | 'inspection') => {
+    setActiveTab(mod);
+    setActiveView(mod);
+  };
+
+  const getModuleTitle = (view: string) => {
+    switch (view) {
+      case 'complaints': return 'Food Complaints & SLA Tracking';
+      case 'menu': return '7-Day Nutrition Menu & Diet';
+      case 'grocery': return 'Grocery Indents & Permissions';
+      case 'duty': return 'Kitchen Staff Duty Roster';
+      case 'ai': return 'Democratic AI Polls & Diet Assistant';
+      case 'inspection': return 'Daily Food Quality Inspection';
+      default: return 'Mess Incharge Portal';
+    }
+  };
+
+  const getModuleIcon = (view: string) => {
+    switch (view) {
+      case 'complaints': return <AlertTriangle className="w-4 h-4 text-[#FF3B30]" strokeWidth={1.75} />;
+      case 'menu': return <Utensils className="w-4 h-4 text-[#FF9500]" strokeWidth={1.75} />;
+      case 'grocery': return <ShoppingCart className="w-4 h-4 text-[#007AFF]" strokeWidth={1.75} />;
+      case 'duty': return <Users className="w-4 h-4 text-[#34C759]" strokeWidth={1.75} />;
+      case 'ai': return <Bot className="w-4 h-4 text-[#AF52DE]" strokeWidth={1.75} />;
+      case 'inspection': return <Eye className="w-4 h-4 text-[#007AFF]" strokeWidth={1.75} />;
+      default: return null;
+    }
+  };
   const [inspCustomLocation, setInspCustomLocation] = useState('Central Kitchen & Mess Counter');
   const [grocDeliveryLocation, setGrocDeliveryLocation] = useState('Mess Store Room 1');
   const [customAiPrompt, setCustomAiPrompt] = useState('');
@@ -259,115 +289,426 @@ export function MessInchargePortal() {
 
   return (
     <div className="space-y-6">
-      {/* Header Banner */}
-      <div className="bg-gradient-to-r from-amber-700 via-orange-800 to-slate-900 text-white rounded-2xl p-6 shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div className="flex items-start gap-4">
-          <img 
-            src={currentUser.avatar} 
-            alt={currentUser.name} 
-            className="w-16 h-16 rounded-2xl object-cover ring-2 ring-amber-400/40 shadow-lg"
-          />
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-bold">{currentUser.name}</h1>
-              <span className="font-mono bg-amber-400/20 text-amber-200 border border-amber-400/40 text-xs px-2.5 py-0.5 rounded-full font-bold">
-                ID: {currentUser.loginId}
-              </span>
-              <span className="bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs px-2.5 py-0.5 rounded-full font-semibold flex items-center gap-1">
-                <ChefHat className="w-3.5 h-3.5" />
-                Mess & Catering Head
-              </span>
+      {/* Mess Incharge Profile & Kitchen Overview Card (Apple Elevated Card) */}
+      <div className="bg-white rounded-3xl p-6 sm:p-7 border border-[rgba(0,0,0,0.06)] shadow-apple text-[#1D1D1F] relative overflow-hidden transition-all duration-300">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="flex items-start gap-4">
+            <img 
+              src={currentUser.avatar} 
+              alt={currentUser.name} 
+              className="w-16 h-16 rounded-2xl object-cover border border-[rgba(0,0,0,0.08)] shadow-apple-sm shrink-0"
+            />
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-2xl font-bold tracking-tight text-[#1D1D1F]">{currentUser.name}</h1>
+                <span className="font-mono bg-[#E8E8ED] text-[#1D1D1F] text-xs px-2.5 py-0.5 rounded-full font-semibold tabular-nums">
+                  ID: {currentUser.loginId}
+                </span>
+                <span className="bg-[#FF9500]/10 text-[#FF9500] text-xs px-2.5 py-0.5 rounded-full font-semibold border border-[#FF9500]/20 flex items-center gap-1">
+                  <ChefHat className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  Mess & Catering Head
+                </span>
+              </div>
+              <p className="text-[#86868B] text-sm mt-1">
+                Directly responsible for meal nutrition, kitchen hygiene, student food grievances, and grocery indents.
+              </p>
+              <p className="text-xs text-[#86868B] mt-0.5">
+                Central Kitchen • Password (DOB): <code className="font-mono text-xs bg-[#F2F2F7] px-1.5 py-0.5 rounded text-[#1D1D1F]">{currentUser.dateOfBirth}</code>
+              </p>
             </div>
-            <p className="text-gray-300 text-sm mt-1">
-              Directly responsible for meal taste, diet plans, student food grievances, grocery permissions, and kitchen staff.
-            </p>
-            <p className="text-xs text-amber-200">
-              Password (DOB): <code>{currentUser.dateOfBirth}</code>
-            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={() => setShowGroceryModal(true)}
+              className="bg-[#007AFF] hover:bg-[#0062CC] text-white font-medium px-4 py-2 rounded-full text-xs flex items-center gap-1.5 shadow-apple-sm transition-all apple-press"
+            >
+              <ShoppingCart className="w-3.5 h-3.5" strokeWidth={1.75} />
+              <span>+ Request Groceries (Warden)</span>
+            </button>
+
+            <button
+              onClick={() => setShowInspectionModal(true)}
+              className="bg-[#34C759] hover:bg-[#30D158] text-white font-medium px-4 py-2 rounded-full text-xs flex items-center gap-1.5 shadow-apple-sm transition-all apple-press"
+            >
+              <Eye className="w-3.5 h-3.5" strokeWidth={1.75} />
+              <span>Record Food Inspection</span>
+            </button>
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-2">
-          <button
-            onClick={() => setShowGroceryModal(true)}
-            className="bg-white text-amber-900 font-bold px-3.5 py-2 rounded-xl text-xs shadow-md hover:bg-amber-50 transition-all flex items-center gap-1.5"
-          >
-            <ShoppingCart className="w-3.5 h-3.5 text-amber-700" />
-            <span>+ Request Groceries (Warden)</span>
-          </button>
+        {/* Quick Metric Tiles Strip */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-5 border-t border-[rgba(0,0,0,0.06)]">
+          <div className="p-3.5 rounded-2xl border border-[rgba(0,0,0,0.06)] bg-[#F5F5F7] text-xs text-[#1D1D1F]">
+            <div className="flex items-center justify-between font-semibold">
+              <span className="flex items-center gap-1.5">
+                <AlertTriangle className="w-3.5 h-3.5 text-[#FF3B30]" strokeWidth={1.75} /> Food Complaints
+              </span>
+              <span className={`w-2 h-2 rounded-full ${openComplaints.length > 0 ? 'bg-[#FF3B30] animate-ping' : 'bg-[#34C759]'}`}></span>
+            </div>
+            <p className="mt-1 font-bold text-sm text-[#1D1D1F] tabular-nums">
+              {openComplaints.length} Open Tickets
+            </p>
+            <p className="text-[11px] text-[#86868B] mt-0.5">SLA Active</p>
+          </div>
 
-          <button
-            onClick={() => setShowInspectionModal(true)}
-            className="bg-amber-500 hover:bg-amber-600 text-white font-bold px-3.5 py-2 rounded-xl text-xs shadow-md transition-all flex items-center gap-1.5"
-          >
-            <Eye className="w-3.5 h-3.5" />
-            <span>Record Food Inspection</span>
-          </button>
+          <div className="p-3.5 rounded-2xl border border-[rgba(0,0,0,0.06)] bg-[#F5F5F7] text-xs text-[#1D1D1F]">
+            <div className="flex items-center justify-between font-semibold">
+              <span className="flex items-center gap-1.5">
+                <Utensils className="w-3.5 h-3.5 text-[#FF9500]" strokeWidth={1.75} /> Meal Reviews
+              </span>
+              <span className="text-[10px] bg-[#FF9500]/10 text-[#FF9500] px-1.5 py-0.5 rounded-full font-medium tabular-nums">
+                {mealFeedbacks.length} Total
+              </span>
+            </div>
+            <p className="mt-1 font-bold text-sm text-[#1D1D1F] tabular-nums">
+              {mealFeedbacks.length > 0 ? `${(mealFeedbacks.reduce((s, m) => s + m.rating, 0) / mealFeedbacks.length).toFixed(1)} / 5.0` : '4.5 / 5.0'}
+            </p>
+            <p className="text-[11px] text-[#86868B] mt-0.5">Average Satisfaction</p>
+          </div>
+
+          <div className="p-3.5 rounded-2xl border border-[rgba(0,0,0,0.06)] bg-[#F5F5F7] text-xs text-[#1D1D1F]">
+            <div className="flex items-center justify-between font-semibold">
+              <span className="flex items-center gap-1.5">
+                <Users className="w-3.5 h-3.5 text-[#34C759]" strokeWidth={1.75} /> Kitchen Staff
+              </span>
+              <span className="text-[10px] bg-[#34C759]/10 text-[#34C759] px-1.5 py-0.5 rounded-full font-medium">
+                Active
+              </span>
+            </div>
+            <p className="mt-1 font-bold text-sm text-[#1D1D1F] tabular-nums">
+              {dutyMembers.filter(d => d.status === 'on_duty').length} / {dutyMembers.length} On Duty
+            </p>
+            <p className="text-[11px] text-[#86868B] mt-0.5">Chefs & Helpers</p>
+          </div>
+
+          <div className="p-3.5 rounded-2xl border border-[rgba(0,0,0,0.06)] bg-[#F5F5F7] text-xs text-[#1D1D1F]">
+            <div className="flex items-center justify-between font-semibold">
+              <span className="flex items-center gap-1.5">
+                <ShoppingCart className="w-3.5 h-3.5 text-[#007AFF]" strokeWidth={1.75} /> Grocery Indents
+              </span>
+              <span className="text-[10px] bg-[#007AFF]/10 text-[#007AFF] px-1.5 py-0.5 rounded-full font-medium">
+                Warden
+              </span>
+            </div>
+            <p className="mt-1 font-bold text-sm text-[#1D1D1F] tabular-nums">
+              {groceries.filter(g => g.status === 'pending_warden_approval').length} Pending
+            </p>
+            <p className="text-[11px] text-[#86868B] mt-0.5">Stock Procurement</p>
+          </div>
         </div>
       </div>
 
-      {/* Navigation Tabs matching user prompt */}
-      <div className="bg-white rounded-2xl p-2 shadow-xs border border-gray-200 flex flex-wrap gap-1.5 text-xs font-semibold">
-        <button
-          onClick={() => setActiveTab('complaints')}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl transition-all ${
-            activeTab === 'complaints' ? 'bg-amber-600 text-white shadow-xs' : 'text-gray-600 hover:bg-gray-100'
-          }`}
-        >
-          <AlertTriangle className="w-4 h-4" />
-          <span>1. Student Complaints ({openComplaints.length} Open)</span>
-        </button>
+      {/* ========================================================================= */}
+      {/* HOME VIEW: Mess Incharge Bento Grid (6 Modules)                           */}
+      {/* ========================================================================= */}
+      {activeView === 'home' && (
+        <div className="space-y-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-[18px] font-bold text-[#1D1D1F] tracking-tight">Catering Operations & Menu Modules</h2>
+              <p className="text-[13px] text-[#86868B]">Tap any mess operations module below to manage meals, groceries, and kitchen staff.</p>
+            </div>
+            <span className="text-[11px] font-semibold text-[#FF9500] bg-[#FF9500]/10 px-2.5 py-1 rounded-full border border-[#FF9500]/20">
+              6 Active Modules
+            </span>
+          </div>
 
-        <button
-          onClick={() => setActiveTab('menu')}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl transition-all ${
-            activeTab === 'menu' ? 'bg-amber-600 text-white shadow-xs' : 'text-gray-600 hover:bg-gray-100'
-          }`}
-        >
-          <Utensils className="w-4 h-4" />
-          <span>2. Generate Menu & Diet Plan</span>
-        </button>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {/* 1. Student Complaints */}
+            <div 
+              onClick={() => openModule('complaints')}
+              className="bg-white rounded-2xl p-5 border border-[rgba(0,0,0,0.06)] shadow-apple hover:shadow-apple-hover transition-all cursor-pointer apple-press flex flex-col justify-between group"
+            >
+              <div>
+                <div className="flex items-center justify-between">
+                  <div className="w-10 h-10 rounded-xl bg-[#FF3B30]/10 text-[#FF3B30] flex items-center justify-center">
+                    <AlertTriangle className="w-5 h-5" strokeWidth={1.75} />
+                  </div>
+                  <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
+                    openComplaints.length > 0 ? 'bg-[#FF3B30]/10 text-[#FF3B30]' : 'bg-[#34C759]/10 text-[#34C759]'
+                  }`}>
+                    {openComplaints.length} Open Tickets
+                  </span>
+                </div>
+                <h3 className="text-[16px] font-semibold text-[#1D1D1F] mt-3 tracking-tight group-hover:text-[#FF3B30] transition-colors">
+                  Food Complaints & SLA
+                </h3>
+                <p className="text-[12px] text-[#86868B] mt-1 line-clamp-2">
+                  Inspect direct student grievances regarding meal taste, undercooked items, dal consistency, and hygiene.
+                </p>
+                <div className="mt-3 flex items-center gap-2">
+                  <span className="text-[10px] bg-[#FF3B30]/10 text-[#FF3B30] px-2 py-0.5 rounded-full font-medium tabular-nums">
+                    {complaints.filter(c => c.category === 'mess_food' && c.isBreached).length} Breached SLA
+                  </span>
+                </div>
+              </div>
+              <div className="mt-4 pt-3 border-t border-[rgba(0,0,0,0.04)] flex items-center justify-between text-[12px] font-medium text-[#FF3B30]">
+                <span>Resolve Complaints</span>
+                <span className="group-hover:translate-x-1 transition-transform">→</span>
+              </div>
+            </div>
 
-        <button
-          onClick={() => setActiveTab('grocery')}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl transition-all ${
-            activeTab === 'grocery' ? 'bg-amber-600 text-white shadow-xs' : 'text-gray-600 hover:bg-gray-100'
-          }`}
-        >
-          <ShoppingCart className="w-4 h-4" />
-          <span>3. Grocery (Warden Permissions)</span>
-        </button>
+            {/* 2. Menu & Diet Plan */}
+            <div 
+              onClick={() => openModule('menu')}
+              className="bg-white rounded-2xl p-5 border border-[rgba(0,0,0,0.06)] shadow-apple hover:shadow-apple-hover transition-all cursor-pointer apple-press flex flex-col justify-between group"
+            >
+              <div>
+                <div className="flex items-center justify-between">
+                  <div className="w-10 h-10 rounded-xl bg-[#FF9500]/10 text-[#FF9500] flex items-center justify-center">
+                    <Utensils className="w-5 h-5" strokeWidth={1.75} />
+                  </div>
+                  <span className="text-[11px] font-semibold text-[#FF9500] bg-[#FF9500]/10 px-2 py-0.5 rounded-full">
+                    Weekly Nutrition
+                  </span>
+                </div>
+                <h3 className="text-[16px] font-semibold text-[#1D1D1F] mt-3 tracking-tight group-hover:text-[#FF9500] transition-colors">
+                  7-Day Menu & Diet Plan
+                </h3>
+                <p className="text-[12px] text-[#86868B] mt-1 line-clamp-2">
+                  Design breakfast, lunch, snacks, and dinner with calories, protein targets, and dietary tags.
+                </p>
+                <div className="mt-3 flex items-center gap-2">
+                  <span className="text-[10px] bg-[#E8E8ED] text-[#1D1D1F] px-2 py-0.5 rounded-full font-medium">
+                    7 Days Configured • 4 Meals/Day
+                  </span>
+                </div>
+              </div>
+              <div className="mt-4 pt-3 border-t border-[rgba(0,0,0,0.04)] flex items-center justify-between text-[12px] font-medium text-[#FF9500]">
+                <span>Edit Menu & Recipes</span>
+                <span className="group-hover:translate-x-1 transition-transform">→</span>
+              </div>
+            </div>
 
-        <button
-          onClick={() => setActiveTab('duty')}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl transition-all ${
-            activeTab === 'duty' ? 'bg-amber-600 text-white shadow-xs' : 'text-gray-600 hover:bg-gray-100'
-          }`}
-        >
-          <Users className="w-4 h-4" />
-          <span>4. Duty Members & Cooks</span>
-        </button>
+            {/* 3. Grocery Indents */}
+            <div 
+              onClick={() => openModule('grocery')}
+              className="bg-white rounded-2xl p-5 border border-[rgba(0,0,0,0.06)] shadow-apple hover:shadow-apple-hover transition-all cursor-pointer apple-press flex flex-col justify-between group"
+            >
+              <div>
+                <div className="flex items-center justify-between">
+                  <div className="w-10 h-10 rounded-xl bg-[#007AFF]/10 text-[#007AFF] flex items-center justify-center">
+                    <ShoppingCart className="w-5 h-5" strokeWidth={1.75} />
+                  </div>
+                  <span className="text-[11px] font-semibold text-[#007AFF] bg-[#007AFF]/10 px-2 py-0.5 rounded-full">
+                    {groceries.length} Indents
+                  </span>
+                </div>
+                <h3 className="text-[16px] font-semibold text-[#1D1D1F] mt-3 tracking-tight group-hover:text-[#007AFF] transition-colors">
+                  Grocery Permissions (Warden)
+                </h3>
+                <p className="text-[12px] text-[#86868B] mt-1 line-clamp-2">
+                  Submit procurement indents for bulk grains, pulses, dairy, and spices directly to Chief Warden for financial approval.
+                </p>
+                <div className="mt-3 flex items-center gap-2">
+                  <span className="text-[10px] bg-[#007AFF]/10 text-[#007AFF] px-2 py-0.5 rounded-full font-medium tabular-nums">
+                    {groceries.filter(g => g.status === 'pending_warden_approval').length} Awaiting Approval
+                  </span>
+                </div>
+              </div>
+              <div className="mt-4 pt-3 border-t border-[rgba(0,0,0,0.04)] flex items-center justify-between text-[12px] font-medium text-[#007AFF]">
+                <span>Manage Requisitions</span>
+                <span className="group-hover:translate-x-1 transition-transform">→</span>
+              </div>
+            </div>
 
-        <button
-          onClick={() => setActiveTab('ai')}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl transition-all ${
-            activeTab === 'ai' ? 'bg-purple-600 text-white shadow-xs' : 'text-gray-600 hover:bg-gray-100'
-          }`}
-        >
-          <Bot className="w-4 h-4" />
-          <span>5. AI Helper (Diet & Cost Assistant)</span>
-        </button>
+            {/* 4. Duty Members & Cooks */}
+            <div 
+              onClick={() => openModule('duty')}
+              className="bg-white rounded-2xl p-5 border border-[rgba(0,0,0,0.06)] shadow-apple hover:shadow-apple-hover transition-all cursor-pointer apple-press flex flex-col justify-between group"
+            >
+              <div>
+                <div className="flex items-center justify-between">
+                  <div className="w-10 h-10 rounded-xl bg-[#34C759]/10 text-[#34C759] flex items-center justify-center">
+                    <Users className="w-5 h-5" strokeWidth={1.75} />
+                  </div>
+                  <span className="text-[11px] font-semibold text-[#34C759] bg-[#34C759]/10 px-2 py-0.5 rounded-full">
+                    {dutyMembers.length} Kitchen Staff
+                  </span>
+                </div>
+                <h3 className="text-[16px] font-semibold text-[#1D1D1F] mt-3 tracking-tight group-hover:text-[#34C759] transition-colors">
+                  Kitchen Staff Duty Roster
+                </h3>
+                <p className="text-[12px] text-[#86868B] mt-1 line-clamp-2">
+                  Shift scheduling for Head Chefs, Assistant Cooks, Choppers, and Dishwashers across Morning & Evening kitchen shifts.
+                </p>
+                <div className="mt-3 flex items-center gap-2">
+                  <span className="text-[10px] bg-[#34C759]/10 text-[#34C759] px-2 py-0.5 rounded-full font-medium">
+                    {dutyMembers.filter(d => d.status === 'on_duty').length} Staff Currently Active
+                  </span>
+                </div>
+              </div>
+              <div className="mt-4 pt-3 border-t border-[rgba(0,0,0,0.04)] flex items-center justify-between text-[12px] font-medium text-[#34C759]">
+                <span>Manage Duty Shifts</span>
+                <span className="group-hover:translate-x-1 transition-transform">→</span>
+              </div>
+            </div>
 
-        <button
-          onClick={() => setActiveTab('inspection')}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl transition-all ${
-            activeTab === 'inspection' ? 'bg-emerald-600 text-white shadow-xs' : 'text-gray-600 hover:bg-gray-100'
-          }`}
-        >
-          <Eye className="w-4 h-4" />
-          <span>6. Food Quality Inspection</span>
-        </button>
-      </div>
+            {/* 5. AI Helper & Polls */}
+            <div 
+              onClick={() => openModule('ai')}
+              className="bg-white rounded-2xl p-5 border border-[rgba(0,0,0,0.06)] shadow-apple hover:shadow-apple-hover transition-all cursor-pointer apple-press flex flex-col justify-between group"
+            >
+              <div>
+                <div className="flex items-center justify-between">
+                  <div className="w-10 h-10 rounded-xl bg-[#AF52DE]/10 text-[#AF52DE] flex items-center justify-center">
+                    <Bot className="w-5 h-5" strokeWidth={1.75} />
+                  </div>
+                  <span className="text-[11px] font-semibold text-[#AF52DE] bg-[#AF52DE]/10 px-2 py-0.5 rounded-full">
+                    Democratic AI
+                  </span>
+                </div>
+                <h3 className="text-[16px] font-semibold text-[#1D1D1F] mt-3 tracking-tight group-hover:text-[#AF52DE] transition-colors">
+                  Democratic AI Polls & Advisory
+                </h3>
+                <p className="text-[12px] text-[#86868B] mt-1 line-clamp-2">
+                  Automatic student menu voting aggregation, instant adoption into the live menu, and AI recipe advisory.
+                </p>
+                <div className="mt-3 flex items-center gap-2">
+                  <span className="text-[10px] bg-[#AF52DE]/10 text-[#AF52DE] px-2 py-0.5 rounded-full font-medium">
+                    {menuPolls.length} Active Polls
+                  </span>
+                </div>
+              </div>
+              <div className="mt-4 pt-3 border-t border-[rgba(0,0,0,0.04)] flex items-center justify-between text-[12px] font-medium text-[#AF52DE]">
+                <span>Launch AI Helper</span>
+                <span className="group-hover:translate-x-1 transition-transform">→</span>
+              </div>
+            </div>
+
+            {/* 6. Food Quality Inspection */}
+            <div 
+              onClick={() => openModule('inspection')}
+              className="bg-white rounded-2xl p-5 border border-[rgba(0,0,0,0.06)] shadow-apple hover:shadow-apple-hover transition-all cursor-pointer apple-press flex flex-col justify-between group"
+            >
+              <div>
+                <div className="flex items-center justify-between">
+                  <div className="w-10 h-10 rounded-xl bg-[#007AFF]/10 text-[#007AFF] flex items-center justify-center">
+                    <Eye className="w-5 h-5" strokeWidth={1.75} />
+                  </div>
+                  <span className="text-[11px] font-semibold text-[#007AFF] bg-[#007AFF]/10 px-2 py-0.5 rounded-full">
+                    {foodInspections.length} Audit Logs
+                  </span>
+                </div>
+                <h3 className="text-[16px] font-semibold text-[#1D1D1F] mt-3 tracking-tight group-hover:text-[#007AFF] transition-colors">
+                  Food Quality Inspection
+                </h3>
+                <p className="text-[12px] text-[#86868B] mt-1 line-clamp-2">
+                  Formal daily inspection logging: oil quality score, vegetable freshness, core food temperature, and sample retention.
+                </p>
+                <div className="mt-3 flex items-center gap-2">
+                  <span className="text-[10px] bg-[#34C759]/10 text-[#34C759] px-2 py-0.5 rounded-full font-medium">
+                    Daily Safety Compliance
+                  </span>
+                </div>
+              </div>
+              <div className="mt-4 pt-3 border-t border-[rgba(0,0,0,0.04)] flex items-center justify-between text-[12px] font-medium text-[#007AFF]">
+                <span>Inspect Kitchen Logs</span>
+                <span className="group-hover:translate-x-1 transition-transform">→</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* DRILL-DOWN VIEW: Shared Shell (activeView !== 'home')                      */}
+      {/* ========================================================================= */}
+      {activeView !== 'home' && (
+        <div className="space-y-6">
+          {/* Sticky Apple Drill-Down Navigation Header (64px) */}
+          <div className="sticky top-0 z-30 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 bg-white/85 backdrop-blur-xl border-b border-[rgba(0,0,0,0.06)] h-16 flex items-center justify-between shadow-2xs">
+            <button
+              onClick={() => setActiveView('home')}
+              className="bg-[#F2F2F7] hover:bg-[#E8E8ED] text-[#1D1D1F] rounded-full px-4 py-2 text-[13px] font-medium transition-all apple-press flex items-center gap-1.5 shadow-2xs border border-[rgba(0,0,0,0.04)]"
+            >
+              <span className="font-semibold text-sm">←</span>
+              <span>Back to Home</span>
+            </button>
+
+            <div className="flex items-center gap-2">
+              {getModuleIcon(activeTab)}
+              <h1 className="text-[17px] font-semibold text-[#1D1D1F] tracking-tight">
+                {getModuleTitle(activeTab)}
+              </h1>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] font-mono text-[#86868B] hidden sm:inline tabular-nums">
+                {currentUser.loginId}
+              </span>
+              <img
+                src={currentUser.avatar}
+                alt={currentUser.name}
+                className="w-9 h-9 rounded-full object-cover border border-[rgba(0,0,0,0.08)] shadow-2xs"
+              />
+            </div>
+          </div>
+
+          <div className="max-w-5xl mx-auto space-y-6">
+            {/* Horizontal Apple Segmented Tab Switcher for In-Drill Switching */}
+            <div className="bg-[#E8E8ED]/80 backdrop-blur-md rounded-2xl sm:rounded-full p-1.5 border border-[rgba(0,0,0,0.04)] flex flex-wrap gap-1 shadow-2xs">
+              <button
+                onClick={() => openModule('complaints')}
+                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[12px] font-medium transition-all apple-press ${
+                  activeTab === 'complaints' ? 'bg-white text-[#1D1D1F] font-semibold shadow-apple-sm' : 'text-[#86868B] hover:text-[#1D1D1F] hover:bg-white/40'
+                }`}
+              >
+                <AlertTriangle className="w-3.5 h-3.5 text-[#FF3B30]" strokeWidth={1.75} />
+                <span>1. Complaints ({openComplaints.length})</span>
+              </button>
+
+              <button
+                onClick={() => openModule('menu')}
+                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[12px] font-medium transition-all apple-press ${
+                  activeTab === 'menu' ? 'bg-white text-[#1D1D1F] font-semibold shadow-apple-sm' : 'text-[#86868B] hover:text-[#1D1D1F] hover:bg-white/40'
+                }`}
+              >
+                <Utensils className="w-3.5 h-3.5 text-[#FF9500]" strokeWidth={1.75} />
+                <span>2. 7-Day Menu</span>
+              </button>
+
+              <button
+                onClick={() => openModule('grocery')}
+                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[12px] font-medium transition-all apple-press ${
+                  activeTab === 'grocery' ? 'bg-white text-[#1D1D1F] font-semibold shadow-apple-sm' : 'text-[#86868B] hover:text-[#1D1D1F] hover:bg-white/40'
+                }`}
+              >
+                <ShoppingCart className="w-3.5 h-3.5 text-[#007AFF]" strokeWidth={1.75} />
+                <span>3. Groceries</span>
+              </button>
+
+              <button
+                onClick={() => openModule('duty')}
+                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[12px] font-medium transition-all apple-press ${
+                  activeTab === 'duty' ? 'bg-white text-[#1D1D1F] font-semibold shadow-apple-sm' : 'text-[#86868B] hover:text-[#1D1D1F] hover:bg-white/40'
+                }`}
+              >
+                <Users className="w-3.5 h-3.5 text-[#34C759]" strokeWidth={1.75} />
+                <span>4. Duty Cooks ({dutyMembers.length})</span>
+              </button>
+
+              <button
+                onClick={() => openModule('ai')}
+                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[12px] font-medium transition-all apple-press ${
+                  activeTab === 'ai' ? 'bg-white text-[#1D1D1F] font-semibold shadow-apple-sm' : 'text-[#86868B] hover:text-[#1D1D1F] hover:bg-white/40'
+                }`}
+              >
+                <Bot className="w-3.5 h-3.5 text-[#AF52DE]" strokeWidth={1.75} />
+                <span>5. Democratic AI</span>
+              </button>
+
+              <button
+                onClick={() => openModule('inspection')}
+                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[12px] font-medium transition-all apple-press ${
+                  activeTab === 'inspection' ? 'bg-white text-[#1D1D1F] font-semibold shadow-apple-sm' : 'text-[#86868B] hover:text-[#1D1D1F] hover:bg-white/40'
+                }`}
+              >
+                <Eye className="w-3.5 h-3.5 text-[#007AFF]" strokeWidth={1.75} />
+                <span>6. Inspection</span>
+              </button>
+            </div>
 
       {/* ========================================================================= */}
       {/* TAB 1: COMPLAINTS RAISED BY STUDENTS (Direct Food Grievances)            */}
@@ -1006,6 +1347,9 @@ export function MessInchargePortal() {
                 </div>
               ))}
             </div>
+          </div>
+        </div>
+      )}
           </div>
         </div>
       )}
