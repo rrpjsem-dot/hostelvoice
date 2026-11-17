@@ -122,6 +122,15 @@ export function Navbar({ onOpenCreateHostel }: Props) {
               <RotateCcw className="w-3 h-3" />
               <span className="hidden lg:inline">Reset</span>
             </button>
+
+            <button
+              onClick={logout}
+              className="text-red-400 hover:text-white text-xs flex items-center gap-1 px-2 py-0.5 rounded bg-red-950/80 border border-red-800/60 hover:bg-red-800 ml-1 transition-colors"
+              title="Sign Out to Login Screen"
+            >
+              <LogOut className="w-3 h-3" />
+              <span className="font-medium">Sign Out</span>
+            </button>
           </div>
         </div>
       </div>
@@ -244,6 +253,15 @@ export function Navbar({ onOpenCreateHostel }: Props) {
               <Settings className="w-5 h-5" />
             </button>
 
+            {/* Quick Sign Out Header Button */}
+            <button
+              onClick={logout}
+              className="p-2 rounded-xl text-gray-500 hover:text-red-600 hover:bg-red-50 transition-colors relative"
+              title="Sign Out to Login Screen"
+            >
+              <LogOut className="w-5 h-5" />
+            </button>
+
             {/* Current User Card & Selector */}
             <div className="relative">
               <button
@@ -277,9 +295,9 @@ export function Navbar({ onOpenCreateHostel }: Props) {
                     className="fixed inset-0 z-40 bg-black/10" 
                     onClick={() => setShowRoleDropdown(false)} 
                   />
-                  <div className="absolute right-0 mt-2 w-80 sm:w-88 bg-white rounded-2xl shadow-2xl border border-gray-200 z-50 max-h-[min(82vh,620px)] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-100">
+                  <div className="absolute right-0 mt-2 w-80 sm:w-88 bg-white rounded-2xl shadow-2xl border border-gray-200 z-50 max-h-[calc(100vh-120px)] flex flex-col overflow-y-auto overscroll-contain animate-in fade-in zoom-in-95 duration-100">
                     {/* Header - Current Active User Info */}
-                    <div className="px-4 py-3 border-b border-gray-100 shrink-0 bg-slate-50/80">
+                    <div className="px-4 py-2.5 border-b border-gray-100 shrink-0 bg-slate-50/90 sticky top-0 z-20">
                       <div className="flex items-center justify-between">
                         <p className="text-xs font-bold text-gray-900 truncate">{currentUser.name}</p>
                         <span className="text-[10px] font-mono font-medium px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200">
@@ -296,9 +314,9 @@ export function Navbar({ onOpenCreateHostel }: Props) {
                       )}
                     </div>
 
-                    {/* Scrollable Accounts List */}
-                    <div className="px-2 py-2 overflow-y-auto flex-1 min-h-0 overscroll-contain">
-                      <div className="flex items-center justify-between px-2 pb-1.5 pt-0.5 sticky top-0 bg-white/95 backdrop-blur-xs z-10 border-b border-gray-100/80 mb-1">
+                    {/* Scrollable Accounts List with max-height so dropdown never stretches out */}
+                    <div className="px-2 py-1.5 overflow-y-auto max-h-44 sm:max-h-52 overscroll-contain shrink-0">
+                      <div className="flex items-center justify-between px-2 pb-1 pt-0.5 sticky top-0 bg-white/95 backdrop-blur-xs z-10 border-b border-gray-100/80 mb-1">
                         <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
                           Switch Active Account ({users.length})
                         </span>
@@ -345,20 +363,20 @@ export function Navbar({ onOpenCreateHostel }: Props) {
                       </div>
                     </div>
 
-                    {/* Footer - Pinned Actions */}
-                    <div className="p-2 border-t border-gray-100 space-y-1 shrink-0 bg-slate-50/90">
+                    {/* Footer - Pinned Actions ALWAYS VISIBLE */}
+                    <div className="p-2.5 pb-3 border-t border-gray-100 space-y-1.5 shrink-0 bg-slate-50/95 sticky bottom-0 z-20">
                       <button
                         onClick={() => {
                           setShowRoleDropdown(false);
                           openSettings();
                         }}
-                        className="w-full text-left px-3 py-2 rounded-lg text-xs text-gray-700 hover:bg-gray-200/70 font-semibold flex items-center justify-between transition-colors"
+                        className="w-full text-left px-3 py-2 rounded-xl text-xs text-gray-700 hover:bg-gray-200/70 font-semibold flex items-center justify-between transition-colors border border-gray-200/60 bg-white"
                       >
                         <div className="flex items-center gap-2">
                           <Settings className="w-4 h-4 text-blue-600" />
                           <span>Settings & Preferences</span>
                         </div>
-                        <kbd className="font-mono text-[9px] bg-white text-gray-500 px-1.5 py-0.5 rounded border border-gray-300 shadow-2xs">
+                        <kbd className="font-mono text-[9px] bg-gray-100 text-gray-500 px-1.5 py-0.5 rounded border border-gray-300 shadow-2xs">
                           Alt+S
                         </kbd>
                       </button>
@@ -368,10 +386,13 @@ export function Navbar({ onOpenCreateHostel }: Props) {
                           setShowRoleDropdown(false);
                           logout();
                         }}
-                        className="w-full text-left px-3 py-2 rounded-lg text-xs text-red-600 hover:bg-red-100/70 font-semibold flex items-center gap-2 transition-colors"
+                        className="w-full text-left px-3 py-2.5 rounded-xl text-xs text-red-600 hover:bg-red-100/80 font-bold flex items-center justify-between transition-colors border border-red-200 bg-red-50/80 shadow-2xs"
                       >
-                        <LogOut className="w-4 h-4" />
-                        <span>Sign Out to Login Screen</span>
+                        <div className="flex items-center gap-2">
+                          <LogOut className="w-4 h-4 text-red-600" />
+                          <span>Sign Out to Login Screen</span>
+                        </div>
+                        <span className="text-[10px] text-red-500 font-medium uppercase tracking-wider">Log Out</span>
                       </button>
                     </div>
                   </div>
