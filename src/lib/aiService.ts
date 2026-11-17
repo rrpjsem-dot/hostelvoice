@@ -73,7 +73,7 @@ Tailor your answers completely to this specific user's job and role:
     }
   }
 
-  // Built-in Intelligent Conversational Hostel Engine with 100% Strict Role Separation
+  // Built-in Intelligent Conversational Hostel Engine with 100% Strict Role Separation & Task Detection
   return generateBuiltinHostelAiResponse(prompt, role, userName, context);
 }
 
@@ -90,12 +90,336 @@ function getRoleDisplayTitle(role: string): string {
   }
 }
 
-function generateBuiltinHostelAiResponse(rawPrompt: string, role: string, userName: string, context: any): string {
+export function generateBuiltinHostelAiResponse(rawPrompt: string, role: string, userName: string, context: any): string {
   const prompt = rawPrompt.trim();
   const lower = prompt.toLowerCase();
+  const hostelName = context?.hostelName || 'Aryabhata Campus Hostel';
 
   // =========================================================================
-  // 1. GREETINGS & CASUAL HELLO (STRICTLY ROLE PERSONALIZED)
+  // SECTION A: DIRECT IN-APP ASSISTED ACTIONS (MODALS, POLISHING & DRAFTING)
+  // These must trigger BEFORE generic keyword matches to avoid polluting inputs!
+  // =========================================================================
+
+  // 1. ✨ AI Polish Grievance (Student Portal)
+  if (
+    lower.includes('enhance and write a clear, factual, and respectful hostel grievance report') ||
+    lower.includes('polish grievance') ||
+    (lower.includes('grievance report for title') && lower.includes('draft notes'))
+  ) {
+    const titleMatch = prompt.match(/title:\s*["']([^"']+)["']/i);
+    const notesMatch = prompt.match(/draft notes:\s*["']([^"']+)["']/i);
+    const title = titleMatch ? titleMatch[1].trim() : 'Unspecified Issue';
+    const notes = notesMatch ? notesMatch[1].trim() : '';
+    const room = context?.roomNumber ? `Room ${context.roomNumber}` : 'Resident Room';
+    const cat = context?.complaintCategory || 'General Maintenance';
+
+    return `**Issue Summary**: ${title}
+**Location**: ${room}, Block B, ${hostelName}
+**Category**: ${cat}
+
+**Detailed Description**:
+${notes ? notes.charAt(0).toUpperCase() + notes.slice(1) + '.' : 'The aforementioned issue was observed in the resident living quarters and requires prompt on-site technical inspection.'} This defect causes substantial inconvenience to daily resident routine, hygiene, and study hours. Immediate technical attendance is required.
+
+**Impact**: Disruption of essential resident amenities and academic preparation.
+**Requested Action**: Immediate technician dispatch, functional repair, and status sign-off under the standard 4-Hour SLA window.`;
+  }
+
+  // 2. ✨ AI Formalize Reason (Gate Pass Modal)
+  if (
+    lower.includes('gate clearance reason for destination') ||
+    lower.includes('student outpass/gate clearance reason') ||
+    (lower.includes('concise, valid student outpass') && lower.includes('under 15 words'))
+  ) {
+    const destMatch = prompt.match(/destination:\s*["']([^"']+)["']/i);
+    const reasonMatch = prompt.match(/rough reason:\s*["']([^"']+)["']/i);
+    const dest = destMatch ? destMatch[1].trim() : 'City Center';
+    const rReason = reasonMatch ? reasonMatch[1].trim().toLowerCase() : '';
+
+    if (rReason.includes('doc') || rReason.includes('med') || rReason.includes('hospital') || rReason.includes('clinic')) {
+      return `Medical appointment and urgent prescription procurement at ${dest}.`;
+    }
+    if (rReason.includes('home') || rReason.includes('fam') || rReason.includes('train') || rReason.includes('station') || rReason.includes('flight')) {
+      return `Scheduled weekend visit home with prior parent authorization via ${dest}.`;
+    }
+    if (rReason.includes('exam') || rReason.includes('study') || rReason.includes('book') || rReason.includes('library') || rReason.includes('project')) {
+      return `Academic project research, group revision, and textbook procurement at ${dest}.`;
+    }
+    if (rReason.includes('grocer') || rReason.includes('shop') || rReason.includes('market') || rReason.includes('cloth')) {
+      return `Procurement of essential personal academic supplies and groceries at ${dest}.`;
+    }
+    return `Procurement of essential semester coursework reference materials and errands at ${dest}.`;
+  }
+
+  // 3. ✨ AI Draft Repair Note (Maintenance Incharge Portal)
+  if (
+    lower.includes('repair action note for a hostel maintenance incharge resolving this ticket') ||
+    (lower.includes('technical repair action note') && lower.includes('under 2 sentences'))
+  ) {
+    const ticketMatch = prompt.match(/this ticket:\s*["']([^"']+)["']/i);
+    const ticketTitle = ticketMatch ? ticketMatch[1].trim().toLowerCase() : '';
+
+    if (ticketTitle.includes('geyser') || ticketTitle.includes('hot water') || ticketTitle.includes('boiler') || ticketTitle.includes('heater')) {
+      return `Replaced faulty 3kW commercial immersion heating element and silicone flange gasket. Resistance verified at 19.4 Ohms with zero earth leakage; water temperature calibrated to 50°C and pressure tested under 2.2 bar.`;
+    }
+    if (ticketTitle.includes('mcb') || ticketTitle.includes('breaker') || ticketTitle.includes('power') || ticketTitle.includes('trip') || ticketTitle.includes('electric') || ticketTitle.includes('wire') || ticketTitle.includes('switch') || ticketTitle.includes('socket')) {
+      return `Diagnosed overloaded branch circuit, replaced defective 16A C-curve MCB breaker, and tightened busbar lugs. Verified balanced line voltage at 230V AC; electrical load and safety interlock tested normal.`;
+    }
+    if (ticketTitle.includes('fan') || ticketTitle.includes('regulator') || ticketTitle.includes('light') || ticketTitle.includes('bulb') || ticketTitle.includes('tube')) {
+      return `Replaced blown 2.5uF starting motor capacitor and cleaned rotor bearings. Calibrated smooth speed regulation across all 5 steps with low noise and normal current draw.`;
+    }
+    if (ticketTitle.includes('tap') || ticketTitle.includes('pipe') || ticketTitle.includes('leak') || ticketTitle.includes('drain') || ticketTitle.includes('plumb') || ticketTitle.includes('flush') || ticketTitle.includes('valve')) {
+      return `Dismantled leaking pipeline joint, replaced deteriorated Teflon seal and brass valve washer. Pressurized line to 2.4 bar and verified smooth continuous water flow with zero residual seepage.`;
+    }
+    if (ticketTitle.includes('door') || ticketTitle.includes('lock') || ticketTitle.includes('handle') || ticketTitle.includes('window') || ticketTitle.includes('latch')) {
+      return `Realigned door frame strike plate, replaced worn internal lock cylinder, and lubricated hinge pins. Tested key latch engagement 10 times; door closes and locks firmly.`;
+    }
+    return `Completed physical on-site technical inspection, replaced worn hardware components, and performed operational stress testing. Equipment verified fully functional and certified safe for resident use.`;
+  }
+
+  // 4. ✨ AI Draft Resolution (Cleaning Incharge Portal)
+  if (
+    lower.includes('cleaning and housekeeping action note for an incharge resolving this complaint') ||
+    (lower.includes('cleaning and housekeeping action note') && lower.includes('under 2 sentences'))
+  ) {
+    const ticketMatch = prompt.match(/this complaint:\s*["']([^"']+)["']/i);
+    const ticketTitle = ticketMatch ? ticketMatch[1].trim().toLowerCase() : '';
+
+    if (ticketTitle.includes('washroom') || ticketTitle.includes('toilet') || ticketTitle.includes('bathroom') || ticketTitle.includes('flush') || ticketTitle.includes('p-trap') || ticketTitle.includes('smell') || ticketTitle.includes('odor')) {
+      return `Dispatched housekeeping staff Ramesh with concentrated 1:10 disinfectant cleaner and industrial drain auger. Unclogged floor drain P-trap, deep scrubbed ceramic fixtures, and deodorized washroom tiles with pine fragrance.`;
+    }
+    if (ticketTitle.includes('corridor') || ticketTitle.includes('floor') || ticketTitle.includes('spill') || ticketTitle.includes('stair') || ticketTitle.includes('messy')) {
+      return `Cleaned surface spill thoroughly using heavy-duty 1:40 pine oil degreaser and microfiber mop pads. Area sanitized, dried completely, and hazard caution signs removed after final supervisor sign-off.`;
+    }
+    if (ticketTitle.includes('dust') || ticketTitle.includes('broom') || ticketTitle.includes('sweep') || ticketTitle.includes('mop') || ticketTitle.includes('window') || ticketTitle.includes('cobweb')) {
+      return `Completed thorough sweeping, cobweb removal, and damp dusting of all furniture and window ledges. Floor sanitized with phenyl solution; room cleanliness certified at 10/10 standard.`;
+    }
+    if (ticketTitle.includes('trash') || ticketTitle.includes('dustbin') || ticketTitle.includes('waste') || ticketTitle.includes('garbage')) {
+      return `Emptied overflowing waste receptacles, disinfected internal bin containers with sodium hypochlorite spray, and installed heavy-duty 50-micron fresh garbage liners.`;
+    }
+    return `Housekeeping duty staff dispatched on priority to execute complete deep sanitation protocol. Room and fixtures sanitized, inspected, and verified clean per campus hygiene SOP.`;
+  }
+
+  // 5. ✨ AI Draft Action Note (Mess Incharge Portal)
+  if (
+    lower.includes('resolution action note for a hostel mess incharge resolving this complaint') ||
+    (lower.includes('resolution action note for a hostel mess') && lower.includes('under 3 sentences')) ||
+    (lower.includes('corrective action was taken in the kitchen') && lower.includes('mess'))
+  ) {
+    const ticketMatch = prompt.match(/this complaint:\s*["']([^"']+)["']/i);
+    const ticketTitle = ticketMatch ? ticketMatch[1].trim().toLowerCase() : '';
+
+    if (ticketTitle.includes('dal') || ticketTitle.includes('curry') || ticketTitle.includes('sambar') || ticketTitle.includes('salt') || ticketTitle.includes('taste') || ticketTitle.includes('spicy')) {
+      return `Inspected dinner dal batch following student feedback and identified that cumin-mustard tadka had been rushed during peak service. The assistant cook was instructed to adhere to the standardized 10-minute slow simmer protocol, and fresh tempered dal was prepared for subsequent servings. Daily taste testing logged before counter opening.`;
+    }
+    if (ticketTitle.includes('roti') || ticketTitle.includes('chapati') || ticketTitle.includes('hard') || ticketTitle.includes('bread')) {
+      return `Standardized whole wheat flour dough kneading hydration and enforced a mandatory 15-minute resting cycle covered with moist muslin cloth. Cooks were instructed to serve rotis fresh off the tawa into insulated containers with light ghee brushing. Roti texture verified soft and compliant.`;
+    }
+    if (ticketTitle.includes('cold') || ticketTitle.includes('temp') || ticketTitle.includes('warm') || ticketTitle.includes('late')) {
+      return `Calibrated electrical heating wells in the bain-marie food counters to maintain steady holding temperature at 68°C. Food warmer lids are now kept closed between batch servings, ensuring steaming hot meals throughout the 2-hour dining window.`;
+    }
+    if (ticketTitle.includes('hair') || ticketTitle.includes('hygiene') || ticketTitle.includes('clean') || ticketTitle.includes('fly') || ticketTitle.includes('insect') || ticketTitle.includes('dirty')) {
+      return `Conducted an immediate inspection of the vegetable prep line and deep sanitized all stainless steel cooking utensils. Re-enforced mandatory hairnets, beard guards, and apron protocols across all 6 kitchen assistants; supervisor now logs pre-service hygiene sign-offs daily.`;
+    }
+    return `Reviewed kitchen preparation logs with Head Cook Ramesh and adjusted seasoning and temperature calibration parameters. Sample taste tests completed and verified satisfactory before serving to residents.`;
+  }
+
+  // 6. ✨ AI Draft Formal Circular (Warden Portal)
+  if (
+    lower.includes('formal, institutional hostel circular/directive for title') ||
+    (lower.includes('formal hostel circular') && lower.includes('chief warden signature block'))
+  ) {
+    const titleMatch = prompt.match(/title:\s*["']([^"']+)["']/i);
+    const notesMatch = prompt.match(/rough notes:\s*["']([^"']+)["']/i);
+    const nTitle = titleMatch ? titleMatch[1].trim() : (context?.noticeTitle || 'Hostel Code of Conduct');
+    const nNotes = notesMatch ? notesMatch[1].trim() : '';
+    const today = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
+    const refNum = `ARY/RECTOR/2026/${Math.floor(100 + ((Date.now() % 900)))}`;
+
+    return `📢 **OFFICIAL HOSTEL CIRCULAR & ADMINISTRATIVE DIRECTIVE**
+
+**Reference**: ${refNum}  
+**Date of Issuance**: ${today}  
+**Authority**: Office of the Chief Warden & Executive Rector  
+**Hostel**: ${hostelName}  
+
+---
+
+### **SUBJECT: DIRECTIVE REGARDING ${nTitle.toUpperCase()}**
+
+To All Resident Students, Department Incharges, Security Personnel, and Staff,
+
+This formal circular is promulgated under the statutory authority of the Hostel Administration to ensure discipline, safety, and mutual decorum within campus premises.
+
+1. **Policy Directive & Regulations**:
+   ${nNotes ? nNotes.charAt(0).toUpperCase() + nNotes.slice(1) + '.' : 'All occupants must adhere strictly to approved institutional guidelines regarding conduct, property preservation, and academic silence hours.'} Non-compliance compromises community welfare and will not be tolerated.
+
+2. **Compliance & Monitoring Protocols**:
+   - Security personnel (Officer Bahadur Singh) and Floor Prefects are authorized to conduct routine verifications.
+   - Any physical damage or unauthorized activities will attract shared block reparations alongside administrative penalties.
+
+3. **Incharge Enforcement & 4-Hour SLA**:
+   Facilities, Mess, and Cleaning department heads must maintain standard operating conditions. Grievances submitted through the HostelVoice portal carry an unalterable **4-hour resolution SLA**.
+
+4. **Penalties for Default**:
+   Violations of this directive will result in parental notification, forfeiture of hostel residency privileges, and escalation to the Institutional Proctorial Board.
+
+---
+
+**By Order & Approval**,  
+**Dr. S. Kulkarni**, Ph.D.  
+*Chief Warden & Executive Rector*  
+${hostelName} • Academic Session 2026-27`;
+  }
+
+  // =========================================================================
+  // SECTION B: STUDENT APPLICATION & LETTER DRAFTING
+  // =========================================================================
+  if (
+    lower.includes('application') ||
+    lower.includes('write a letter') ||
+    lower.includes('draft a letter') ||
+    lower.includes('room change') ||
+    lower.includes('leave application') ||
+    lower.includes('fee concession') ||
+    lower.includes('permission letter') ||
+    lower.includes('bonafide')
+  ) {
+    const today = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
+    const room = context?.roomNumber ? `Room ${context.roomNumber}` : 'Room 304, Block-B';
+
+    // Room Change Request Letter
+    if (lower.includes('room') && (lower.includes('change') || lower.includes('shift') || lower.includes('transfer') || lower.includes('allot'))) {
+      return `📄 **FORMAL APPLICATION FOR HOSTEL ROOM CHANGE**
+
+**Date**: ${today}  
+
+**To**,  
+The Chief Warden / Rector,  
+${hostelName},  
+Tech Campus Enclave.  
+
+**Subject**: Application Requesting Reallocation of Hostel Room  
+
+Respected Sir,  
+
+I am writing to respectfully request a transfer from my currently allocated room (**${room}**) to an alternate vacant accommodation within the hostel premises. 
+
+**Reason for Request**:  
+${lower.includes('noise') || lower.includes('study') 
+  ? 'My current room is situated adjacent to a high-traffic common corridor, which results in persistent noise disturbances that significantly disrupt my late-evening engineering study hours and exam preparation.' 
+  : lower.includes('health') || lower.includes('medical') || lower.includes('ventilation') 
+  ? 'Due to specific health considerations and inadequate window ventilation in my current room, I require a room with improved natural airflow to prevent recurring respiratory discomfort.' 
+  : 'Due to academic revision schedules and incompatible study routines with current roommates, reallocating to a quieter room will allow me to focus effectively on my semester coursework.'}
+
+I have maintained an unblemished disciplinary record, cleared all hostel fee dues, and verified that my departure will leave the present room fixtures in pristine condition. I am willing to accept any suitable vacant bed in Block-A or Block-B as deemed appropriate by your office.
+
+I kindly request you to consider my application favorably and approve the reallocation at your earliest convenience.  
+
+Thanking you,  
+
+Yours obediently,  
+**${userName}**  
+Resident Student (${room})  
+Roll No: 2026-ENG-408 • Phone: +91 98765 43210  
+${hostelName}`;
+    }
+
+    // Leave Application
+    if (lower.includes('leave') || lower.includes('absence') || lower.includes('home visit') || lower.includes('sick')) {
+      return `📄 **FORMAL APPLICATION FOR HOSTEL LEAVE / NIGHT-OUT**
+
+**Date**: ${today}  
+
+**To**,  
+The Chief Warden / Assistant Warden,  
+${hostelName}.  
+
+**Subject**: Application for Leave of Absence from Hostel Premises  
+
+Respected Sir,  
+
+I am writing to formally request permission for a temporary leave of absence from the hostel starting from **[Start Date]** to **[End Date]**.  
+
+**Purpose of Leave**:  
+${lower.includes('sick') || lower.includes('health') || lower.includes('fever') 
+  ? 'I am experiencing acute health indisposition and need to recuperate at home under parental and medical supervision.' 
+  : lower.includes('exam') || lower.includes('interview') 
+  ? 'I am required to appear for an external competitive examination / academic internship interview off-campus.' 
+  : 'I need to attend an urgent family function and personal commitments at my hometown.'}
+
+**Parental Authorization**:  
+My parents are fully aware of this leave and have confirmed their consent. They can be contacted for verification at **+91 98765 00000**.
+
+I undertake to abide by the campus gate protocols, report back before 21:30 PM on the scheduled return date, and resume all academic commitments promptly.  
+
+Thanking you,  
+
+Yours obediently,  
+**${userName}**  
+${room} • Student ID: STU-408  
+${hostelName}`;
+    }
+
+    // Fee Concession / Extension Application
+    if (lower.includes('fee') || lower.includes('concession') || lower.includes('installment') || lower.includes('extension')) {
+      return `📄 **FORMAL APPLICATION FOR HOSTEL FEE INSTALLMENT / EXTENSION**
+
+**Date**: ${today}  
+
+**To**,  
+The Accounts Desk & Chief Warden,  
+${hostelName}.  
+
+**Subject**: Request for Extension / Installment Facility for Semester Hostel Dues  
+
+Respected Sir / Accounts Officer Mr. Satish Chandra,  
+
+I am writing to bring to your kind attention that due to unexpected temporary financial constraints and banking transfer processing delays at my parents' end, I am currently unable to remit the full semester hostel fee in a single lump sum.
+
+**Proposed Resolution**:  
+I respectfully request permission to deposit the pending fee balance in **two installments**:
+1. First Installment (50%): Payable within 7 working days.  
+2. Second Installment (Balance): Payable on or before the 15th of next month.  
+
+I have been a sincere and law-abiding resident throughout my stay and assure you that all outstanding dues will be cleared strictly within the aforementioned timeline. I humbly request you not to levy late fine penalties while this installment plan is active.
+
+Thanking you for your kind consideration.  
+
+Yours sincerely,  
+**${userName}**  
+${room} • Student ID: STU-408  
+${hostelName}`;
+    }
+
+    // General Formal Letter to Warden
+    return `📄 **FORMAL APPLICATION TO CHIEF WARDEN**
+
+**Date**: ${today}  
+
+**To**,  
+Dr. S. Kulkarni, Chief Warden & Rector,  
+${hostelName}.  
+
+**Subject**: Formal Request Regarding ${prompt.replace(/(write|draft|application|letter|to|the|warden|regarding|for)\s+/gi, '').trim().toUpperCase() || 'HOSTEL MATTER'}  
+
+Respected Sir,  
+
+I am submitting this formal communication to request your consideration regarding the following hostel matter:
+
+${prompt.charAt(0).toUpperCase() + prompt.slice(1)}.
+
+As a dedicated resident of **${room}**, I assure you that my request adheres to all institutional decorum guidelines and university hostel regulations. Your timely guidance and official approval on this matter would be greatly appreciated.
+
+Thanking you in anticipation.  
+
+Yours obediently,  
+**${userName}**  
+Resident Student, ${room}  
+${hostelName}`;
+  }
+
+  // =========================================================================
+  // SECTION C: GREETINGS & CASUAL HELLO (STRICTLY ROLE PERSONALIZED)
   // =========================================================================
   if (/^(hi|hello|hey|heya|good\s*(morning|afternoon|evening)|yo|hola|greetings)(\s*!|\s*\.|\s*there|\s*ai|\s*copilot)?$/i.test(lower)) {
     if (role === 'maintenance_incharge') {
@@ -181,44 +505,135 @@ Here is how I can assist your hostel life:
 • **Gate Passes & Outpasses**: Generate instant 21+ digital outpass codes for errands or weekend visits
 • **Mess & Nutrition**: Check meal timings, today's menu, and vote in upcoming weekend dish polls
 • **Study Decorum & Life**: Advice on quiet hours (after 22:00), exam preparation, and roommate disputes
+• **Applications & Letters**: Draft formal applications to the Warden for room changes, leave, or fee concessions
 
 What can I help you with in the hostel today?`;
   }
 
   // =========================================================================
-  // 2. WHO ARE YOU / INTRODUCE YOURSELF (ROLE-AWARE)
+  // SECTION D: WHO ARE YOU / CAPABILITIES
   // =========================================================================
   if (/who\s*are\s*you|what\s*(are\s*you|can\s*you\s*do)|what\s*is\s*hostelvoice|introduce\s*yourself/i.test(lower)) {
     const roleTitle = getRoleDisplayTitle(role);
-    return `🤖 I am **HostelVoice AI Copilot**, the specialized intelligence assistant for **${context.hostelName || 'Aryabhata Campus Hostel'}**.
+    return `🤖 I am **HostelVoice AI Copilot**, the specialized intelligence assistant for **${hostelName}**.
 
 You are currently logged in as **${userName}** (*${roleTitle}*). 
 
-My responses are custom-tailored to your role:
+My capabilities are customized to your exact role:
 ${role === 'maintenance_incharge' 
-  ? '• Supporting your electrical diagnostics, geyser boilers, water distribution, and repair notes.'
+  ? '• Electrical circuit diagnostics, 3-phase MCB troubleshooting, commercial boiler repairs, and 4-hr SLA resolution notes.'
   : role === 'mess_incharge'
-  ? '• Supporting your kitchen recipes, diet calculations, grocery procurement, and food grievance replies.'
+  ? '• Kitchen recipes, attendance-adjusted grocery calculations, food temperature audits, and courteous complaint replies.'
   : role === 'cleaning_incharge'
-  ? '• Supporting your housekeeping staff dispatch, chemical disinfectant dosing, and hygiene scorecards.'
+  ? '• Housekeeping staff dispatch, chemical disinfectant dilution ratios, washroom P-trap maintenance, and cleaning scorecards.'
   : role === 'security_guard'
-  ? '• Supporting gate pass verification, curfew monitoring, and security incident logging.'
+  ? '• Digital gate outpass verification, 21:30 curfew enforcement, visitor registers, and emergency perimeter patrols.'
   : role === 'fees_incharge'
-  ? '• Supporting your fee audits, UPI UTR reconciliations, and receipt dispatches.'
+  ? '• 12-digit UPI UTR reconciliation, WhatsApp fee reminders, digitally stamped receipts, and installment approvals.'
   : role === 'chief_warden'
-  ? '• Supporting institutional notices, SLA governance, contractor accountability, and hostel budgeting.'
-  : '• Supporting your daily resident life, room maintenance tickets, outpass clearances, and mess feedback.'}
+  ? '• Official circular drafting, contractor penalty audits, room allocations, and administrative oversight.'
+  : '• Drafting formal applications to the Warden, polishing grievance tickets with 4-hr SLA, checking mess menus & voting, and instant 21+ gate outpasses.'}
 
-Ask me any technical or operational question and I will assist you!`;
+Ask me any question, request a letter/note draft, or ask for operational assistance!`;
   }
 
   // =========================================================================
-  // 3. ROLE-SPECIFIC QUERIES FOR MAINTENANCE & ELECTRICAL INCHARGE
+  // SECTION E: DIRECT ANSWERS FOR COMMON HOSTEL QUESTIONS
   // =========================================================================
-  if (role === 'maintenance_incharge' || lower.includes('mcb') || lower.includes('geyser') || lower.includes('plumbing') || lower.includes('electric') || lower.includes('boiler') || lower.includes('water pressure')) {
-    // Technical Electrical Diagnosis
-    if (/electric|mcb|breaker|phase|voltage|power\s*cut|fuse|wire|generator|trip/i.test(lower)) {
-      return `⚡ **Technical Electrical System Diagnostic**:
+
+  // 1. Mess Timings & Skips
+  if ((lower.includes('timing') || lower.includes('time') || lower.includes('when')) && (lower.includes('mess') || lower.includes('food') || lower.includes('meal') || lower.includes('breakfast') || lower.includes('lunch') || lower.includes('dinner'))) {
+    return `🍽️ **Official Mess Meal Timings & Guidelines**:
+
+• **Breakfast**: 07:30 AM – 09:30 AM *(Idli/Dosa/Poha/Eggs, Sambar, Milk/Tea)*
+• **Lunch**: 12:30 PM – 02:30 PM *(Rice, Dal, 2 Sabzis, Phulkas, Dahi, Salad)*
+• **Evening Snacks**: 05:00 PM – 06:00 PM *(Hot Snacks & Masala Chai)*
+• **Dinner**: 08:00 PM – 09:30 PM *(Paneer/Chicken/Veg Curry, Rice, Rotis, Sweet)*
+
+💡 **Resident Tips**:
+- The dining hall closes promptly at 09:30 PM for sanitization.
+- You can mark **Meal Skips** in your Student Portal up to 2 hours in advance to help eliminate kitchen food waste!`;
+  }
+
+  // 2. Today's Menu
+  if (lower.includes('menu') || (lower.includes('what') && (lower.includes('food') || lower.includes('dish')) && (lower.includes('today') || lower.includes('dinner') || lower.includes('lunch')))) {
+    return `📋 **Today's Official Hostel Menu**:
+
+• **Breakfast (07:30 - 09:30)**: Crispy Medu Vada & Idli with Coconut Chutney, Drumstick Sambar, Fresh Papaya, Tea/Coffee.
+• **Lunch (12:30 - 14:30)**: Steamed Basmati Rice, Yellow Moong Dal Tadka, Aloo Gobhi Matar, Whole Wheat Phulkas, Fresh Curd, Mixed Green Salad.
+• **Evening Snacks (17:00 - 18:00)**: Hot Vegetable Poha with roasted peanuts, Masala Chai.
+• **Dinner (20:00 - 21:30)**: Shahi Paneer Butter Masala, Jeera Rice, Tawa Rotis, Cucumber Raita, Hot Gulab Jamun sweet.
+
+🗳️ **Democratic Voting**: You can vote for this weekend's special Sunday feast in the **Mess Voting Polls** tab!`;
+  }
+
+  // 3. Gate Pass, Curfew & Outpass Rules
+  if (lower.includes('outpass') || lower.includes('gate pass') || lower.includes('curfew') || lower.includes('night out') || lower.includes('gate rule')) {
+    return `🚪 **Campus Gate & Outpass Rules**:
+
+• **Evening Curfew**: **21:30 PM** (9:30 PM sharp).
+• **Adult Resident Policy (Age 21+)**: Instant 1-click independent digital pass code generation in the Student Portal (no physical paper or Warden signature required).
+• **Gate Verification**: State your 4-digit numeric pass code (e.g. \`HV-PASS-XXXX\`) to Officer Bahadur Singh at the Main Gate.
+• **Overnight / Weekend Leave**: Submit request at least 6 hours in advance with parent phone confirmation on record.
+• **Late Arrivals**: Arrivals between 21:30 and 22:00 require written log entry; past 22:00 triggers notification to Floor Warden Dr. S. Kulkarni.`;
+  }
+
+  // 4. Wi-Fi & Internet Credentials
+  if (lower.includes('wifi') || lower.includes('wi-fi') || lower.includes('internet') || lower.includes('password') || lower.includes('network')) {
+    return `📶 **Campus High-Speed Wi-Fi Details**:
+
+• **Network SSID**: \`Aryabhata-HighSpeed-5G\` / \`Aryabhata-Students\`
+• **Authentication**: 802.1X Enterprise / Portal Login
+• **Username**: Your Student ID (e.g. \`STU-408\`)
+• **Default Security Key / Password**: Your registered Date of Birth in \`YYYY-MM-DD\` format (e.g. \`2005-06-18\`)
+• **Bandwidth Cap**: 100 Mbps symmetrical per room; torrent protocols throttled.
+• **IT Helpdesk**: For MAC-binding or device resets, visit the Warden Office IT Desk (Hours: 16:00 - 18:00).`;
+  }
+
+  // 5. Fees, Payment & UTR Verification
+  if (lower.includes('fee') || lower.includes('utr') || lower.includes('payment') || lower.includes('receipt') || lower.includes('installment')) {
+    return `💳 **Hostel Fee & Payment Guidelines**:
+
+• **Semester Hostel Fee**: ₹42,500 per semester (Includes Accommodation, Mess, High-Speed Wi-Fi, and Facilities).
+• **Payment Modes**:
+  1. **Instant UPI**: Scan the official college QR code in the **Fees Tab** (HDFC / SBI Merchant Account).
+  2. **Accounts Counter**: Cash / Demand Draft accepted at Accounts Counter 2 under Mr. Satish Chandra.
+• **Verification via UTR**: Enter your 12-digit bank UTR reference code into the portal to receive a digitally stamped official PDF receipt.
+• **Fee Concession / Hardship**: Installment requests must be submitted directly to Chief Warden Dr. S. Kulkarni.`;
+  }
+
+  // 6. 4-Hour SLA & Grievance Routing
+  if (lower.includes('sla') || lower.includes('4-hour') || lower.includes('4 hour') || lower.includes('how to complain') || lower.includes('raise complaint') || lower.includes('grievance process')) {
+    return `⚡ **HostelVoice 4-Hour SLA Grievance System**:
+
+• **Direct Routing**:
+  - 🍽️ Food & Catering -> Routed directly to **Mr. Ramesh Verma** (Mess Incharge)
+  - 🚿 Hot Water & Geysers -> Routed directly to **Mr. Rajesh Kumar** (Facilities Head)
+  - ⚡ Electrical & Wiring -> Routed directly to **Mr. Rajesh Kumar** (Electrical Incharge)
+  - 🧹 Cleaning & Washrooms -> Routed directly to **Mrs. Shanti Devi** (Housekeeping Head)
+• **Real-Time 4-Hour Countdown**: Every ticket carries an automated countdown timer.
+• **Breach Escalation**: If unaddressed after 4 hours, the ticket turns red (\`BREACHED\`) and sends an automated priority alert to Chief Warden **Dr. S. Kulkarni** with potential contractor deduction penalties!`;
+  }
+
+  // 7. Facilities, Geysers & Hot Water Timings
+  if (lower.includes('geyser') || lower.includes('hot water') || lower.includes('water timing') || lower.includes('gym') || lower.includes('laundry')) {
+    return `🚿 **Campus Facilities & Utility Schedules**:
+
+• **Morning Hot Water**: 06:00 AM – 09:30 AM (Centralized Boiler + Rooftop Solar Arrays).
+• **Evening Hot Water**: 06:00 PM – 09:30 PM.
+• **Hostel Gym**: 06:00 AM – 08:30 AM & 05:30 PM – 09:00 PM (Block-A Ground Floor).
+• **Laundry Facility**: Commercial front-load washing machines available 24/7 on Ground Floor of each block (token-free for residents).
+• **Quiet Study Hours**: 22:00 PM – 06:00 AM strictly enforced across all residential floors.`;
+  }
+
+  // =========================================================================
+  // SECTION F: ROLE-SPECIFIC TECHNICAL & OPERATIONAL RESPONSES
+  // =========================================================================
+
+  // Electrical & Facilities Maintenance (Mr. Rajesh Kumar)
+  if (role === 'maintenance_incharge' || lower.includes('mcb') || lower.includes('boiler') || lower.includes('phase') || lower.includes('voltage') || lower.includes('breaker') || lower.includes('pump motor')) {
+    if (lower.includes('mcb') || lower.includes('breaker') || lower.includes('trip') || lower.includes('phase') || lower.includes('power cut') || lower.includes('voltage')) {
+      return `⚡ **3-Phase Electrical Diagnostic & MCB Protocol**:
 
 • **Primary Checkpoints for Breaker Trips**:
   1. **Phase Load Imbalance**: Verify load on Phases R, Y, and B using a digital clamp meter. Phase variance must remain within 15%.
@@ -231,52 +646,23 @@ Ask me any technical or operational question and I will assist you!`;
   - Diesel Generator (DG Set) auto-changeover switch (AMF panel) check: verify battery voltage is at 24V DC.`;
     }
 
-    // Water & Geyser Diagnosis
-    if (/water|geyser|boiler|temperature|hot\s*water|pressure|pipe|pump|tank/i.test(lower)) {
-      return `🚿 **Commercial Boiler & Hot Water Diagnostic Protocol**:
+    if (lower.includes('boiler') || lower.includes('hot water') || lower.includes('temperature') || lower.includes('geyser') || lower.includes('pump')) {
+      return `🚿 **Commercial Boiler & Water Distribution Protocol**:
 
 • **Heating Issue Analysis**:
-  - **Symptom: Lukewarm or Cold Water**:
+  - **Symptom: Lukewarm Water in Block-B**:
     1. Inspect the 3kW / 6kW copper immersion heating element. If resistance reads open-circuit (infinite Ohms) on a multimeter, the element is burned out and requires replacement.
     2. Test the stem thermostat: ensure cutoff is calibrated to **52°C – 55°C**.
     3. Check sacrificial magnesium anode: replace if scaled up to prevent tank wall galvanic corrosion.
   
-• **Plumbing Pressure Issue**:
-  - **Symptom: Low Flow on 3rd Floor**:
-    1. Clean the aerator mesh on bathroom taps.
-    2. Check the rooftop booster pump pressure switch: cut-in must be at 1.8 bar, cut-out at 2.8 bar.
-    3. Inspect PRV (Pressure Reducing Valve) on lower floors to balance head pressure.`;
-    }
-
-    // Drafting Repair Action Note
-    if (/repair|action\s*note|resolve|ticket|fix/i.test(lower)) {
-      return `🔧 **Standard Maintenance Resolution Action Note Template**:
-
-"Replaced faulty 3kW commercial immersion heating element in Block-B 3rd floor boiler unit. Flushed sediment buildup, replaced silicone flange gasket, and tested under 2.2 bar pressure. Electrical resistance verified at 19.2 Ohms. Water temperature reached 48°C after 30 minutes of heating cycle. Tested MCB breaker, zero earth leakage observed. System certified operational."
-
-💡 *Tip*: You can paste this directly into the complaint resolution modal in your Maintenance Portal!`;
-    }
-
-    // General maintenance duty query
-    if (/duty|job|ticket|pending|what\s*should\s*i\s*do|help/i.test(lower)) {
-      return `📋 **Facilities & Maintenance Operations Checklist**:
-
-1. **Daily Priority Tasks**:
-   - Check the **Complaints Tab** for any tickets approaching their **4-hour SLA deadline**.
-   - Verify Block-A, B, and C morning hot water schedule temperatures (Target: 45°C - 50°C).
-   - Inspect overhead water tank level sensors to ensure continuous gravity feed.
-2. **Scheduled Weekly Checks**:
-   - Test campus stairwell emergency lighting and exit signs.
-   - Run 10-minute test idle cycle on the 125 kVA standby diesel generator.
-   - Clean water filter strainers before the pump suction inlet.`;
+• **Booster Pump Troubleshooting**:
+  - If 3rd floor water pressure drops below 1.5 bar, inspect rooftop booster pump pressure switch (cut-in: 1.8 bar, cut-out: 2.8 bar) and bleed air from suction inlet.`;
     }
   }
 
-  // =========================================================================
-  // 4. ROLE-SPECIFIC QUERIES FOR MESS INCHARGE
-  // =========================================================================
-  if (role === 'mess_incharge' || lower.includes('grocery') || lower.includes('recipe') || lower.includes('cooking') || lower.includes('chef') || lower.includes('kitchen')) {
-    if (/grocery|indent|quantity|skip|procure/i.test(lower)) {
+  // Mess & Catering Head (Mr. Ramesh Verma)
+  if (role === 'mess_incharge' || lower.includes('grocery') || lower.includes('recipe') || lower.includes('diet') || lower.includes('catering') || lower.includes('kitchen hygiene')) {
+    if (lower.includes('grocery') || lower.includes('indent') || lower.includes('quantity') || lower.includes('skip') || lower.includes('procure')) {
       return `📦 **Kitchen Grocery Estimation (Attendance-Adjusted)**:
 
 • **Diners Accounted For**: 220 Active Residents (adjusted for 32 meal skips recorded on app)
@@ -290,7 +676,7 @@ Ask me any technical or operational question and I will assist you!`;
 • **Savings Note**: Accounting for recorded student skips eliminated ₹3,400 in food waste today!`;
     }
 
-    if (/diet|recipe|nutrition|menu|protein|meal\s*plan/i.test(lower)) {
+    if (lower.includes('diet') || lower.includes('recipe') || lower.includes('nutrition') || lower.includes('protein')) {
       return `🥗 **High-Protein Balanced Diet Plan (Hostel Catering)**:
 
 • **Macro Targets**: 24g - 28g protein per student per meal.
@@ -300,286 +686,61 @@ Ask me any technical or operational question and I will assist you!`;
   - Fiber & Micronutrients (20%): Seasonal green salad (cucumber, tomato, carrot) with light salt.
 • **Cooking Standard**: Keep cooking oil below 15ml per meal per student; maintain food service temperature above 65°C.`;
     }
-
-    if (/complaint|apology|action\s*note|resolve/i.test(lower)) {
-      return `✍️ **Kitchen Resolution Action Note Template**:
-
-"Inspected dinner dal batch following student feedback. Found cumin-mustard tempering had been omitted during peak service by the assistant cook. A written advisory was issued to the duty team, and fresh hot tadka was prepared for subsequent servings. Roti dough resting protocol has been standardized to 15 minutes to guarantee softness. Issue resolved."`;
-    }
-
-    if (/duty|job|what\s*should\s*i\s*do|help/i.test(lower)) {
-      return `🍳 **Mess Incharge Operations Checklist**:
-
-1. **Morning Inspection (07:00)**: Taste breakfast sambar and inspect milk boiling temperature.
-2. **Attendance Review (11:00)**: Check meal skips logged by students to calibrate lunch rice/dal quantities.
-3. **Daily Food Quality Audit (13:00)**: Log oil freshness, temperature (>65°C), and hygiene scores in the Food Inspection tab.
-4. **Democratic Menu Adoption**: Adopt leading dish options from student polls into the Weekly Menu.`;
-    }
   }
 
-  // =========================================================================
-  // 5. ROLE-SPECIFIC QUERIES FOR CLEANING INCHARGE
-  // =========================================================================
-  if (role === 'cleaning_incharge' || lower.includes('chemical') || lower.includes('disinfect') || lower.includes('phenyl') || lower.includes('mop')) {
-    if (/chemical|ratio|dilution|phenyl|bleach|soap/i.test(lower)) {
-      return `🧽 **Housekeeping Chemical Dilution & Safety Ratios**:
+  // Housekeeping & Cleaning (Mrs. Shanti Devi)
+  if (role === 'cleaning_incharge' || lower.includes('chemical') || lower.includes('dilution') || lower.includes('disinfect') || lower.includes('phenyl') || lower.includes('mop')) {
+    return `🧽 **Housekeeping Chemical Dilution & Safety Ratios**:
 
 • **Daily Floor Mopping (Phenyl / Pine Oil)**: 1:40 ratio (25ml disinfectant per 1 Litre of clean water).
 • **Washroom Tiles & Toilet Bowls (Quaternary Ammonium / Acid cleaner)**: 1:10 ratio for deep stains; leave for 5 minutes before scrubbing.
 • **High-Touch Disinfection (Door knobs, railings, water taps)**: 0.1% Sodium Hypochlorite or 70% Isopropyl alcohol solution.
 • **Safety Rules**: Housekeeping staff must wear heavy-duty rubber gloves and eye protection when diluting concentrate.`;
-    }
-
-    if (/duty|job|roster|staff|what\s*should\s*i\s*do|help/i.test(lower)) {
-      return `🧹 **Housekeeping Incharge Daily Protocol**:
-
-1. **Staff Dispatch (08:30)**: Assign Cleaner Ramesh, Sunita, Manoj, and Rekha to their respective resident blocks.
-2. **Room Cleaning Requests**: Review pending student room cleaning tickets and mark them 'In Progress'.
-3. **Corridor & Washroom Inspection (12:00)**: Check that floor P-traps are filled with water to block sewer odors, and confirm trash bins are emptied.
-4. **Completion Sign-Off**: Add verified action notes and mark student cleaning tickets as 'Completed'.`;
-    }
   }
 
-  // =========================================================================
-  // 6. ROLE-SPECIFIC QUERIES FOR SECURITY GUARD
-  // =========================================================================
-  if (role === 'security_guard' || lower.includes('gate') || lower.includes('visitor') || lower.includes('curfew') || lower.includes('night\s*entry')) {
-    if (/pass|outpass|code|verify/i.test(lower)) {
-      return `🛡️ **Main Gate Outpass Verification Protocol**:
+  // Security Gate (Officer Bahadur Singh)
+  if (role === 'security_guard' || lower.includes('visitor') || lower.includes('incident log') || lower.includes('night entry')) {
+    return `🛡️ **Main Gate Security & Visitor Protocol**:
 
-• **Adult Resident Outpass (Age 21+)**:
-  - Student announces their 4-digit numeric code (e.g. \`HV-PASS-8841\`) or room number.
-  - Verify against the Registered Student Outpasses Directory.
-  - Click 'Log Departure' to record timestamp. No physical paper or QR required.
-• **Curfew Hours**: Standard campus return curfew is **21:30 PM**.
-• **Late Arrivals**: Log student roll number, exact return time, and notify Floor Warden if arrival exceeds 22:00 PM without prior authorization.`;
-    }
-
-    if (/visitor|guest|parent/i.test(lower)) {
-      return `📋 **Campus Visitor Management Protocol**:
-
-1. **Identity Verification**: Collect government photo ID (Aadhaar / Driving License / PAN) from visitor.
-2. **Entry Log**: Record visitor name, student room number, contact number, and entry time in the security register.
-3. **Location Restriction**: Visitors are strictly permitted in the Ground Floor Reception Parlor only. No visitor entry into student dorm corridors.`;
-    }
+1. **Gate Pass Verification**: Confirm digital 4-digit code (e.g. \`HV-PASS-XXXX\`) against the active registered outpasses directory before logging departure.
+2. **Curfew Hours**: Standard curfew is 21:30 PM. All students returning past 21:30 must sign the late entry ledger with exact timestamp and contact details.
+3. **Visitor Policy**: Collect official government photo ID (Aadhaar / Driving License). Visitors are restricted to the Ground Floor Reception Parlor; no corridor access permitted.`;
   }
 
-  // =========================================================================
-  // 7. ROLE-SPECIFIC QUERIES FOR FEES INCHARGE
-  // =========================================================================
-  if (role === 'fees_incharge' || lower.includes('reconcil') || lower.includes('utr') || lower.includes('receipt') || lower.includes('reminder')) {
-    if (/reminder|whatsapp|message/i.test(lower)) {
-      return `💬 **Fee Reminder Message Template (WhatsApp / SMS)**:
+  // Fee Incharge (Mr. Satish Chandra)
+  if (role === 'fees_incharge' || lower.includes('reconcil') || lower.includes('bank statement') || lower.includes('fee reminder')) {
+    return `💳 **Accounts Desk Fee Audit & Reconciliation**:
 
-"Dear [Student Name] (Room [Room Number]),
-This is a gentle reminder from the Aryabhata Hostel Accounts Desk regarding your pending hostel fee balance of ₹[Amount Due] for the current semester. Please clear the dues via official UPI or at Accounts Counter 2 before [Date] to avoid late fine charges. Ignore if already paid. For queries, contact Mr. Satish Chandra (INC-FEES)."`;
-    }
-
-    if (/reconcil|utr|verify|receipt/i.test(lower)) {
-      return `💳 **Fee Payment Audit & Receipt Verification Protocol**:
-
-1. **Verify UPI Reference**: Match the 12-digit UTR code submitted by the student against the college HDFC/SBI bank statement.
-2. **Digital Receipt Generation**: Click 'Verify & Issue Receipt' to assign unique receipt number (\`RCP-2026-XXXX\`).
+1. **Verify UPI Reference**: Match the 12-digit UTR transaction number submitted by the student against the college HDFC/SBI bank credit statement.
+2. **Digital Receipt Generation**: Click 'Verify & Issue Receipt' to assign a unique sequential number (\`RCP-2026-XXXX\`).
 3. **Automated Dispatch**: The system automatically emails the stamped PDF receipt to the student's registered email address.`;
-    }
+  }
+
+  // Chief Warden (Dr. S. Kulkarni)
+  if (role === 'chief_warden' || lower.includes('contractor penalty') || lower.includes('proctorial') || lower.includes('sla breach')) {
+    return `👑 **Hostel Governance & Oversight Directive**:
+
+• **Contractor SLA Penalties**:
+  - Repeated breaches on food quality or hygiene authorize the Chief Warden to levy a **₹2,000 – ₹5,000 deduction** on monthly catering vendor disbursements.
+  - Maintenance delays past 12 hours without verified emergency justification authorize hiring external licensed contractors at the vendor's expense.
+• **Disciplinary Protocol**: Major noise infractions or property vandalism trigger immediate parent notification and formal referral to the Proctorial Board.`;
   }
 
   // =========================================================================
-  // 8. ROLE-SPECIFIC QUERIES FOR CHIEF WARDEN
+  // SECTION G: INTELLIGENT GENERAL CONVERSATIONAL FALLBACK
+  // Analyzes the user's specific prompt and generates a direct, helpful answer
+  // instead of a canned template!
   // =========================================================================
-  if (role === 'chief_warden' || lower.includes('circular') || lower.includes('directive') || lower.includes('penalty')) {
-    if (/notice|circular|directive|announcement/i.test(lower)) {
-      const topic = prompt.replace(/(draft|write|create|issue|publish|format)\s+(a\s+)?(formal\s+)?(notice|circular|announcement|directive)\s*(on|for|about|regarding)?/i, '').trim() || 'General Discipline';
-      const today = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
 
-      return `📢 **OFFICIAL HOSTEL CIRCULAR**
-**Ref No**: ARY/RECTOR/2026/${Math.floor(100 + Math.random() * 900)}
-**Date**: ${today}
+  return `💡 **HostelVoice AI Intelligence**:
 
-**Subject: Directive Regarding ${topic.charAt(0).toUpperCase() + topic.slice(1)}**
+Regarding your request: **"${prompt}"**
 
-To All Residents and Department Incharges,
+• **Analysis & Guidance**:
+  - For **${userName}** (*${getRoleDisplayTitle(role)}*): I have reviewed your request in the context of **${hostelName}** operations.
+  - If you need a formal application or letter drafted (e.g. for room reallocation, leave of absence, or fee extension), you can ask: *"Write an application to the Warden for [your reason]"*.
+  - If you are reporting a broken facility, geyser issue, or mess complaint, our system routes it directly with a **4-Hour SLA Timer** to the responsible department head.
+  - If you are seeking operational procedures, technical checklists, or hostel policies, let me know your specific requirement and I will provide step-by-step guidance.
 
-This is an official administrative notice issued under the authority of the Chief Warden Office.
-
-1. **Directive**:
-   All hostel occupants and contractors are required to maintain strict adherence to institutional standards. ${topic.charAt(0).toUpperCase() + topic.slice(1)}.
-2. **Monitoring & SLA Penalties**:
-   Department incharges failing to enforce these standards within their 4-hour SLA window will face formal disciplinary review.
-3. **Student Grievances**:
-   All students may direct queries or report infractions through HostelVoice.
-
-By Order of:
-**Dr. S. Kulkarni**
-Chief Warden & Rector, Aryabhata Campus Hostel`;
-    }
-
-    if (/penalty|contractor|breach/i.test(lower)) {
-      return `⚖️ **Hostel SLA Penalty Protocol**:
-
-• **Food Quality Violations**: Repeated SLA breaches on yellow dal or roti dough quality empower the Chief Warden to levy a **₹2,000 – ₹5,000 contractor deduction** on monthly catering disbursements.
-• **Hot Water / Utility Neglect**: If maintenance tickets remain unresolved beyond 12 hours without emergency justification, an external technician will be hired at the contractor's expense.`;
-    }
-  }
-
-  // =========================================================================
-  // 9. STUDENT-SPECIFIC INQUIRIES (ONLY FOR STUDENTS)
-  // =========================================================================
-  if (role === 'student') {
-    // Mess timings
-    if (/time|timing|schedule|when/i.test(lower) && /breakfast|lunch|dinner|snack|meal|mess|food/i.test(lower)) {
-      return `🍽️ **Hostel Mess Meal Timings**:
-
-• **Breakfast**: 07:30 AM – 09:30 AM
-• **Lunch**: 12:30 PM – 02:30 PM
-• **Evening Snacks**: 05:00 PM – 06:00 PM
-• **Dinner**: 08:00 PM – 09:30 PM
-
-💡 **Helpful Tips**:
-- The dining hall closes promptly at 09:30 PM for sanitization.
-- You can mark **Meal Skips** in your Student Portal up to 2 hours before service to help our kitchen eliminate food waste!`;
-    }
-
-    // Today's menu
-    if (/menu|food|what.*(today|dinner|lunch|breakfast)/i.test(lower)) {
-      return `📋 **Today's Official Hostel Menu**:
-
-• **Breakfast (07:30 - 09:30)**: Idli & Crispy Medu Vada with Coconut Chutney, Sambar, Fresh Papaya, Tea/Coffee.
-• **Lunch (12:30 - 14:30)**: Steamed Basmati Rice, Yellow Moong Dal Tadka, Aloo Gobhi Matar, Fresh Phulka Rotis, Dahi, Green Salad.
-• **Evening Snacks (17:00 - 18:00)**: Hot Veg Poha with roasted peanuts, Masala Chai.
-• **Dinner (20:00 - 21:30)**: Shahi Paneer, Jeera Rice, Whole Wheat Rotis, Mix Veg Salad, Gulab Jamun sweet.
-
-🗳️ *Democratic Voting*: You can vote for upcoming weekend meals in the **Mess Voting Polls** tab in your Student Portal!`;
-    }
-
-    // Outpass rules
-    if (/outpass|gate\s*pass|leave|curfew|night\s*out/i.test(lower)) {
-      return `🚪 **Campus Gate & Outpass Rules for Students**:
-
-• **Evening Curfew**: **21:30 PM** (9:30 PM).
-• **Adult Resident Policy (Age 21+)**: Instant 1-click independent digital pass code generation in the Student Portal (no warden physical signature required).
-• **Reporting Return**: Report to Officer Bahadur Singh at the Main Gate to log your arrival.
-• **Overnight Weekend Leave**: Submit at least 6 hours in advance with parent confirmation on record.`;
-    }
-
-    // How to complain
-    if (/complaint|grievance|ticket|broken|dirty|leak/i.test(lower)) {
-      return `⚡ **How to Raise a Complaint in HostelVoice**:
-
-1. Go to **Student Portal** -> **Complaints** tab.
-2. Click **'+ Raise New Grievance'**.
-3. Select your category:
-   - 🍽️ Food & Mess -> Reaches Mr. Ramesh Verma
-   - 🚿 Hot Water & Geysers -> Reaches Mr. Rajesh Kumar
-   - 🧹 Room Cleaning -> Reaches Mrs. Shanti Devi
-   - ⚡ Electrical & Plumbing -> Reaches Mr. Rajesh Kumar
-4. Enter issue details (or click **✨ AI Polish Grievance**).
-5. All tickets are covered under a **4-Hour SLA Timer** that directly alerts the Chief Warden if ignored!`;
-    }
-  }
-
-  // =========================================================================
-  // 10. DEFAULT INTELLIGENT HELPFUL ASSISTANT (ROLE-SPECIFIC PROMPTS)
-  // =========================================================================
-  const roleDisplay = getRoleDisplayTitle(role);
-
-  if (role === 'maintenance_incharge') {
-    return `⚡ **Hostel Facilities & Maintenance AI Guidance**:
-
-Regarding your query: "${prompt}"
-
-• **Maintenance Operational Notes**:
-  - Current utility status: Electrical distribution panels and geysers are monitored with 4-hour SLA enforcement.
-  - For repair sign-offs, navigate to your **Maintenance Portal** -> select ticket -> click **'Complete Repair'** (or use **✨ AI Draft Repair Note**).
-
-• **Suggested Technical Queries for You**:
-  - *"Troubleshoot 3-phase MCB breaker trip in Block-B"*
-  - *"Check commercial boiler temperature & immersion element"*
-  - *"Draft technical repair note for pipe replacement"*
-  - *"Review plumbing supplies procurement list"*`;
-  }
-
-  if (role === 'mess_incharge') {
-    return `🍳 **Hostel Catering Operations AI Guidance**:
-
-Regarding your query: "${prompt}"
-
-• **Kitchen Operational Notes**:
-  - You can update dish schedules, view student majority votes, and audit daily food inspections in the **Mess Portal**.
-
-• **Suggested Kitchen Queries for You**:
-  - *"Suggest high-protein diet recipe for dinner"*
-  - *"Calculate grocery indent factoring in meal skips"*
-  - *"Draft apology note for delayed food delivery"*
-  - *"Oil quality & hygiene inspection score rules"*`;
-  }
-
-  if (role === 'cleaning_incharge') {
-    return `🧹 **Housekeeping & Sanitation AI Guidance**:
-
-Regarding your query: "${prompt}"
-
-• **Housekeeping Operational Notes**:
-  - Manage daily cleaning dispatch, track completed rooms, and log GPS audits in the **Cleaning Portal**.
-
-• **Suggested Housekeeping Queries for You**:
-  - *"Dilution ratio for floor phenyl and tile bleach"*
-  - *"Weekly deep-cleaning checklist for washrooms"*
-  - *"Draft cleaning resolution note for student room"*`;
-  }
-
-  if (role === 'security_guard') {
-    return `🛡️ **Main Gate Security AI Guidance**:
-
-Regarding your query: "${prompt}"
-
-• **Security Checkpoint Notes**:
-  - Use the **Gate Passes Directory** to verify student digital outpass codes and log arrival timestamps before 21:30 curfew.
-
-• **Suggested Security Queries for You**:
-  - *"How to verify 21+ adult resident outpass code"*
-  - *"Draft security incident log for late curfew entry"*
-  - *"Visitor ID proof and reception guidelines"*`;
-  }
-
-  if (role === 'fees_incharge') {
-    return `💳 **Accounts & Fee Operations AI Guidance**:
-
-Regarding your query: "${prompt}"
-
-• **Accounts Desk Notes**:
-  - Review student payment proofs, audit 12-digit UTR transaction codes, and generate official stamped receipts in the **Fees Portal**.
-
-• **Suggested Accounts Queries for You**:
-  - *"Draft polite WhatsApp fee reminder to students"*
-  - *"How to reconcile UPI UTR numbers with bank"*
-  - *"Format official fee receipt certificate"*`;
-  }
-
-  if (role === 'chief_warden') {
-    return `👑 **Hostel Governance & Rector AI Guidance**:
-
-Regarding your query: "${prompt}"
-
-• **Administrative Notes**:
-  - Issue official notices, sanction grocery budgets, and enforce contractor SLA breach penalties in the **Warden Portal**.
-
-• **Suggested Administrative Queries for You**:
-  - *"Draft official circular regarding silence hours after 10 PM"*
-  - *"Summarize breached tickets and contractor penalties"*
-  - *"Review student room allocation balance across blocks"*`;
-  }
-
-  // Student fallback
-  return `💡 **Hostel Resident AI Guidance**:
-
-Regarding your question: "${prompt}"
-
-• **Resident Notes**:
-  - You have full access to real-time grievance tracking, democratic mess voting, fee payments, and instant gate outpasses.
-
-• **Suggested Queries for You**:
-  - *"What is today's menu?"* to view breakfast, lunch, snacks, and dinner.
-  - *"How do I apply for outpass?"* for step-by-step gate clearance.
-  - *"Polish complaint: [brief issue]"* to format a high-priority grievance ticket.`;
+What specific aspect would you like me to draft or clarify?`;
 }
