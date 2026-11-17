@@ -4,7 +4,7 @@ import { generateAiResponse } from '@/lib/aiService';
 export async function POST(req: Request) {
   try {
     const body = await req.json();
-    const { prompt, role, userName, context, geminiApiKey, model } = body;
+    const { prompt, role, userName, context, history, geminiApiKey, model } = body;
 
     if (!prompt || typeof prompt !== 'string' || prompt.trim().length === 0) {
       return NextResponse.json({ error: 'Prompt is required' }, { status: 400 });
@@ -15,6 +15,7 @@ export async function POST(req: Request) {
       role: role || 'general',
       userName: userName || 'Hostel Member',
       context: context || {},
+      history: Array.isArray(history) ? history : [],
       geminiApiKey: geminiApiKey || process.env.GEMINI_API_KEY,
       model: model || 'gemini-1.5-flash',
     });

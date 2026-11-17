@@ -39,16 +39,16 @@ export function AiCopilotModal({ isOpen, onClose, initialPrompt }: Props) {
 
   // Initialize greeting based on current persona
   useEffect(() => {
-    if (messages.length === 0 && currentUser) {
+    if (currentUser) {
       const greeting: AiChatMessage = {
-        id: 'greet_0',
+        id: `greet_${currentUser.id}`,
         role: 'assistant',
-        content: `👋 Hello **${currentUser.name}**! I am your **HostelVoice AI Copilot**.\n\nI have complete contextual awareness of **${hostel.name}** and your role as **${currentUser.roleTitle}**.\n\nYou can ask me to draft notices, polish complaints, calculate kitchen groceries, troubleshoot hostel utilities, or answer any questions without restrictions!`,
+        content: `👋 Hello **${currentUser.name}**! I am your **HostelVoice AI Copilot**.\n\nI have complete contextual awareness of **${hostel.name}** and your role as **${currentUser.roleTitle}**.\n\nYou can ask me to draft notices, polish complaints, calculate kitchen groceries, check mess timings, or answer any questions!`,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       };
       setMessages([greeting]);
     }
-  }, [currentUser, hostel.name]);
+  }, [currentUser?.id, hostel.name]);
 
   useEffect(() => {
     if (initialPrompt && isOpen) {
@@ -157,6 +157,7 @@ export function AiCopilotModal({ isOpen, onClose, initialPrompt }: Props) {
             breachedComplaints: complaints.filter(c => c.isBreached).length,
             totalRooms: rooms.length
           },
+          history: messages.slice(-6).map(m => ({ role: m.role, content: m.content })),
           geminiApiKey: gatewayConfig?.geminiApiKey,
           model: gatewayConfig?.aiModel || 'gemini-1.5-flash'
         })
@@ -192,6 +193,54 @@ export function AiCopilotModal({ isOpen, onClose, initialPrompt }: Props) {
     navigator.clipboard.writeText(text);
     setCopiedId(id);
     setTimeout(() => setCopiedId(null), 2000);
+  };
+
+  const renderFormattedMessage = (content: string, msgRole: string) => {
+    const lines = content.split('\n');
+    return lines.map((line, lIdx) => {
+      if (!line.trim()) {
+        return <div key={lIdx} className="h-1.5" />;
+      }
+
+      const parts = line.split(/(\*\*.*?\*\*)/g);
+      const renderedParts = parts.map((part, pIdx) => {
+        if (part.startsWith('**') && part.endsWith('**')) {
+          return (
+            <strong key={pIdx} className={msgRole === 'user' ? 'font-bold text-white' : 'font-bold text-gray-950'}>
+              {part.slice(2, -2)}
+            </strong>
+          );
+        }
+        return part;
+      });
+
+      if (line.trim().startsWith('•') || line.trim().startsWith('-')) {
+        const textWithoutBullet = line.trim().replace(/^[•\-]\s*/, '');
+        const itemParts = textWithoutBullet.split(/(\*\*.*?\*\*)/g).map((part, pIdx) => {
+          if (part.startsWith('**') && part.endsWith('**')) {
+            return (
+              <strong key={pIdx} className={msgRole === 'user' ? 'font-bold text-white' : 'font-bold text-gray-950'}>
+                {part.slice(2, -2)}
+              </strong>
+            );
+          }
+          return part;
+        });
+
+        return (
+          <div key={lIdx} className="flex items-start gap-1.5 pl-1 my-0.5">
+            <span className={msgRole === 'user' ? 'text-purple-200 shrink-0 font-bold' : 'text-purple-600 shrink-0 font-bold'}>•</span>
+            <span className="flex-1">{itemParts}</span>
+          </div>
+        );
+      }
+
+      return (
+        <p key={lIdx} className="leading-relaxed">
+          {renderedParts}
+        </p>
+      );
+    });
   };
 
   if (!isOpen) return null;
@@ -304,8 +353,8 @@ export function AiCopilotModal({ isOpen, onClose, initialPrompt }: Props) {
                   <span>{msg.timestamp}</span>
                 </div>
 
-                <div className="whitespace-pre-wrap font-sans text-xs space-y-1">
-                  {msg.content}
+                <div className="font-sans text-xs space-y-1">
+                  {renderFormattedMessage(msg.content, msg.role)}
                 </div>
 
                 {msg.role === 'assistant' && (
