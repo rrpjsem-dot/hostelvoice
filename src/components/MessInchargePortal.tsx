@@ -53,12 +53,17 @@ export function MessInchargePortal() {
     adoptWinningVoteIntoMenu,
     aiAutoAdoptAllWinningVotes,
     complaintClusters,
-    resolveComplaintClusterWithAi
+    resolveComplaintClusterWithAi,
+    gatewayConfig,
+    hostel,
+    users
   } = useApp();
 
   const [activeTab, setActiveTab] = useState<'complaints' | 'menu' | 'grocery' | 'duty' | 'ai' | 'inspection'>('complaints');
   const [inspCustomLocation, setInspCustomLocation] = useState('Central Kitchen & Mess Counter');
   const [grocDeliveryLocation, setGrocDeliveryLocation] = useState('Mess Store Room 1');
+  const [customAiPrompt, setCustomAiPrompt] = useState('');
+  const [isDraftingAiNote, setIsDraftingAiNote] = useState(false);
 
   const handleAutofillLocation = (setter: (val: string) => void, prefix: string) => {
     if (typeof window !== 'undefined' && 'geolocation' in navigator) {
@@ -215,29 +220,41 @@ export function MessInchargePortal() {
     alert('Daily food inspection record logged successfully!');
   };
 
-  const runAiHelper = (queryType: 'diet' | 'grocery' | 'complaint') => {
+  const runAiHelper = async (queryTypeOrCustom: string) => {
     setIsAiLoading(true);
-    setTimeout(() => {
-      if (queryType === 'diet') {
-        setAiResponse(`🥗 AI Balanced Diet Suggestion for College Hostel:
-• Protein Target: 24g - 28g per student.
-• Recommendation: Substitute watery dal with slow-simmered Yellow Moong Dal + Panch Phoran tadka in ghee. 
-• Add 50g sprouted moong tossed in lemon and Himalayan salt as an optional protein topper.
-• Ensure rotis are made from 100% whole wheat with 5-minute resting dough to prevent hardness.`);
-      } else if (queryType === 'grocery') {
-        setAiResponse(`📦 AI Grocery Estimation based on Attendance & Skips:
-• Expected Diners: 215 students (35 skipping).
-• Rice required: 26 kg Basmati.
-• Atta for rotis: 38 kg Whole wheat (averaging 3 rotis per student).
-• Vegetables: 22 kg Seasonal vegetables + 12 kg Potatoes.
-• Milk & Curd: 45 Litres fresh dahi.
-• Estimated cost: ₹18,400 (Saves ₹3,800 by factoring in student meal skips!).`);
-      } else {
-        setAiResponse(`✍️ AI Drafted Response to Student Food Grievance:
-"Dear Rahul, thank you for flagging the dinner quality. We immediately tested the yellow dal batch and found the cumin-mustard tempering had been omitted by the assistant cook. A written warning was issued, and fresh hot tadka was prepared for subsequent trays. We have also replaced the roti dough mixer. Please reach out anytime."`);
-      }
+    let promptToSend = queryTypeOrCustom;
+    if (queryTypeOrCustom === 'diet') {
+      promptToSend = 'Suggest high-protein balanced diet meal plan with exact nutrition and cooking advisory for hostel students.';
+    } else if (queryTypeOrCustom === 'grocery') {
+      promptToSend = 'Estimate kitchen grocery quantities based on 220 total residents and factoring in meal skips recorded on app.';
+    } else if (queryTypeOrCustom === 'complaint') {
+      promptToSend = 'Draft a professional, courteous, and actionable resolution note for a student complaining about food taste or dal quality.';
+    }
+
+    try {
+      const res = await fetch('/api/ai/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          prompt: promptToSend,
+          role: 'mess_incharge',
+          userName: currentUser.name,
+          context: {
+            hostelName: hostel?.name || 'Aryabhata Campus Hostel',
+            totalStudents: users?.filter(u => u.role === 'student').length || 200,
+            feedbackCount: mealFeedbacks.length
+          },
+          geminiApiKey: gatewayConfig?.geminiApiKey,
+          model: gatewayConfig?.aiModel
+        })
+      });
+      const data = await res.json();
+      setAiResponse(data.response || data.error || 'Failed to generate response.');
+    } catch (err: any) {
+      setAiResponse('⚠️ Error generating response: ' + err?.message);
+    } finally {
       setIsAiLoading(false);
-    }, 800);
+    }
   };
 
   return (
@@ -818,38 +835,78 @@ export function MessInchargePortal() {
       {/* ========================================================================= */}
       {activeTab === 'ai' && (
         <div className="space-y-6">
-          <div className="bg-gradient-to-r from-purple-900 to-indigo-900 text-white p-6 rounded-2xl shadow-md space-y-3">
-            <div className="flex items-center gap-2">
-              <Bot className="w-6 h-6 text-purple-300" />
-              <h2 className="text-xl font-bold">HostelVoice AI Mess & Diet Assistant</h2>
+          <div className="bg-gradient-to-r from-purple-900 via-indigo-900 to-slate-900 text-white p-6 rounded-2xl shadow-md space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Bot className="w-6 h-6 text-purple-300" />
+                <h2 className="text-xl font-bold">HostelVoice AI Mess & Diet Assistant</h2>
+              </div>
+              <span className="text-[10px] bg-purple-400/20 text-purple-200 border border-purple-400/30 px-2.5 py-0.5 rounded-full font-mono">
+                Unrestricted AI
+              </span>
             </div>
             <p className="text-xs text-purple-200 max-w-2xl leading-relaxed">
-              Use smart AI algorithms to formulate healthy diet menus, calculate exact grocery quantities based on student skip attendance, and draft resolution notes for complaints.
+              Use smart AI algorithms to formulate healthy diet menus, calculate exact grocery quantities based on student skip attendance, draft resolution notes for complaints, or ask any custom kitchen question!
             </p>
 
-            <div className="flex flex-wrap gap-2 pt-2">
+            {/* Free-form Custom Prompt Form */}
+            <form 
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (customAiPrompt.trim()) {
+                  runAiHelper(customAiPrompt.trim());
+                }
+              }}
+              className="flex items-center gap-2 pt-1"
+            >
+              <input
+                type="text"
+                placeholder="Ask anything (e.g. '7-day low-cost dinner plan for 200 students' or 'how to improve dal aroma')..."
+                value={customAiPrompt}
+                onChange={(e) => setCustomAiPrompt(e.target.value)}
+                className="flex-1 rounded-xl bg-white/10 border border-white/20 px-3.5 py-2.5 text-xs text-white placeholder:text-purple-300 focus:outline-none focus:ring-2 focus:ring-purple-400"
+              />
+              <button
+                type="submit"
+                disabled={isAiLoading || !customAiPrompt.trim()}
+                className="bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-white font-bold px-4 py-2.5 rounded-xl text-xs flex items-center gap-1.5 transition-all shadow-md shrink-0"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Ask AI</span>
+              </button>
+            </form>
+
+            <div className="flex flex-wrap gap-2 pt-1">
               <button
                 onClick={() => runAiHelper('diet')}
-                className="bg-white text-purple-900 font-bold px-3.5 py-2 rounded-xl text-xs hover:bg-purple-50 flex items-center gap-1.5"
+                className="bg-white/15 hover:bg-white/25 text-white font-semibold px-3 py-1.5 rounded-lg text-xs flex items-center gap-1.5 border border-white/10 transition-colors"
               >
-                <Sparkles className="w-3.5 h-3.5 text-purple-600" />
-                <span>Suggest Balanced Diet Recipe</span>
+                <Sparkles className="w-3 h-3 text-purple-300" />
+                <span>Balanced Diet Recipe</span>
               </button>
 
               <button
                 onClick={() => runAiHelper('grocery')}
-                className="bg-white text-purple-900 font-bold px-3.5 py-2 rounded-xl text-xs hover:bg-purple-50 flex items-center gap-1.5"
+                className="bg-white/15 hover:bg-white/25 text-white font-semibold px-3 py-1.5 rounded-lg text-xs flex items-center gap-1.5 border border-white/10 transition-colors"
               >
-                <ShoppingCart className="w-3.5 h-3.5 text-purple-600" />
+                <ShoppingCart className="w-3 h-3 text-purple-300" />
                 <span>Estimate Groceries from Skips</span>
               </button>
 
               <button
                 onClick={() => runAiHelper('complaint')}
-                className="bg-white text-purple-900 font-bold px-3.5 py-2 rounded-xl text-xs hover:bg-purple-50 flex items-center gap-1.5"
+                className="bg-white/15 hover:bg-white/25 text-white font-semibold px-3 py-1.5 rounded-lg text-xs flex items-center gap-1.5 border border-white/10 transition-colors"
               >
-                <CheckSquare className="w-3.5 h-3.5 text-purple-600" />
+                <CheckSquare className="w-3 h-3 text-purple-300" />
                 <span>Draft Grievance Resolution</span>
+              </button>
+
+              <button
+                onClick={() => runAiHelper('Suggest creative ways to repurpose 15 kg excess boiled rice into delicious evening snacks without waste.')}
+                className="bg-white/15 hover:bg-white/25 text-white font-semibold px-3 py-1.5 rounded-lg text-xs flex items-center gap-1.5 border border-white/10 transition-colors"
+              >
+                <Sparkles className="w-3 h-3 text-amber-300" />
+                <span>Repurpose Surplus Food</span>
               </button>
             </div>
           </div>
@@ -858,21 +915,32 @@ export function MessInchargePortal() {
           {isAiLoading && (
             <div className="bg-white rounded-2xl p-8 border border-gray-200 text-center text-xs text-gray-500">
               <Sparkles className="w-6 h-6 text-purple-600 animate-spin mx-auto mb-2" />
-              <p className="font-semibold">AI Assistant is analyzing hostel nutritional parameters...</p>
+              <p className="font-semibold">AI Assistant is analyzing hostel parameters and generating formulation...</p>
             </div>
           )}
 
           {aiResponse && !isAiLoading && (
-            <div className="bg-white rounded-2xl p-6 border-2 border-purple-200 shadow-xs space-y-2">
+            <div className="bg-white rounded-2xl p-6 border-2 border-purple-200 shadow-xs space-y-3">
               <div className="flex items-center justify-between border-b pb-2">
-                <span className="font-bold text-purple-900 text-xs uppercase flex items-center gap-1">
-                  <Bot className="w-4 h-4 text-purple-600" /> AI Recommendation
+                <span className="font-bold text-purple-900 text-xs uppercase flex items-center gap-1.5">
+                  <Bot className="w-4 h-4 text-purple-600" /> AI Recommendation & Advice
                 </span>
-                <button onClick={() => setAiResponse(null)} className="text-gray-400 hover:text-gray-600">
-                  <X className="w-4 h-4" />
-                </button>
+                <div className="flex items-center gap-2">
+                  <button 
+                    onClick={() => {
+                      navigator.clipboard.writeText(aiResponse);
+                      alert('✓ AI recommendation copied to clipboard!');
+                    }} 
+                    className="text-xs text-purple-700 hover:text-purple-900 bg-purple-50 hover:bg-purple-100 px-2.5 py-1 rounded-lg border border-purple-200 font-medium"
+                  >
+                    Copy Output
+                  </button>
+                  <button onClick={() => setAiResponse(null)} className="text-gray-400 hover:text-gray-600">
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
-              <pre className="text-xs text-gray-800 whitespace-pre-wrap font-sans leading-relaxed pt-2">
+              <pre className="text-xs text-gray-800 whitespace-pre-wrap font-sans leading-relaxed pt-1">
                 {aiResponse}
               </pre>
             </div>
@@ -949,13 +1017,41 @@ export function MessInchargePortal() {
             <h3 className="font-bold text-gray-900 text-base">Resolve Food Grievance</h3>
             <form onSubmit={handleResolveComplaint} className="space-y-4 text-xs">
               <div>
-                <label className="block font-bold text-gray-700 uppercase mb-1">
-                  Action Taken:
-                </label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block font-bold text-gray-700 uppercase">
+                    Action Taken:
+                  </label>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const comp = complaints.find(c => c.id === resolvingCompId);
+                      const title = comp ? comp.title : 'Food Grievance';
+                      setIsDraftingAiNote(true);
+                      try {
+                        const res = await fetch('/api/ai/generate', {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({
+                            prompt: `Draft a specific, professional, and courteous resolution action note for a hostel mess incharge resolving this complaint: "${title}". State what corrective action was taken in the kitchen. Keep it under 3 sentences.`,
+                            role: 'mess_incharge'
+                          })
+                        });
+                        const data = await res.json();
+                        if (data.response) setResolutionNotes(data.response);
+                      } finally {
+                        setIsDraftingAiNote(false);
+                      }
+                    }}
+                    className="text-[10px] text-purple-700 hover:text-purple-900 bg-purple-50 hover:bg-purple-100 px-2 py-0.5 rounded-lg flex items-center gap-1 font-semibold border border-purple-200 transition-colors shadow-2xs"
+                  >
+                    <Sparkles className="w-3 h-3 text-purple-600 animate-pulse" />
+                    <span>{isDraftingAiNote ? 'Drafting...' : '✨ AI Draft Action Note'}</span>
+                  </button>
+                </div>
                 <textarea
                   required
                   rows={3}
-                  placeholder="e.g. Added cumin-mustard tadka to dal batch, replaced hard rotis with fresh hot wheat rotis."
+                  placeholder="e.g. Added cumin-mustard tadka to dal batch, replaced hard rotis with fresh hot wheat rotis (or click ✨ AI Draft Action Note)."
                   value={resolutionNotes}
                   onChange={(e) => setResolutionNotes(e.target.value)}
                   className="w-full border border-gray-300 rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-emerald-500"

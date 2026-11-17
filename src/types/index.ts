@@ -567,6 +567,17 @@ export interface GatewayConfig {
   twilioAuthToken?: string;
   twilioFromNumber?: string;
   customSmsWebhookUrl?: string;
+  geminiApiKey?: string;
+  aiModel?: string;
+  aiTone?: 'professional' | 'strict_warden' | 'helpful_guide' | 'empathetic';
+}
+
+export interface AiChatMessage {
+  id: string;
+  role: 'user' | 'assistant' | 'system';
+  content: string;
+  timestamp: string;
+  category?: string;
 }
 
 // Real Password Reset & Verification Dispatch Result

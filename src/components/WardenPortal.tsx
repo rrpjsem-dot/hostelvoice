@@ -50,6 +50,7 @@ import { GoogleDocModal } from '@/components/GoogleDocModal';
 
 export function WardenPortal() {
   const { 
+    currentUser,
     hostel, 
     units, 
     rooms, 
@@ -151,6 +152,7 @@ export function WardenPortal() {
   const [noticeTitle, setNoticeTitle] = useState('');
   const [noticeContent, setNoticeContent] = useState('');
   const [noticeCategory, setNoticeCategory] = useState<'warden' | 'mess' | 'maintenance' | 'cleaning'>('warden');
+  const [isDraftingAiNotice, setIsDraftingAiNotice] = useState(false);
 
   // Students list
   const studentsList = users.filter(u => u.role === 'student');
@@ -2328,13 +2330,46 @@ BT22IT056, Ananya Nair, 2005-12-19, Unit 3 (Block-C), Room 316, +91 98765 99881,
               </div>
 
               <div>
-                <label className="block font-bold text-gray-700 uppercase mb-1">Content:</label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block font-bold text-gray-700 uppercase">Content:</label>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      if (!noticeTitle && !noticeContent) {
+                        alert('Please enter a notice title or rough bullet points first, then click AI Draft!');
+                        return;
+                      }
+                      setIsDraftingAiNotice(true);
+                      try {
+                        const res = await fetch('/api/ai/generate', {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({
+                            prompt: `Draft a formal, institutional hostel circular/directive for Title: "${noticeTitle}" and rough notes: "${noticeContent}". Include formal tone, student compliance guidelines, effective dates, and Chief Warden signature block.`,
+                            role: 'chief_warden',
+                            userName: currentUser.name,
+                            context: { noticeTitle, hostelName: hostel.name }
+                          })
+                        });
+                        const data = await res.json();
+                        if (data.response) setNoticeContent(data.response);
+                      } finally {
+                        setIsDraftingAiNotice(false);
+                      }
+                    }}
+                    className="text-[10px] text-purple-700 hover:text-purple-900 bg-purple-50 px-2 py-0.5 rounded flex items-center gap-1 font-semibold border border-purple-200 transition-colors shadow-2xs"
+                  >
+                    <Sparkles className="w-3 h-3 text-purple-600 animate-pulse" />
+                    <span>{isDraftingAiNotice ? 'Drafting...' : '✨ AI Draft Formal Circular'}</span>
+                  </button>
+                </div>
                 <textarea
                   required
-                  rows={4}
+                  rows={5}
+                  placeholder="Enter notice details... (or enter title/rough notes and click ✨ AI Draft Formal Circular above)"
                   value={noticeContent}
                   onChange={(e) => setNoticeContent(e.target.value)}
-                  className="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-purple-500"
+                  className="w-full border border-gray-300 rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-purple-500 font-sans"
                 />
               </div>
 

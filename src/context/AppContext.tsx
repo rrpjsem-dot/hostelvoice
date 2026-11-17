@@ -290,6 +290,13 @@ interface AppContextType {
   gatewayConfig: GatewayConfig;
   updateGatewayConfig: (cfg: Partial<GatewayConfig>) => void;
 
+  // AI Copilot
+  isAiOpen: boolean;
+  initialAiPrompt?: string;
+  openAi: (initialPrompt?: string) => void;
+  closeAi: () => void;
+  toggleAi: () => void;
+
   // Reset demo
   resetToDefaults: () => void;
 }
@@ -320,6 +327,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [appPreferences, setAppPreferences] = useState<AppPreferences>(DEFAULT_PREFERENCES);
   const [gatewayConfig, setGatewayConfig] = useState<GatewayConfig>({});
+
+  // AI Copilot State
+  const [isAiOpen, setIsAiOpen] = useState(false);
+  const [initialAiPrompt, setInitialAiPrompt] = useState<string | undefined>(undefined);
+
+  const openAi = (prompt?: string) => {
+    if (prompt) setInitialAiPrompt(prompt);
+    setIsAiOpen(true);
+  };
+  const closeAi = () => {
+    setIsAiOpen(false);
+    setInitialAiPrompt(undefined);
+  };
+  const toggleAi = () => {
+    setIsAiOpen(prev => !prev);
+  };
 
   // Users & Auth
   const [users, setUsers] = useState<User[]>(INITIAL_USERS);
@@ -2424,6 +2447,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setDispatchedEmails(INITIAL_DISPATCHED_EMAILS);
     setAppPreferences(DEFAULT_PREFERENCES);
     setIsSettingsOpen(false);
+    setIsAiOpen(false);
     setSkippedMeals({});
   };
 
@@ -2575,6 +2599,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         updateUserProfile,
         gatewayConfig,
         updateGatewayConfig,
+        isAiOpen,
+        initialAiPrompt,
+        openAi,
+        closeAi,
+        toggleAi,
         resetToDefaults
       }}
     >

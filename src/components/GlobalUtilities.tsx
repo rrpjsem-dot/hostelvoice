@@ -14,8 +14,10 @@ import {
   ShieldCheck, 
   CreditCard, 
   Wrench,
-  Sparkles
+  Sparkles,
+  Bot
 } from 'lucide-react';
+import { AiCopilotModal } from '@/components/AiCopilotModal';
 
 export function GlobalUtilities() {
   const { 
@@ -25,7 +27,12 @@ export function GlobalUtilities() {
     rooms, 
     complaints, 
     gatePasses, 
-    openSettings 
+    openSettings,
+    isAiOpen,
+    openAi,
+    closeAi,
+    toggleAi,
+    initialAiPrompt
   } = useApp();
 
   // Scroll state
@@ -78,6 +85,11 @@ export function GlobalUtilities() {
         e.preventDefault();
         openSettings();
       }
+      // Alt+A to toggle AI Copilot
+      else if (e.altKey && e.key.toLowerCase() === 'a') {
+        e.preventDefault();
+        toggleAi();
+      }
       // Escape to close command palette
       else if (e.key === 'Escape') {
         setShowCommandPalette(false);
@@ -86,7 +98,7 @@ export function GlobalUtilities() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [openSettings]);
+  }, [openSettings, toggleAi]);
 
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -121,21 +133,45 @@ export function GlobalUtilities() {
 
   return (
     <>
-      {/* Subtle Floating Scroll-To-Top Button (Appears only when scrolled down > 200px) */}
+      {/* Floating AI Copilot Trigger */}
+      <button
+        type="button"
+        onClick={() => openAi()}
+        aria-label="Open AI Copilot"
+        className="fixed bottom-6 right-6 z-40 bg-gradient-to-r from-purple-700 via-indigo-600 to-blue-600 hover:from-purple-800 hover:to-indigo-700 text-white pl-3.5 pr-4 py-2.5 rounded-full shadow-2xl hover:scale-105 active:scale-95 transition-all flex items-center gap-2 font-bold text-xs border border-white/25 shadow-purple-500/40 no-print"
+        title="HostelVoice AI Copilot (Alt+A)"
+      >
+        <div className="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center">
+          <Sparkles className="w-3.5 h-3.5 text-amber-300 animate-pulse" />
+        </div>
+        <span>AI Copilot</span>
+        <kbd className="hidden sm:inline font-mono text-[9px] bg-black/25 text-purple-200 px-1.5 py-0.5 rounded border border-white/20">
+          Alt+A
+        </kbd>
+      </button>
+
+      {/* Subtle Floating Scroll-To-Top Button (Stacked above AI Copilot) */}
       {showScrollTop && (
         <button
           type="button"
           onClick={scrollToTop}
           aria-label="Scroll back to top"
-          className="fixed bottom-6 right-6 z-40 w-11 h-11 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-xl shadow-blue-500/30 flex flex-col items-center justify-center transition-all hover:scale-105 active:scale-95 animate-in fade-in slide-in-from-bottom-2 duration-200 no-print"
+          className="fixed bottom-20 right-6 z-40 w-10 h-10 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-xl shadow-blue-500/30 flex flex-col items-center justify-center transition-all hover:scale-105 active:scale-95 animate-in fade-in slide-in-from-bottom-2 duration-200 no-print"
           title="Back to Top"
         >
-          <ArrowUp className="w-4 h-4" />
+          <ArrowUp className="w-3.5 h-3.5" />
           <span className="text-[8px] font-mono font-bold leading-none mt-0.5">
             {scrollProgress}%
           </span>
         </button>
       )}
+
+      {/* AI Copilot Drawer / Modal */}
+      <AiCopilotModal
+        isOpen={isAiOpen}
+        onClose={closeAi}
+        initialPrompt={initialAiPrompt}
+      />
 
       {/* Global Search & Command Palette Modal (Ctrl+K or /) */}
       {showCommandPalette && (

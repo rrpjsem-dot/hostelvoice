@@ -30,7 +30,7 @@ interface Props {
 }
 
 export function Navbar({ onOpenCreateHostel }: Props) {
-  const { currentUser, users, switchUser, resetToDefaults, complaints, logout, hostel, openSettings } = useApp();
+  const { currentUser, users, switchUser, resetToDefaults, complaints, logout, hostel, openSettings, openAi } = useApp();
   const [showRoleDropdown, setShowRoleDropdown] = useState(false);
   const [showNotificationPopup, setShowNotificationPopup] = useState(false);
 
@@ -243,6 +243,16 @@ export function Navbar({ onOpenCreateHostel }: Props) {
                 </>
               )}
             </div>
+
+            {/* AI Copilot Trigger Button */}
+            <button
+              onClick={() => openAi()}
+              className="px-2.5 py-1.5 rounded-xl text-purple-700 bg-purple-50 hover:bg-purple-100 hover:text-purple-900 transition-colors relative flex items-center gap-1.5 font-bold text-xs border border-purple-200/80 shadow-2xs"
+              title="HostelVoice AI Copilot (Alt+A)"
+            >
+              <Sparkles className="w-4 h-4 text-purple-600 animate-pulse" />
+              <span className="hidden md:inline">AI Copilot</span>
+            </button>
 
             {/* System Settings Trigger Button */}
             <button

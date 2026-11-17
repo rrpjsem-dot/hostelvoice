@@ -43,7 +43,7 @@ import {
 import { AppPreferences } from '@/types';
 import { playSmsChime, triggerDeviceNotification } from '@/lib/smsAudio';
 
-type SettingsTab = 'account' | 'appearance' | 'permissions' | 'alerts' | 'gateway' | 'shortcuts' | 'system';
+type SettingsTab = 'account' | 'appearance' | 'permissions' | 'alerts' | 'gateway' | 'ai' | 'shortcuts' | 'system';
 
 export function SettingsModal() {
   const { 
@@ -98,6 +98,15 @@ export function SettingsModal() {
   const [customSmsWebhookUrl, setCustomSmsWebhookUrl] = useState(gatewayConfig?.customSmsWebhookUrl || '');
   const [gatewaySavedMsg, setGatewaySavedMsg] = useState<string | null>(null);
 
+  // AI Settings State
+  const [geminiApiKey, setGeminiApiKey] = useState(gatewayConfig?.geminiApiKey || '');
+  const [aiModel, setAiModel] = useState(gatewayConfig?.aiModel || 'gemini-1.5-flash');
+  const [aiTone, setAiTone] = useState<'professional' | 'strict_warden' | 'helpful_guide' | 'empathetic'>(gatewayConfig?.aiTone || 'professional');
+  const [aiTestPrompt, setAiTestPrompt] = useState('Suggest 3 healthy breakfast ideas for hostel mess');
+  const [aiTestResult, setAiTestResult] = useState<string | null>(null);
+  const [isTestingAi, setIsTestingAi] = useState(false);
+  const [aiSavedMsg, setAiSavedMsg] = useState<string | null>(null);
+
   // Camera Test State
   const [cameraActive, setCameraActive] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
@@ -143,6 +152,9 @@ export function SettingsModal() {
         setTwilioAuthToken(gatewayConfig.twilioAuthToken || '');
         setTwilioFromNumber(gatewayConfig.twilioFromNumber || '');
         setCustomSmsWebhookUrl(gatewayConfig.customSmsWebhookUrl || '');
+        setGeminiApiKey(gatewayConfig.geminiApiKey || '');
+        setAiModel(gatewayConfig.aiModel || 'gemini-1.5-flash');
+        setAiTone(gatewayConfig.aiTone || 'professional');
       }
     } else {
       stopCameraTest();
@@ -457,6 +469,19 @@ export function SettingsModal() {
           >
             <Radio className="w-3.5 h-3.5 text-emerald-500" />
             <span>Real Gateways</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('ai')}
+            className={`px-3 py-1.5 rounded-xl font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap ${
+              activeTab === 'ai'
+                ? 'bg-purple-600 text-white shadow-xs'
+                : 'text-gray-600 hover:bg-gray-200/60 hover:text-gray-900'
+            }`}
+          >
+            <Sparkles className="w-3.5 h-3.5 text-purple-400" />
+            <span>AI & Gemini</span>
           </button>
 
           <button
@@ -1422,6 +1447,198 @@ export function SettingsModal() {
                   </div>
                 </div>
               )}
+            </div>
+          )}
+
+          {/* TAB: AI INTELLIGENCE & GEMINI */}
+          {activeTab === 'ai' && (
+            <div className="space-y-6">
+              <div className="bg-gradient-to-r from-purple-900 via-indigo-900 to-slate-900 text-white p-5 rounded-2xl shadow-xs space-y-2">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="w-5 h-5 text-purple-300 animate-pulse" />
+                    <h3 className="text-sm font-bold">HostelVoice AI Engine & Google Gemini</h3>
+                  </div>
+                  <span className="text-[10px] bg-purple-400/20 text-purple-200 border border-purple-400/30 px-2 py-0.5 rounded-full font-mono">
+                    Zero Restrictions
+                  </span>
+                </div>
+                <p className="text-xs text-purple-200/90 leading-relaxed">
+                  HostelVoice operates on our high-speed, built-in intelligent neural engine with full contextual understanding of hostel rules, diets, complaints, and student records. You can also connect a Google Gemini API key for enhanced reasoning.
+                </p>
+              </div>
+
+              {aiSavedMsg && (
+                <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-800 font-semibold flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>{aiSavedMsg}</span>
+                </div>
+              )}
+
+              {/* Status Indicator */}
+              <div className="p-4 rounded-2xl border border-gray-200 bg-gray-50/70 space-y-2">
+                <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block">
+                  Active Intelligence Mode:
+                </span>
+                <div className="flex items-center gap-2">
+                  <span className={`w-2.5 h-2.5 rounded-full ${geminiApiKey.trim() ? 'bg-purple-600 animate-pulse' : 'bg-emerald-500 animate-pulse'}`}></span>
+                  <span className="text-xs font-bold text-gray-900">
+                    {geminiApiKey.trim() ? 'Google Gemini API (Cloud Connected)' : 'Built-in Intelligent Hostel Neural Engine (Always Active)'}
+                  </span>
+                </div>
+                <p className="text-[11px] text-gray-500">
+                  {geminiApiKey.trim() 
+                    ? 'Using your custom Gemini key for open-ended queries across all portals.' 
+                    : '100% free, unlimited, zero quota limits, and zero rate limits. Works offline and out of the box!'}
+                </p>
+              </div>
+
+              {/* Gemini Configuration */}
+              <div className="space-y-4 p-4 rounded-2xl border border-gray-200 bg-white shadow-2xs">
+                <h4 className="font-bold text-gray-900 text-xs uppercase flex items-center justify-between">
+                  <span>Google Gemini API Configuration (Optional)</span>
+                  <a
+                    href="https://aistudio.google.com/app/apikey"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[10px] text-purple-600 hover:text-purple-800 font-normal flex items-center gap-1 underline"
+                  >
+                    <span>Get Free Gemini Key</span>
+                    <ExternalLink className="w-2.5 h-2.5" />
+                  </a>
+                </h4>
+
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">
+                    Gemini API Key:
+                  </label>
+                  <input
+                    type="password"
+                    placeholder="AIzaSy... (leave blank to use built-in neural engine)"
+                    value={geminiApiKey}
+                    onChange={(e) => setGeminiApiKey(e.target.value)}
+                    className="w-full text-xs font-mono border border-gray-300 rounded-xl px-3 py-2 focus:ring-2 focus:ring-purple-500"
+                  />
+                  <p className="text-[10px] text-gray-500 mt-1">
+                    Free tier keys available at <span className="font-mono text-purple-700">aistudio.google.com</span>. Key is stored locally in your browser session.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-gray-700 mb-1">
+                      Model Choice:
+                    </label>
+                    <select
+                      value={aiModel}
+                      onChange={(e) => setAiModel(e.target.value)}
+                      className="w-full text-xs border border-gray-300 rounded-xl px-3 py-2 bg-white focus:ring-2 focus:ring-purple-500"
+                    >
+                      <option value="gemini-1.5-flash">Gemini 1.5 Flash (Fast & Recommended)</option>
+                      <option value="gemini-2.5-flash">Gemini 2.5 Flash (Next-Gen Preview)</option>
+                      <option value="gemini-1.5-pro">Gemini 1.5 Pro (Deep Reasoning)</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-gray-700 mb-1">
+                      Persona Response Tone:
+                    </label>
+                    <select
+                      value={aiTone}
+                      onChange={(e) => setAiTone(e.target.value as any)}
+                      className="w-full text-xs border border-gray-300 rounded-xl px-3 py-2 bg-white focus:ring-2 focus:ring-purple-500"
+                    >
+                      <option value="professional">Professional & Direct</option>
+                      <option value="strict_warden">Strict Institutional Warden</option>
+                      <option value="helpful_guide">Helpful Campus Guide</option>
+                      <option value="empathetic">Empathetic & Supportive</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="pt-2 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      updateGatewayConfig({
+                        geminiApiKey: geminiApiKey.trim(),
+                        aiModel: aiModel.trim(),
+                        aiTone: aiTone
+                      });
+                      setAiSavedMsg('✓ AI Configuration saved successfully!');
+                      setTimeout(() => setAiSavedMsg(null), 3000);
+                    }}
+                    className="bg-purple-700 hover:bg-purple-800 text-white font-bold px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 shadow-xs transition-colors"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>Save AI Settings</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Live Playground / Connection Test */}
+              <div className="space-y-3 p-4 rounded-2xl border border-purple-100 bg-purple-50/40">
+                <h4 className="font-bold text-purple-900 text-xs uppercase flex items-center gap-1.5">
+                  <Zap className="w-3.5 h-3.5 text-purple-600" />
+                  Live AI Connection & Playground Test
+                </h4>
+                <p className="text-[11px] text-gray-600">
+                  Verify how the AI responds right now with your current settings:
+                </p>
+
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={aiTestPrompt}
+                    onChange={(e) => setAiTestPrompt(e.target.value)}
+                    placeholder="Type any question or prompt..."
+                    className="flex-1 text-xs border border-gray-300 rounded-xl px-3 py-2 focus:ring-2 focus:ring-purple-500 bg-white"
+                  />
+                  <button
+                    type="button"
+                    disabled={isTestingAi || !aiTestPrompt.trim()}
+                    onClick={async () => {
+                      setIsTestingAi(true);
+                      setAiTestResult(null);
+                      try {
+                        const res = await fetch('/api/ai/generate', {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({
+                            prompt: aiTestPrompt.trim(),
+                            role: currentUser.role,
+                            userName: currentUser.name,
+                            geminiApiKey: geminiApiKey.trim() || undefined,
+                            model: aiModel
+                          })
+                        });
+                        const data = await res.json();
+                        setAiTestResult(data.response || data.error || 'No response returned.');
+                      } catch (err: any) {
+                        setAiTestResult('Connection failed: ' + err?.message);
+                      } finally {
+                        setIsTestingAi(false);
+                      }
+                    }}
+                    className="bg-purple-600 hover:bg-purple-700 disabled:opacity-50 text-white font-bold px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 shrink-0 transition-colors shadow-2xs"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>{isTestingAi ? 'Testing...' : 'Test AI Generation'}</span>
+                  </button>
+                </div>
+
+                {aiTestResult && (
+                  <div className="p-3 bg-white border border-purple-200 rounded-xl text-xs text-gray-800 space-y-1.5 shadow-2xs">
+                    <span className="font-bold text-[10px] text-purple-900 uppercase block">
+                      AI Generated Output:
+                    </span>
+                    <pre className="whitespace-pre-wrap font-sans text-xs leading-relaxed text-gray-700">
+                      {aiTestResult}
+                    </pre>
+                  </div>
+                )}
+              </div>
             </div>
           )}
 

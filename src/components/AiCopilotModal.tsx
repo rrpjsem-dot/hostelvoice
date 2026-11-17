@@ -1,0 +1,385 @@
+'use client';
+
+import React, { useState, useEffect, useRef } from 'react';
+import { useApp } from '@/context/AppContext';
+import { 
+  Bot, 
+  Sparkles, 
+  X, 
+  Send, 
+  Copy, 
+  Check, 
+  RotateCcw, 
+  Minimize2, 
+  Maximize2,
+  Settings as SettingsIcon,
+  MessageSquare,
+  Zap,
+  HelpCircle
+} from 'lucide-react';
+import { AiChatMessage } from '@/types';
+
+interface Props {
+  isOpen: boolean;
+  onClose: () => void;
+  initialPrompt?: string;
+}
+
+export function AiCopilotModal({ isOpen, onClose, initialPrompt }: Props) {
+  const { currentUser, hostel, complaints, rooms, openSettings, gatewayConfig } = useApp();
+  
+  const [messages, setMessages] = useState<AiChatMessage[]>([]);
+  const [inputText, setInputText] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [isExpanded, setIsExpanded] = useState(false);
+  
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  // Initialize greeting based on current persona
+  useEffect(() => {
+    if (messages.length === 0 && currentUser) {
+      const greeting: AiChatMessage = {
+        id: 'greet_0',
+        role: 'assistant',
+        content: `👋 Hello **${currentUser.name}**! I am your **HostelVoice AI Copilot**.\n\nI have complete contextual awareness of **${hostel.name}** and your role as **${currentUser.roleTitle}**.\n\nYou can ask me to draft notices, polish complaints, calculate kitchen groceries, troubleshoot hostel utilities, or answer any questions without restrictions!`,
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      };
+      setMessages([greeting]);
+    }
+  }, [currentUser, hostel.name]);
+
+  useEffect(() => {
+    if (initialPrompt && isOpen) {
+      handleSendMessage(initialPrompt);
+    }
+  }, [initialPrompt, isOpen]);
+
+  useEffect(() => {
+    if (isOpen) {
+      setTimeout(() => inputRef.current?.focus(), 150);
+    }
+  }, [isOpen]);
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, isLoading]);
+
+  // Persona-specific prompt suggestions
+  const getPromptSuggestions = () => {
+    switch (currentUser.role) {
+      case 'student':
+        return [
+          '✨ Polish my complaint: AC blowing warm air in Room 304',
+          '🎫 Draft outpass request for weekend family visit',
+          '🥗 Explain today\'s mess meal nutrition & calories',
+          '💡 Tips for study hours and roommate dispute resolution'
+        ];
+      case 'chief_warden':
+        return [
+          '📢 Draft formal circular: Strict silence hours after 10 PM',
+          '⚠️ Summarize today\'s SLA breaches & contractor directives',
+          '🏢 Plan student room allocations based on branch and year',
+          '💰 Recommend mess budget optimization strategies'
+        ];
+      case 'mess_incharge':
+        return [
+          '🥗 Suggest high-protein 7-day budget menu for 220 students',
+          '📦 Calculate grocery indent factoring in 35 student skips',
+          '✍️ Draft apology & action note for delayed breakfast',
+          '🔍 Guidelines for oil freshness & vegetable hygiene check'
+        ];
+      case 'maintenance_incharge':
+        return [
+          '🚿 Troubleshoot low hot water pressure in Block-B 3rd Floor',
+          '🔧 Draft preventative maintenance checklist for monsoon',
+          '📝 Generate vendor quotation request for 3-phase pump motor',
+          '⚡ Safety checklist for room electrical circuit breakers'
+        ];
+      case 'cleaning_incharge':
+        return [
+          '🧹 Create weekly deep-clean schedule for corridors & washrooms',
+          '🧽 Dilution ratios for hospital-grade floor sanitizers',
+          '📋 Daily inspection score sheet for housekeeping staff',
+          '🚿 Protocol for clearing choked floor drains & P-traps'
+        ];
+      case 'security_guard':
+        return [
+          '🛡️ Draft security incident log for late campus entry at 22:45',
+          '📋 Protocol for recording external visitor identity cards',
+          '🎫 Verify adult resident independent outpass policy rules',
+          '🚗 Campus vehicle parking & speed limit enforcement notice'
+        ];
+      case 'fees_incharge':
+        return [
+          '💳 Draft polite WhatsApp fee reminder to students with balance',
+          '📄 Format official fee receipt generation template',
+          '⚖️ Guidelines for reviewing student fee concession requests',
+          '📊 Reconcile online UPI transactions against college bank statement'
+        ];
+      default:
+        return [
+          '💡 What are the key rules of the hostel?',
+          '📝 Help me draft a clear request for the warden',
+          '🔍 What facilities are active today in the hostel?'
+        ];
+    }
+  };
+
+  const handleSendMessage = async (textToSend?: string) => {
+    const text = textToSend || inputText;
+    if (!text.trim() || isLoading) return;
+
+    const userMsg: AiChatMessage = {
+      id: `user_${Date.now()}`,
+      role: 'user',
+      content: text.trim(),
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    };
+
+    setMessages(prev => [...prev, userMsg]);
+    setInputText('');
+    setIsLoading(true);
+
+    try {
+      const response = await fetch('/api/ai/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          prompt: text.trim(),
+          role: currentUser.role,
+          userName: currentUser.name,
+          context: {
+            hostelName: hostel.name,
+            roomNumber: currentUser.roomNumber,
+            totalComplaints: complaints.length,
+            breachedComplaints: complaints.filter(c => c.isBreached).length,
+            totalRooms: rooms.length
+          },
+          geminiApiKey: gatewayConfig?.geminiApiKey,
+          model: gatewayConfig?.aiModel || 'gemini-1.5-flash'
+        })
+      });
+
+      const data = await response.json();
+      const replyText = data.response || data.error || 'I could not process that request. Please try again.';
+
+      const assistantMsg: AiChatMessage = {
+        id: `ai_${Date.now()}`,
+        role: 'assistant',
+        content: replyText,
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      };
+
+      setMessages(prev => [...prev, assistantMsg]);
+    } catch (err: any) {
+      setMessages(prev => [
+        ...prev,
+        {
+          id: `ai_err_${Date.now()}`,
+          role: 'assistant',
+          content: '⚠️ Connection notice: Using built-in intelligent engine. ' + (err?.message || ''),
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        }
+      ]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleCopy = (text: string, id: string) => {
+    navigator.clipboard.writeText(text);
+    setCopiedId(id);
+    setTimeout(() => setCopiedId(null), 2000);
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-end sm:justify-end sm:p-6 pointer-events-none">
+      {/* Backdrop for mobile */}
+      <div 
+        className="fixed inset-0 bg-black/40 backdrop-blur-xs sm:hidden pointer-events-auto"
+        onClick={onClose}
+      />
+
+      {/* Main Drawer / Modal */}
+      <div 
+        className={`bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-purple-200/80 flex flex-col pointer-events-auto overflow-hidden transition-all duration-200 w-full ${
+          isExpanded 
+            ? 'sm:w-[650px] h-[92vh] sm:h-[800px]' 
+            : 'sm:w-[460px] h-[85vh] sm:h-[620px]'
+        }`}
+      >
+        {/* Header */}
+        <div className="bg-gradient-to-r from-purple-800 via-indigo-800 to-slate-900 text-white p-4 shrink-0 flex items-center justify-between shadow-sm">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-purple-500/30 border border-purple-400/40 flex items-center justify-center shadow-xs">
+              <Sparkles className="w-4 h-4 text-purple-300 animate-pulse" />
+            </div>
+            <div>
+              <div className="flex items-center gap-1.5">
+                <h3 className="font-bold text-sm text-white">HostelVoice AI Copilot</h3>
+                <span className="text-[10px] bg-purple-400/20 text-purple-200 border border-purple-400/30 px-1.5 py-0.2 rounded font-mono">
+                  Unrestricted
+                </span>
+              </div>
+              <p className="text-[11px] text-purple-200/80 truncate max-w-[220px]">
+                Active persona: <strong>{currentUser.name}</strong> ({currentUser.roleTitle.split(' ')[0]})
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1 text-purple-200">
+            <button
+              onClick={() => {
+                onClose();
+                openSettings();
+              }}
+              className="p-1.5 rounded-lg hover:bg-white/10 hover:text-white transition-colors"
+              title="Configure Gemini API Key in Settings"
+            >
+              <SettingsIcon className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => setIsExpanded(!isExpanded)}
+              className="p-1.5 rounded-lg hover:bg-white/10 hover:text-white transition-colors hidden sm:block"
+              title={isExpanded ? 'Restore Size' : 'Expand Width'}
+            >
+              {isExpanded ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+            </button>
+            <button
+              onClick={() => setMessages([])}
+              className="p-1.5 rounded-lg hover:bg-white/10 hover:text-white transition-colors"
+              title="Clear Chat Conversation"
+            >
+              <RotateCcw className="w-4 h-4" />
+            </button>
+            <button
+              onClick={onClose}
+              className="p-1.5 rounded-lg hover:bg-white/10 hover:text-white transition-colors ml-1"
+              title="Close AI Assistant"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Quick Suggestion Chips */}
+        <div className="px-3 py-2 bg-purple-50/70 border-b border-purple-100 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
+          <span className="text-[10px] font-bold text-purple-900 shrink-0 uppercase tracking-wider flex items-center gap-1">
+            <Zap className="w-3 h-3 text-purple-600" />
+            Suggested:
+          </span>
+          {getPromptSuggestions().map((sug, idx) => (
+            <button
+              key={idx}
+              onClick={() => handleSendMessage(sug)}
+              className="text-[11px] text-purple-800 bg-white hover:bg-purple-100/80 border border-purple-200 px-2.5 py-1 rounded-full whitespace-nowrap transition-all font-medium shrink-0 shadow-2xs"
+            >
+              {sug}
+            </button>
+          ))}
+        </div>
+
+        {/* Message Thread */}
+        <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-4 overscroll-contain bg-slate-50/50">
+          {messages.map(msg => (
+            <div
+              key={msg.id}
+              className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'}`}
+            >
+              <div
+                className={`max-w-[88%] rounded-2xl p-3.5 text-xs shadow-xs leading-relaxed space-y-1.5 ${
+                  msg.role === 'user'
+                    ? 'bg-purple-700 text-white rounded-tr-none'
+                    : 'bg-white text-gray-800 border border-gray-200/80 rounded-tl-none'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-4 border-b pb-1 mb-1 opacity-75 text-[10px]">
+                  <span className="font-semibold flex items-center gap-1">
+                    {msg.role === 'user' ? 'You' : 'HostelVoice AI'}
+                  </span>
+                  <span>{msg.timestamp}</span>
+                </div>
+
+                <div className="whitespace-pre-wrap font-sans text-xs space-y-1">
+                  {msg.content}
+                </div>
+
+                {msg.role === 'assistant' && (
+                  <div className="flex justify-end pt-1">
+                    <button
+                      onClick={() => handleCopy(msg.content, msg.id)}
+                      className="text-[10px] text-purple-700 hover:text-purple-900 flex items-center gap-1 bg-purple-50 hover:bg-purple-100 px-2 py-0.5 rounded transition-colors"
+                    >
+                      {copiedId === msg.id ? (
+                        <>
+                          <Check className="w-3 h-3 text-emerald-600" />
+                          <span className="text-emerald-700 font-semibold">Copied!</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3 h-3" />
+                          <span>Copy Text</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          ))}
+
+          {isLoading && (
+            <div className="flex items-center gap-2 text-xs text-purple-700 bg-white p-3 rounded-2xl w-fit border border-purple-100 shadow-2xs">
+              <Sparkles className="w-4 h-4 text-purple-600 animate-spin" />
+              <span>HostelVoice AI is thinking and formulating response...</span>
+            </div>
+          )}
+
+          <div ref={messagesEndRef} />
+        </div>
+
+        {/* Input Bar */}
+        <div className="p-3 bg-white border-t border-gray-100 shrink-0">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleSendMessage();
+            }}
+            className="flex items-end gap-2"
+          >
+            <textarea
+              ref={inputRef}
+              rows={2}
+              value={inputText}
+              onChange={(e) => setInputText(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault();
+                  handleSendMessage();
+                }
+              }}
+              placeholder={`Ask anything as ${currentUser.name.split(' ')[0]} (e.g. polish a notice, diet tips, complaint formatting)...`}
+              className="flex-1 resize-none rounded-xl border border-gray-200 p-2.5 text-xs text-gray-900 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent placeholder:text-gray-400"
+            />
+            <button
+              type="submit"
+              disabled={isLoading || !inputText.trim()}
+              className="bg-purple-700 hover:bg-purple-800 disabled:opacity-50 text-white p-2.5 rounded-xl transition-all shadow-md shrink-0 flex items-center justify-center"
+              title="Send Prompt (Enter)"
+            >
+              <Send className="w-4 h-4" />
+            </button>
+          </form>
+          <div className="flex items-center justify-between text-[10px] text-gray-400 px-1 pt-1.5">
+            <span>Powered by Gemini & Hostel Neural Engine</span>
+            <span>Shift+Enter for new line • Alt+A to toggle</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -12,7 +12,8 @@ import {
   Clock, 
   Plus, 
   Sliders,
-  MapPin 
+  MapPin,
+  Sparkles
 } from 'lucide-react';
 import { HotWaterStatus } from '@/types';
 import { LocationBadge } from '@/components/LocationBadge';
@@ -31,6 +32,7 @@ export function MaintenanceInchargePortal() {
   const [resolvingCompId, setResolvingCompId] = useState<string | null>(null);
   const [resolutionNotes, setResolutionNotes] = useState('');
   const [maintLiveLocation, setMaintLiveLocation] = useState<string | null>(null);
+  const [isDraftingAiNote, setIsDraftingAiNote] = useState(false);
 
   // Maintenance tickets
   const maintComplaints = complaints.filter(c => 
@@ -266,13 +268,41 @@ export function MaintenanceInchargePortal() {
             <h3 className="font-bold text-gray-900 text-base">Resolve Maintenance Ticket</h3>
             <form onSubmit={handleResolveComplaint} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-gray-700 uppercase mb-1">
-                  Repair Action / Parts Replaced:
-                </label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-xs font-bold text-gray-700 uppercase">
+                    Repair Action / Parts Replaced:
+                  </label>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const comp = complaints.find(c => c.id === resolvingCompId);
+                      const title = comp ? comp.title : 'Maintenance Complaint';
+                      setIsDraftingAiNote(true);
+                      try {
+                        const res = await fetch('/api/ai/generate', {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({
+                            prompt: `Draft a concise technical repair action note for a hostel maintenance incharge resolving this ticket: "${title}". State technical parts replaced or diagnostic test passed. Keep it under 2 sentences.`,
+                            role: 'maintenance_incharge'
+                          })
+                        });
+                        const data = await res.json();
+                        if (data.response) setResolutionNotes(data.response);
+                      } finally {
+                        setIsDraftingAiNote(false);
+                      }
+                    }}
+                    className="text-[10px] text-orange-700 hover:text-orange-900 bg-orange-50 hover:bg-orange-100 px-2 py-0.5 rounded-lg flex items-center gap-1 font-semibold border border-orange-200 transition-colors shadow-2xs"
+                  >
+                    <Sparkles className="w-3 h-3 text-orange-600 animate-pulse" />
+                    <span>{isDraftingAiNote ? 'Drafting...' : '✨ AI Draft Repair Note'}</span>
+                  </button>
+                </div>
                 <textarea
                   required
                   rows={3}
-                  placeholder="e.g. Replaced faulty 3kW heating element in Block-B 3rd floor geyser. Re-tested MCB switch and water reached 46°C. Ready for use."
+                  placeholder="e.g. Replaced faulty 3kW heating element in Block-B 3rd floor geyser (or click ✨ AI Draft Repair Note)."
                   value={resolutionNotes}
                   onChange={(e) => setResolutionNotes(e.target.value)}
                   className="w-full border border-gray-300 rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-orange-500"

@@ -113,6 +113,8 @@ export function StudentPortal() {
 
   // Fee Payment Modal State
   const [showPayFeeModal, setShowPayFeeModal] = useState(false);
+  const [isAiPolishingComp, setIsAiPolishingComp] = useState(false);
+  const [isAiDraftingPassReason, setIsAiDraftingPassReason] = useState(false);
   const [payFeeAmount, setPayFeeAmount] = useState<number>(0);
   const [payFeeMethod, setPayFeeMethod] = useState<'Online' | 'Cash' | 'Net Banking' | 'Cheque or DD'>('Online');
   const [payFeeRef, setPayFeeRef] = useState('');
@@ -1597,13 +1599,51 @@ export function StudentPortal() {
               </div>
 
               <div>
-                <label className="block font-bold text-gray-700 uppercase mb-1">Description:</label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block font-bold text-gray-700 uppercase">Description:</label>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      if (!newCompTitle && !newCompDesc) {
+                        alert('Please enter an issue title or rough notes first, then click to polish with AI!');
+                        return;
+                      }
+                      setIsAiPolishingComp(true);
+                      try {
+                        const res = await fetch('/api/ai/generate', {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({
+                            prompt: `Enhance and write a clear, factual, and respectful hostel grievance report for title: "${newCompTitle}" and draft notes: "${newCompDesc}". Include urgency details and expected resolution. Keep it concise.`,
+                            role: 'student',
+                            userName: currentUser.name,
+                            context: {
+                              complaintCategory: newCompCategory,
+                              roomNumber: currentUser.roomNumber
+                            }
+                          })
+                        });
+                        const data = await res.json();
+                        if (data.response) {
+                          setNewCompDesc(data.response);
+                        }
+                      } finally {
+                        setIsAiPolishingComp(false);
+                      }
+                    }}
+                    className="text-[10px] text-purple-700 hover:text-purple-900 bg-purple-50 hover:bg-purple-100 px-2 py-0.5 rounded-lg flex items-center gap-1 font-semibold border border-purple-200 transition-colors shadow-2xs"
+                  >
+                    <Sparkles className="w-3 h-3 text-purple-600 animate-pulse" />
+                    <span>{isAiPolishingComp ? 'Polishing...' : '✨ AI Polish Grievance'}</span>
+                  </button>
+                </div>
                 <textarea
                   required
-                  rows={3}
+                  rows={4}
+                  placeholder="Describe what is broken or needed... (or type rough notes and click ✨ AI Polish Grievance above)"
                   value={newCompDesc}
                   onChange={(e) => setNewCompDesc(e.target.value)}
-                  className="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500"
+                  className="w-full border border-gray-300 rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-purple-500"
                 />
               </div>
 
@@ -1806,10 +1846,36 @@ export function StudentPortal() {
               </div>
 
               <div>
-                <label className="block font-bold text-gray-700 uppercase mb-1">Reason:</label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block font-bold text-gray-700 uppercase">Reason:</label>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setIsAiDraftingPassReason(true);
+                      try {
+                        const res = await fetch('/api/ai/generate', {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({
+                            prompt: `Draft a concise, valid student outpass/gate clearance reason for destination: "${gpDestination || 'City Center'}" and rough reason: "${gpReason || 'Academic Study & Errands'}". Keep it strictly under 15 words.`,
+                            role: 'student'
+                          })
+                        });
+                        const data = await res.json();
+                        if (data.response) setGpReason(data.response.replace(/^"|"$/g, '').trim());
+                      } finally {
+                        setIsAiDraftingPassReason(false);
+                      }
+                    }}
+                    className="text-[10px] text-emerald-700 hover:text-emerald-900 bg-emerald-50 px-2 py-0.5 rounded flex items-center gap-1 font-semibold border border-emerald-200 transition-colors shadow-2xs"
+                  >
+                    <Sparkles className="w-3 h-3 text-emerald-600 animate-pulse" />
+                    <span>{isAiDraftingPassReason ? 'Formalizing...' : '✨ AI Formalize Reason'}</span>
+                  </button>
+                </div>
                 <input
                   type="text"
-                  placeholder="e.g. Project research books, evening groceries"
+                  placeholder="e.g. Project research books, evening groceries (or click ✨ AI Formalize Reason)"
                   value={gpReason}
                   onChange={(e) => setGpReason(e.target.value)}
                   className="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500"

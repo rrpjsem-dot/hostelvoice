@@ -29,6 +29,7 @@ export function CleaningInchargePortal() {
   const [resolvingCompId, setResolvingCompId] = useState<string | null>(null);
   const [resolutionNotes, setResolutionNotes] = useState('');
   const [cleanerLiveLocation, setCleanerLiveLocation] = useState<string | null>(null);
+  const [isDraftingAiNote, setIsDraftingAiNote] = useState(false);
 
   // Housekeeping complaints
   const cleaningComplaints = complaints.filter(c => c.category === 'room_cleaning' || c.assignedRole === 'cleaning_incharge');
@@ -282,13 +283,41 @@ export function CleaningInchargePortal() {
             <h3 className="font-bold text-gray-900 text-base">Resolve Cleaning Grievance</h3>
             <form onSubmit={handleResolveComplaint} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-gray-700 uppercase mb-1">
-                  Action Taken:
-                </label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-xs font-bold text-gray-700 uppercase">
+                    Action Taken:
+                  </label>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const comp = complaints.find(c => c.id === resolvingCompId);
+                      const title = comp ? comp.title : 'Housekeeping Grievance';
+                      setIsDraftingAiNote(true);
+                      try {
+                        const res = await fetch('/api/ai/generate', {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({
+                            prompt: `Draft a concise cleaning and housekeeping action note for an incharge resolving this complaint: "${title}". State specific cleaning tasks completed by staff. Keep it under 2 sentences.`,
+                            role: 'cleaning_incharge'
+                          })
+                        });
+                        const data = await res.json();
+                        if (data.response) setResolutionNotes(data.response);
+                      } finally {
+                        setIsDraftingAiNote(false);
+                      }
+                    }}
+                    className="text-[10px] text-cyan-700 hover:text-cyan-900 bg-cyan-50 hover:bg-cyan-100 px-2 py-0.5 rounded-lg flex items-center gap-1 font-semibold border border-cyan-200 transition-colors shadow-2xs"
+                  >
+                    <Sparkles className="w-3 h-3 text-cyan-600 animate-pulse" />
+                    <span>{isDraftingAiNote ? 'Drafting...' : '✨ AI Draft Resolution'}</span>
+                  </button>
+                </div>
                 <textarea
                   required
                   rows={3}
-                  placeholder="e.g. Dispatched Cleaner Ramesh with floor phenyl and disinfectant. Cleaned balcony and mopped room completely."
+                  placeholder="e.g. Dispatched Cleaner Ramesh with floor phenyl and disinfectant (or click ✨ AI Draft Resolution)."
                   value={resolutionNotes}
                   onChange={(e) => setResolutionNotes(e.target.value)}
                   className="w-full border border-gray-300 rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-cyan-500"
