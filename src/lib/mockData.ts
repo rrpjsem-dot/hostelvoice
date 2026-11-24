@@ -19,7 +19,12 @@ import {
   HostelIdCardConfig,
   ComplaintCluster,
   GoogleDocVerificationForm,
-  HostelDispatchedEmail
+  HostelDispatchedEmail,
+  HostelFeatureConfig,
+  LaundryBooking,
+  MarketplaceItem,
+  PreloadedUSNStudent,
+  RoommateQuizAnswers
 } from '@/types';
 
 export const INITIAL_HOSTEL: HostelDetails = {
@@ -69,6 +74,34 @@ export const INITIAL_UNITS: HostelUnit[] = [
 
 export const INITIAL_ROOMS: HostelRoom[] = [
   {
+    id: 'rm_c_101',
+    unitId: 'unit_3',
+    unitName: 'Unit 3 (Block-C PG Wing)',
+    floor: 1,
+    roomNumber: '101',
+    capacity: 1,
+    allocatedStudentIds: [],
+    allocatedStudentNames: [],
+    hasAttachedBathroom: true,
+    geyserStatus: 'operational',
+    cleanlinessStatus: 'clean',
+    lastCleanedAt: 'Today 09:00 AM'
+  },
+  {
+    id: 'rm_b_201',
+    unitId: 'unit_2',
+    unitName: 'Unit 2 (Block-B Senior & 21+ Wing)',
+    floor: 2,
+    roomNumber: '201',
+    capacity: 2,
+    allocatedStudentIds: ['user_student_muttappa'],
+    allocatedStudentNames: ['Muttappa Gowda (USN: 1BM22CS014)'],
+    hasAttachedBathroom: true,
+    geyserStatus: 'operational',
+    cleanlinessStatus: 'clean',
+    lastCleanedAt: 'Today 10:00 AM'
+  },
+  {
     id: 'rm_b_304',
     unitId: 'unit_2',
     unitName: 'Unit 2 (Block-B)',
@@ -97,32 +130,32 @@ export const INITIAL_ROOMS: HostelRoom[] = [
     lastCleanedAt: 'Today'
   },
   {
-    id: 'rm_b_201',
-    unitId: 'unit_2',
-    unitName: 'Unit 2 (Block-B)',
-    floor: 2,
-    roomNumber: '201',
-    capacity: 2,
-    allocatedStudentIds: [],
-    allocatedStudentNames: [],
-    hasAttachedBathroom: true,
-    geyserStatus: 'operational',
-    cleanlinessStatus: 'clean',
-    lastCleanedAt: 'Today 10:00 AM'
-  },
-  {
     id: 'rm_a_208',
     unitId: 'unit_1',
-    unitName: 'Unit 1 (Block-A)',
+    unitName: 'Unit 1 (Block-A Junior Wing)',
     floor: 2,
     roomNumber: '208',
-    capacity: 2,
-    allocatedStudentIds: [],
-    allocatedStudentNames: [],
+    capacity: 3,
+    allocatedStudentIds: ['user_student_kiran'],
+    allocatedStudentNames: ['Kiran Kumar (USN: 1MV23CS045)'],
     hasAttachedBathroom: true,
     geyserStatus: 'heating',
     cleanlinessStatus: 'clean',
     lastCleanedAt: 'Today 09:30 AM'
+  },
+  {
+    id: 'rm_a_305',
+    unitId: 'unit_1',
+    unitName: 'Unit 1 (Block-A Junior Wing)',
+    floor: 3,
+    roomNumber: '305',
+    capacity: 4,
+    allocatedStudentIds: ['user_student_darshan'],
+    allocatedStudentNames: ['Darshan S (USN: 1MV23IS012)'],
+    hasAttachedBathroom: true,
+    geyserStatus: 'operational',
+    cleanlinessStatus: 'clean',
+    lastCleanedAt: 'Today 08:30 AM'
   },
   {
     id: 'rm_a_101',
@@ -218,6 +251,32 @@ export const INITIAL_USERS: User[] = [
     phone: '+91 98444 55667',
     avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80',
     roleTitle: 'Main Gate Head Security Incharge'
+  },
+  {
+    id: 'user_student_muttappa',
+    loginId: '1BM22CS014',
+    dateOfBirth: '2005-04-18',
+    name: 'Muttappa Gowda',
+    email: 'muttappa.gowda@hostelvoice.edu',
+    role: 'student',
+    roomNumber: '201',
+    block: 'Block-B',
+    unitId: 'unit_2',
+    unitName: 'Unit 2 (Block-B Senior & 21+ Wing)',
+    age: 21,
+    phone: '+91 98451 99887',
+    avatar: 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=150&auto=format&fit=crop&q=80',
+    roleTitle: 'Resident Student (Senior)',
+    usn: '1BM22CS014',
+    dietaryPreference: 'non_veg',
+    roommateQuiz: {
+      sleepSchedule: 'night_owl',
+      studyEnvironment: 'silence',
+      acPreference: 'cool',
+      cleanlinessRating: 4,
+      dietaryPreference: 'non_veg',
+      guestPolicy: 'moderate'
+    }
   }
 ];
 
@@ -984,4 +1043,193 @@ export const INITIAL_GOOGLE_DOC_FORMS: GoogleDocVerificationForm[] = [];
 
 // 7. Official Dispatched Emails from Linked Hostel Email (fees@hostelvoice.edu)
 export const INITIAL_DISPATCHED_EMAILS: HostelDispatchedEmail[] = [];
+
+// 8. Modular Feature Flag & Policy Engine Default Config
+export const DEFAULT_HOSTEL_FEATURE_CONFIG: HostelFeatureConfig = {
+  has_laundry: true,
+  total_washing_machines: 8,
+  laundry_slot_minutes: 45,
+  dietary_type: 'VEG_AND_NON_VEG',
+  sunday_poll_enabled: true,
+  sunday_poll_eligibility: 'NON_VEG_STUDENTS_ONLY',
+  instant_21_outpass_enabled: true,
+  p2p_marketplace_enabled: true,
+  roommate_quiz_enabled: true,
+  curfew_time: '21:30'
+};
+
+// 9. Initial Laundry Bookings
+export const INITIAL_LAUNDRY_BOOKINGS: LaundryBooking[] = [
+  {
+    id: 'lnd_1',
+    studentId: 'user_student_muttappa',
+    studentName: 'Muttappa Gowda',
+    roomNumber: '201',
+    machineId: 1,
+    slotTime: '08:00 AM - 08:45 AM',
+    date: '2026-11-25',
+    status: 'in_progress',
+    createdAt: '2026-11-25T07:45:00Z'
+  },
+  {
+    id: 'lnd_2',
+    studentId: 'user_student_kiran',
+    studentName: 'Kiran Kumar',
+    roomNumber: '208',
+    machineId: 2,
+    slotTime: '08:45 AM - 09:30 AM',
+    date: '2026-11-25',
+    status: 'booked',
+    createdAt: '2026-11-25T07:50:00Z'
+  },
+  {
+    id: 'lnd_3',
+    studentId: 'user_student_darshan',
+    studentName: 'Darshan S',
+    roomNumber: '305',
+    machineId: 3,
+    slotTime: '09:30 AM - 10:15 AM',
+    date: '2026-11-25',
+    status: 'booked',
+    createdAt: '2026-11-25T08:00:00Z'
+  }
+];
+
+// 10. Initial Campus P2P Marketplace Items
+export const INITIAL_MARKETPLACE_ITEMS: MarketplaceItem[] = [
+  {
+    id: 'mkt_1',
+    title: 'Engineering Mini Drafter + Drawing Board',
+    description: 'Omega mini drafter in original protective case with 2 clips and wooden sheet board. Perfect condition for 1st Year Engineering Graphics.',
+    price: 450,
+    category: 'Hostel Essentials',
+    condition: 'Like New',
+    sellerId: 'user_student_muttappa',
+    sellerName: 'Muttappa Gowda',
+    sellerRoom: 'Room 201 • Block-B',
+    sellerPhone: '+91 98451 99887',
+    imageUrl: 'https://images.unsplash.com/photo-1581291518857-4e27b48ff24e?w=400&auto=format&fit=crop&q=80',
+    status: 'available',
+    createdAt: '2026-11-24T14:30:00Z'
+  },
+  {
+    id: 'mkt_2',
+    title: 'Pigeon 1.5L Stainless Steel Electric Kettle',
+    description: 'Auto-shutoff feature, fast boiling, clean heating base. Ideal for late-night ramen, oatmeal, and hot water.',
+    price: 550,
+    category: 'Electronics',
+    condition: 'Gently Used',
+    sellerId: 'user_student_kiran',
+    sellerName: 'Kiran Kumar',
+    sellerRoom: 'Room 208 • Block-A',
+    sellerPhone: '+91 98333 44551',
+    imageUrl: 'https://images.unsplash.com/photo-1544816155-12df9643f363?w=400&auto=format&fit=crop&q=80',
+    status: 'available',
+    createdAt: '2026-11-23T18:15:00Z'
+  },
+  {
+    id: 'mkt_3',
+    title: 'GATE Computer Science 2026 Core Handbooks',
+    description: 'Complete Made Easy handwritten notes bundle: Algorithms, OS, CN, DBMS, Theory of Computation. Highlighted & organized with stickies.',
+    price: 800,
+    category: 'Books & Notes',
+    condition: 'Gently Used',
+    sellerId: 'user_student_muttappa',
+    sellerName: 'Muttappa Gowda',
+    sellerRoom: 'Room 201 • Block-B',
+    sellerPhone: '+91 98451 99887',
+    imageUrl: 'https://images.unsplash.com/photo-1497633762265-9d179a990aa6?w=400&auto=format&fit=crop&q=80',
+    status: 'available',
+    createdAt: '2026-11-24T19:00:00Z'
+  },
+  {
+    id: 'mkt_4',
+    title: 'Hero Sprint 26T Mountain Gear Cycle',
+    description: 'Shimano 21-speed gears, front suspension fork, dual disc brakes. Includes sturdy combination lock and gel seat cushion.',
+    price: 3200,
+    category: 'Cycles & Travel',
+    condition: 'Gently Used',
+    sellerId: 'user_student_darshan',
+    sellerName: 'Darshan S',
+    sellerRoom: 'Room 305 • Block-A',
+    sellerPhone: '+91 98222 77881',
+    imageUrl: 'https://images.unsplash.com/photo-1485965120184-e220f721d03e?w=400&auto=format&fit=crop&q=80',
+    status: 'available',
+    createdAt: '2026-11-22T10:00:00Z'
+  }
+];
+
+// 11. Preloaded College SIS/USN Database for Instant Self-Admission
+export const PRELOADED_USN_DATABASE: PreloadedUSNStudent[] = [
+  {
+    usn: '1MV24CS119',
+    name: 'Rajesh Patil',
+    department: 'Computer Science & Engineering',
+    semester: '1st Semester (Freshman)',
+    dob: '2007-03-15',
+    email: 'rajesh.patil@campus.edu',
+    phone: '+91 98765 43210',
+    gender: 'male',
+    bloodGroup: 'O+',
+    guardianName: 'Anand Patil',
+    guardianPhone: '+91 98450 12345',
+    address: 'Flat 402, Green Glen Layout, Bellandur, Bangalore'
+  },
+  {
+    usn: '1RV23IS042',
+    name: 'Rohan Sharma',
+    department: 'Information Science & Engineering',
+    semester: '3rd Semester (Sophomore)',
+    dob: '2006-08-22',
+    email: 'rohan.sharma@campus.edu',
+    phone: '+91 97412 88990',
+    gender: 'male',
+    bloodGroup: 'B+',
+    guardianName: 'Sunil Sharma',
+    guardianPhone: '+91 98200 44556',
+    address: 'House #14, 5th Cross, Rajarajeshwari Nagar, Mysore Road'
+  },
+  {
+    usn: '1MS24EC088',
+    name: 'Aditya Varma',
+    department: 'Electronics & Communication',
+    semester: '1st Semester (Freshman)',
+    dob: '2007-01-10',
+    email: 'aditya.varma@campus.edu',
+    phone: '+91 98440 55667',
+    gender: 'male',
+    bloodGroup: 'A+',
+    guardianName: 'Ramesh Varma',
+    guardianPhone: '+91 97311 22334',
+    address: 'Plot 88, BVB College Road, Vidyanagar, Hubballi'
+  },
+  {
+    usn: '1BM22CS014',
+    name: 'Muttappa Gowda',
+    department: 'Computer Science & Engineering',
+    semester: '5th Semester (Junior)',
+    dob: '2005-04-18',
+    email: 'muttappa.gowda@campus.edu',
+    phone: '+91 98451 99887',
+    gender: 'male',
+    bloodGroup: 'AB+',
+    guardianName: 'Somashekar Gowda',
+    guardianPhone: '+91 98450 99001',
+    address: 'Kuvempu Extension, Mandya'
+  },
+  {
+    usn: '1MV24AI007',
+    name: 'Vikram Rao',
+    department: 'Artificial Intelligence & Data Science',
+    semester: '1st Semester (Freshman)',
+    dob: '2007-06-30',
+    email: 'vikram.rao@campus.edu',
+    phone: '+91 97390 11223',
+    gender: 'male',
+    bloodGroup: 'O-',
+    guardianName: 'Narayana Rao',
+    guardianPhone: '+91 98455 33221',
+    address: 'Shankarpuram, Basavanagudi, Bangalore South'
+  }
+];
 

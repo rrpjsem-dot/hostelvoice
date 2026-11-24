@@ -33,9 +33,10 @@ import { playSmsChime, triggerDeviceNotification } from '@/lib/smsAudio';
 
 interface Props {
   onOpenCreateHostel: () => void;
+  onOpenAdmission?: () => void;
 }
 
-export function LoginModal({ onOpenCreateHostel }: Props) {
+export function LoginModal({ onOpenCreateHostel, onOpenAdmission }: Props) {
   const { login, loginError, users, requestPasswordResetOtp, verifyOtpAndResetPassword, openSettings } = useApp();
 
   const [loginId, setLoginId] = useState('WARDEN-01');
@@ -292,14 +293,28 @@ export function LoginModal({ onOpenCreateHostel }: Props) {
             </button>
           </form>
 
-          <div className="pt-2 text-center text-[12px] text-[#86868B]">
-            <span>Are you a Chief Warden setting up a new hostel? </span>
-            <button
-              onClick={onOpenCreateHostel}
-              className="font-semibold text-[#007AFF] hover:underline"
-            >
-              Create Hostel Wizard
-            </button>
+          <div className="pt-2 text-center text-[12px] text-[#86868B] space-y-2">
+            {onOpenAdmission && (
+              <div>
+                <button
+                  type="button"
+                  onClick={onOpenAdmission}
+                  className="w-full py-2.5 px-4 rounded-xl bg-[#34C759]/10 hover:bg-[#34C759]/20 text-[#34C759] font-semibold text-[13px] border border-[#34C759]/20 transition-all flex items-center justify-center gap-1.5 apple-press"
+                >
+                  <Sparkles className="w-4 h-4 text-[#34C759]" />
+                  <span>Fresh Student? Instant USN Self-Admission & Room Selector</span>
+                </button>
+              </div>
+            )}
+            <div>
+              <span>Are you a Chief Warden setting up a new hostel? </span>
+              <button
+                onClick={onOpenCreateHostel}
+                className="font-semibold text-[#007AFF] hover:underline"
+              >
+                Create Hostel Wizard
+              </button>
+            </div>
           </div>
         </div>
       </div>

@@ -42,7 +42,14 @@ import {
   Mail,
   Copy,
   MessageSquare,
-  Phone
+  Phone,
+  Sliders,
+  WashingMachine,
+  ToggleLeft,
+  ToggleRight,
+  Sun,
+  Moon,
+  Info
 } from 'lucide-react';
 import { UserRole, GoogleDocVerificationForm } from '@/types';
 import { LocationBadge } from '@/components/LocationBadge';
@@ -77,13 +84,15 @@ export function WardenPortal() {
     complaintClusters,
     resolveComplaintClusterWithAi,
     googleDocForms,
-    switchUser
+    switchUser,
+    hostelConfig,
+    updateHostelConfig
   } = useApp();
 
-  const [activeView, setActiveView] = useState<'home' | 'units' | 'mess' | 'incharges' | 'students' | 'sis' | 'ai_ingest' | 'idcard_designer' | 'fees' | 'complaints'>('home');
-  const [activeTab, setActiveTab] = useState<'units' | 'mess' | 'incharges' | 'students' | 'sis' | 'ai_ingest' | 'idcard_designer' | 'fees' | 'complaints'>('units');
+  const [activeView, setActiveView] = useState<'home' | 'units' | 'mess' | 'incharges' | 'students' | 'sis' | 'ai_ingest' | 'idcard_designer' | 'fees' | 'complaints' | 'policy'>('home');
+  const [activeTab, setActiveTab] = useState<'units' | 'mess' | 'incharges' | 'students' | 'sis' | 'ai_ingest' | 'idcard_designer' | 'fees' | 'complaints' | 'policy'>('units');
 
-  const openModule = (mod: 'units' | 'mess' | 'incharges' | 'students' | 'sis' | 'ai_ingest' | 'idcard_designer' | 'fees' | 'complaints') => {
+  const openModule = (mod: 'units' | 'mess' | 'incharges' | 'students' | 'sis' | 'ai_ingest' | 'idcard_designer' | 'fees' | 'complaints' | 'policy') => {
     setActiveTab(mod);
     setActiveView(mod);
   };
@@ -99,6 +108,7 @@ export function WardenPortal() {
       case 'idcard_designer': return 'Virtual ID Card Studio';
       case 'fees': return 'Fees & Accounts Overview';
       case 'complaints': return 'Incharge SLA & Grievances';
+      case 'policy': return 'Hostel Policy & Feature Switchboard';
       default: return 'Warden Command Center';
     }
   };
@@ -114,7 +124,8 @@ export function WardenPortal() {
       case 'idcard_designer': return <CreditCard className="w-4 h-4 text-[#007AFF]" strokeWidth={1.75} />;
       case 'fees': return <CreditCard className="w-4 h-4 text-[#34C759]" strokeWidth={1.75} />;
       case 'complaints': return <AlertTriangle className="w-4 h-4 text-[#FF3B30]" strokeWidth={1.75} />;
-      default: return null;
+      case 'policy': return <Sliders className="w-4 h-4 text-[#AF52DE]" strokeWidth={1.75} />;
+      default: return <Building2 className="w-4 h-4 text-[#007AFF]" strokeWidth={1.75} />;
     }
   };
   const [viewingDocForm, setViewingDocForm] = useState<GoogleDocVerificationForm | null>(null);
@@ -415,7 +426,7 @@ export function WardenPortal() {
               <p className="text-[13px] text-[#86868B]">Tap any administrative module below to inspect live operations or manage workflows.</p>
             </div>
             <span className="text-[11px] font-semibold text-[#007AFF] bg-[#007AFF]/10 px-2.5 py-1 rounded-full border border-[#007AFF]/20">
-              9 Active Modules
+              10 Active Modules
             </span>
           </div>
 
@@ -717,6 +728,38 @@ export function WardenPortal() {
                 <span className="group-hover:translate-x-1 transition-transform">→</span>
               </div>
             </div>
+
+            {/* 10. Hostel Policy & Feature Switchboard */}
+            <div 
+              onClick={() => openModule('policy')}
+              className="bg-white rounded-2xl p-5 border border-[rgba(0,0,0,0.06)] shadow-apple hover:shadow-apple-hover transition-all cursor-pointer apple-press flex flex-col justify-between group"
+            >
+              <div>
+                <div className="flex items-center justify-between">
+                  <div className="w-10 h-10 rounded-xl bg-[#AF52DE]/10 text-[#AF52DE] flex items-center justify-center">
+                    <Sliders className="w-5 h-5 stroke-[1.75]" />
+                  </div>
+                  <span className="text-[11px] font-semibold text-[#AF52DE] bg-[#AF52DE]/10 px-2 py-0.5 rounded-full">
+                    Modular Policy Engine
+                  </span>
+                </div>
+                <h3 className="text-[16px] font-semibold text-[#1D1D1F] mt-3 tracking-tight group-hover:text-[#AF52DE] transition-colors">
+                  Hostel Policy & Feature Switchboard
+                </h3>
+                <p className="text-[12px] text-[#86868B] mt-1 line-clamp-2">
+                  Toggle laundry facilities, dietary rules, Sunday voting eligibility, instant 21+ gate pass, and curfew timings.
+                </p>
+                <div className="mt-3 flex items-center gap-2">
+                  <span className="text-[10px] bg-[#AF52DE]/10 text-[#AF52DE] px-2 py-0.5 rounded-full font-medium">
+                    Curfew: {hostelConfig.curfew_time} • {hostelConfig.dietary_type.replace(/_/g, ' ')}
+                  </span>
+                </div>
+              </div>
+              <div className="mt-4 pt-3 border-t border-[rgba(0,0,0,0.04)] flex items-center justify-between text-[12px] font-medium text-[#AF52DE]">
+                <span>Configure Policies</span>
+                <span className="group-hover:translate-x-1 transition-transform">→</span>
+              </div>
+            </div>
           </div>
         </div>
       )}
@@ -854,6 +897,16 @@ export function WardenPortal() {
                     {complaints.filter(c => c.isBreached).length}
                   </span>
                 )}
+              </button>
+
+              <button
+                onClick={() => openModule('policy')}
+                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[12px] font-medium transition-all apple-press ${
+                  activeTab === 'policy' ? 'bg-white text-[#1D1D1F] font-semibold shadow-apple-sm' : 'text-[#86868B] hover:text-[#1D1D1F] hover:bg-white/40'
+                }`}
+              >
+                <Sliders className="w-3.5 h-3.5 text-[#AF52DE]" strokeWidth={1.75} />
+                <span>10. Policy Switchboard</span>
               </button>
             </div>
 
@@ -2312,6 +2365,418 @@ BT22IT056, Ananya Nair, 2005-12-19, Unit 3 (Block-C), Room 316, +91 98765 99881,
                 </div>
               ))}
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* TAB 10: HOSTEL POLICY & FEATURE SWITCHBOARD                               */}
+      {/* ========================================================================= */}
+      {activeTab === 'policy' && (
+        <div className="space-y-6">
+          {/* Header Banner */}
+          <div className="bg-white rounded-2xl p-6 border border-[rgba(0,0,0,0.06)] shadow-apple flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 rounded-2xl bg-[#AF52DE]/10 text-[#AF52DE] flex items-center justify-center">
+                <Sliders className="w-6 h-6 stroke-[1.75]" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <h2 className="text-[18px] font-bold text-[#1D1D1F] tracking-tight">
+                    Hostel Policy & Feature Switchboard
+                  </h2>
+                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#AF52DE]/10 text-[#AF52DE]">
+                    Policy Engine v2.4
+                  </span>
+                </div>
+                <p className="text-[13px] text-[#86868B]">
+                  Configure global hostel feature flags, mess dietary rules, 21+ gate outpass automation, and curfew timings.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className="px-3 py-1.5 rounded-full text-[12px] font-medium bg-[#34C759]/10 text-[#34C759] flex items-center gap-1.5">
+                <CheckCircle2 className="w-4 h-4" />
+                Live Dynamic Sync Active
+              </span>
+            </div>
+          </div>
+
+          {/* Two-Column Switchboard Layout */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+            {/* LEFT COLUMN: FACILITY & DIETARY POLICIES */}
+            <div className="space-y-6">
+
+              {/* 1. Laundry Facility Switchboard */}
+              <div className="bg-white rounded-2xl p-5 border border-[rgba(0,0,0,0.06)] shadow-apple space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-9 h-9 rounded-xl bg-[#007AFF]/10 text-[#007AFF] flex items-center justify-center">
+                      <WashingMachine className="w-5 h-5 stroke-[1.75]" />
+                    </div>
+                    <div>
+                      <h3 className="text-[15px] font-semibold text-[#1D1D1F]">
+                        Laundry Facility & Slot Booking
+                      </h3>
+                      <p className="text-[12px] text-[#86868B]">
+                        Enable digital washing machine reservation module
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* iOS Style Pill Toggle Switch */}
+                  <button
+                    type="button"
+                    onClick={() => updateHostelConfig({ has_laundry: !hostelConfig.has_laundry })}
+                    className={`w-12 h-7 rounded-full p-1 transition-colors duration-200 ease-in-out apple-press ${
+                      hostelConfig.has_laundry ? 'bg-[#34C759]' : 'bg-[#E8E8ED]'
+                    }`}
+                  >
+                    <div
+                      className={`w-5 h-5 rounded-full bg-white shadow-md transform transition-transform duration-200 ease-in-out ${
+                        hostelConfig.has_laundry ? 'translate-x-5' : 'translate-x-0'
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                {hostelConfig.has_laundry ? (
+                  <div className="pt-3 border-t border-[rgba(0,0,0,0.04)] space-y-3">
+                    {/* Machine Count Stepper */}
+                    <div className="flex items-center justify-between">
+                      <span className="text-[13px] font-medium text-[#1D1D1F]">
+                        Total Washing Machines Installed
+                      </span>
+                      <div className="flex items-center gap-1">
+                        {[4, 6, 8, 12].map(cnt => (
+                          <button
+                            key={cnt}
+                            type="button"
+                            onClick={() => updateHostelConfig({ total_washing_machines: cnt })}
+                            className={`px-2.5 py-1 rounded-lg text-[12px] font-medium transition-all ${
+                              hostelConfig.total_washing_machines === cnt
+                                ? 'bg-[#007AFF] text-white shadow-xs font-semibold'
+                                : 'bg-[#F5F5F7] text-[#1D1D1F] hover:bg-black/5'
+                            }`}
+                          >
+                            {cnt}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Slot Duration */}
+                    <div className="flex items-center justify-between">
+                      <span className="text-[13px] font-medium text-[#1D1D1F]">
+                        Slot Duration per Student
+                      </span>
+                      <div className="flex items-center gap-1">
+                        {[30, 45, 60].map(mins => (
+                          <button
+                            key={mins}
+                            type="button"
+                            onClick={() => updateHostelConfig({ laundry_slot_minutes: mins })}
+                            className={`px-2.5 py-1 rounded-lg text-[12px] font-medium transition-all ${
+                              hostelConfig.laundry_slot_minutes === mins
+                                ? 'bg-[#007AFF] text-white shadow-xs font-semibold'
+                                : 'bg-[#F5F5F7] text-[#1D1D1F] hover:bg-black/5'
+                            }`}
+                          >
+                            {mins} mins
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="p-2.5 rounded-xl bg-[#F0F7FF] text-[#0071E3] text-[12px] flex items-center gap-2">
+                      <Info className="w-4 h-4 shrink-0" />
+                      <span>{hostelConfig.total_washing_machines} automated machines in basement • {hostelConfig.laundry_slot_minutes}-minute cycle</span>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="p-2.5 rounded-xl bg-[#F5F5F7] text-[#86868B] text-[12px]">
+                    Laundry module is currently hidden from student dashboards.
+                  </div>
+                )}
+              </div>
+
+              {/* 2. Dietary Classification Switchboard */}
+              <div className="bg-white rounded-2xl p-5 border border-[rgba(0,0,0,0.06)] shadow-apple space-y-4">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-xl bg-[#FF9500]/10 text-[#FF9500] flex items-center justify-center">
+                    <Utensils className="w-5 h-5 stroke-[1.75]" />
+                  </div>
+                  <div>
+                    <h3 className="text-[15px] font-semibold text-[#1D1D1F]">
+                      Campus Dietary Classification
+                    </h3>
+                    <p className="text-[12px] text-[#86868B]">
+                      Controls food options, menus, and dish voting rules
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  {[
+                    {
+                      id: 'PURE_VEG' as const,
+                      label: 'Pure Veg',
+                      sub: '100% Satvik Campus. Disables all non-veg items.',
+                      color: '#34C759'
+                    },
+                    {
+                      id: 'VEG_AND_NON_VEG' as const,
+                      label: 'Veg & Non-Veg',
+                      sub: 'Dual kitchen with separated cookware.',
+                      color: '#007AFF'
+                    },
+                    {
+                      id: 'CANTEEN_ONLY' as const,
+                      label: 'Canteen Only',
+                      sub: 'Outsourced cafeteria catering model.',
+                      color: '#FF9500'
+                    }
+                  ].map(diet => {
+                    const isSelected = hostelConfig.dietary_type === diet.id;
+                    return (
+                      <button
+                        key={diet.id}
+                        type="button"
+                        onClick={() => updateHostelConfig({ dietary_type: diet.id })}
+                        className={`p-3 rounded-xl border text-left transition-all ${
+                          isSelected
+                            ? 'bg-white border-[#007AFF] ring-2 ring-[#007AFF]/20 shadow-sm'
+                            : 'bg-[#F5F5F7] border-transparent hover:bg-black/5'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between mb-1">
+                          <span className={`text-[13px] font-bold ${isSelected ? 'text-[#007AFF]' : 'text-[#1D1D1F]'}`}>
+                            {diet.label}
+                          </span>
+                          {isSelected && <CheckCircle2 className="w-4 h-4 text-[#007AFF]" />}
+                        </div>
+                        <p className="text-[11px] text-[#86868B] leading-snug">
+                          {diet.sub}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* 3. Sunday Special Food Poll Governance */}
+              <div className="bg-white rounded-2xl p-5 border border-[rgba(0,0,0,0.06)] shadow-apple space-y-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="text-[15px] font-semibold text-[#1D1D1F]">
+                      Sunday Special Menu Voting
+                    </h3>
+                    <p className="text-[12px] text-[#86868B]">
+                      Democratic majority dish voting for weekend feast
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => updateHostelConfig({ sunday_poll_enabled: !hostelConfig.sunday_poll_enabled })}
+                    className={`w-12 h-7 rounded-full p-1 transition-colors duration-200 ease-in-out apple-press ${
+                      hostelConfig.sunday_poll_enabled ? 'bg-[#34C759]' : 'bg-[#E8E8ED]'
+                    }`}
+                  >
+                    <div
+                      className={`w-5 h-5 rounded-full bg-white shadow-md transform transition-transform duration-200 ease-in-out ${
+                        hostelConfig.sunday_poll_enabled ? 'translate-x-5' : 'translate-x-0'
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                {hostelConfig.sunday_poll_enabled && (
+                  <div className="pt-3 border-t border-[rgba(0,0,0,0.04)] space-y-2">
+                    <span className="text-[13px] font-medium text-[#1D1D1F] block">
+                      Voter Eligibility Rule
+                    </span>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => updateHostelConfig({ sunday_poll_eligibility: 'NON_VEG_STUDENTS_ONLY' })}
+                        className={`p-2.5 rounded-xl border text-left text-[12px] transition-all ${
+                          hostelConfig.sunday_poll_eligibility === 'NON_VEG_STUDENTS_ONLY'
+                            ? 'bg-[#007AFF]/10 border-[#007AFF] text-[#007AFF] font-semibold'
+                            : 'bg-[#F5F5F7] border-transparent text-[#1D1D1F]'
+                        }`}
+                      >
+                        🍗 Non-Veg Opted Students Only
+                        <span className="block text-[10px] text-[#86868B] font-normal mt-0.5">
+                          Vegetarians vote on Veg poll only
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => updateHostelConfig({ sunday_poll_eligibility: 'ALL_STUDENTS' })}
+                        className={`p-2.5 rounded-xl border text-left text-[12px] transition-all ${
+                          hostelConfig.sunday_poll_eligibility === 'ALL_STUDENTS'
+                            ? 'bg-[#007AFF]/10 border-[#007AFF] text-[#007AFF] font-semibold'
+                            : 'bg-[#F5F5F7] border-transparent text-[#1D1D1F]'
+                        }`}
+                      >
+                        👥 All Resident Students
+                        <span className="block text-[10px] text-[#86868B] font-normal mt-0.5">
+                          Unrestricted voting across all options
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+            </div>
+
+            {/* RIGHT COLUMN: SECURITY, AUTOMATION & SOCIAL FEATURES */}
+            <div className="space-y-6">
+
+              {/* 4. Instant 21+ Gate Outpass Automation */}
+              <div className="bg-white rounded-2xl p-5 border border-[rgba(0,0,0,0.06)] shadow-apple space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-9 h-9 rounded-xl bg-[#34C759]/10 text-[#34C759] flex items-center justify-center">
+                      <ShieldCheck className="w-5 h-5 stroke-[1.75]" />
+                    </div>
+                    <div>
+                      <h3 className="text-[15px] font-semibold text-[#1D1D1F]">
+                        Instant 21+ Self-Service Outpass
+                      </h3>
+                      <p className="text-[12px] text-[#86868B]">
+                        Automated 10s digital pass with GPS geofencing
+                      </p>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => updateHostelConfig({ instant_21_outpass_enabled: !hostelConfig.instant_21_outpass_enabled })}
+                    className={`w-12 h-7 rounded-full p-1 transition-colors duration-200 ease-in-out apple-press ${
+                      hostelConfig.instant_21_outpass_enabled ? 'bg-[#34C759]' : 'bg-[#E8E8ED]'
+                    }`}
+                  >
+                    <div
+                      className={`w-5 h-5 rounded-full bg-white shadow-md transform transition-transform duration-200 ease-in-out ${
+                        hostelConfig.instant_21_outpass_enabled ? 'translate-x-5' : 'translate-x-0'
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                <div className="p-3 rounded-xl bg-[#F5F5F7] text-[12px] text-[#86868B] space-y-1">
+                  <p>
+                    {hostelConfig.instant_21_outpass_enabled ? (
+                      <span className="text-[#34C759] font-medium">
+                        ✓ Active: Verified students aged 21+ generate instant outpass without waiting for manual signature.
+                      </span>
+                    ) : (
+                      <span className="text-[#FF9500] font-medium">
+                        ⚠️ Strict Mode: All outpasses require manual sign-off by Chief Warden Dr. Kulkarni.
+                      </span>
+                    )}
+                  </p>
+                </div>
+              </div>
+
+              {/* 5. Campus Curfew Time Setting */}
+              <div className="bg-white rounded-2xl p-5 border border-[rgba(0,0,0,0.06)] shadow-apple space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-9 h-9 rounded-xl bg-[#FF3B30]/10 text-[#FF3B30] flex items-center justify-center">
+                      <Clock className="w-5 h-5 stroke-[1.75]" />
+                    </div>
+                    <div>
+                      <h3 className="text-[15px] font-semibold text-[#1D1D1F]">
+                        Night Campus Curfew Deadline
+                      </h3>
+                      <p className="text-[12px] text-[#86868B]">
+                        Enforces gate pass return threshold & security alerts
+                      </p>
+                    </div>
+                  </div>
+
+                  <span className="text-[16px] font-mono font-bold text-[#FF3B30] tabular-nums">
+                    {hostelConfig.curfew_time}
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {['21:00', '21:30', '22:00', '22:30', '23:00'].map(t => (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => updateHostelConfig({ curfew_time: t })}
+                      className={`px-3 py-1.5 rounded-xl text-[12px] font-mono font-medium transition-all ${
+                        hostelConfig.curfew_time === t
+                          ? 'bg-[#FF3B30] text-white shadow-xs font-semibold'
+                          : 'bg-[#F5F5F7] text-[#1D1D1F] hover:bg-black/5'
+                      }`}
+                    >
+                      {t} ({parseInt(t.split(':')[0], 10) > 12 ? `${parseInt(t.split(':')[0], 10) - 12}:${t.split(':')[1]} PM` : t})
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* 6. P2P Campus Marketplace & Roommate DNA Quiz */}
+              <div className="bg-white rounded-2xl p-5 border border-[rgba(0,0,0,0.06)] shadow-apple space-y-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="text-[15px] font-semibold text-[#1D1D1F]">
+                      P2P Campus Marketplace
+                    </h3>
+                    <p className="text-[12px] text-[#86868B]">
+                      Resident students buy/sell books, mini drafters, kettles & cycles
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => updateHostelConfig({ p2p_marketplace_enabled: !hostelConfig.p2p_marketplace_enabled })}
+                    className={`w-12 h-7 rounded-full p-1 transition-colors duration-200 ease-in-out apple-press ${
+                      hostelConfig.p2p_marketplace_enabled ? 'bg-[#34C759]' : 'bg-[#E8E8ED]'
+                    }`}
+                  >
+                    <div
+                      className={`w-5 h-5 rounded-full bg-white shadow-md transform transition-transform duration-200 ease-in-out ${
+                        hostelConfig.p2p_marketplace_enabled ? 'translate-x-5' : 'translate-x-0'
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                <div className="pt-3 border-t border-[rgba(0,0,0,0.04)] flex items-center justify-between">
+                  <div>
+                    <h3 className="text-[15px] font-semibold text-[#1D1D1F]">
+                      "Roommate DNA" Compatibility Matching
+                    </h3>
+                    <p className="text-[12px] text-[#86868B]">
+                      60-second lifestyle quiz & live match score on room cards
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => updateHostelConfig({ roommate_quiz_enabled: !hostelConfig.roommate_quiz_enabled })}
+                    className={`w-12 h-7 rounded-full p-1 transition-colors duration-200 ease-in-out apple-press ${
+                      hostelConfig.roommate_quiz_enabled ? 'bg-[#34C759]' : 'bg-[#E8E8ED]'
+                    }`}
+                  >
+                    <div
+                      className={`w-5 h-5 rounded-full bg-white shadow-md transform transition-transform duration-200 ease-in-out ${
+                        hostelConfig.roommate_quiz_enabled ? 'translate-x-5' : 'translate-x-0'
+                      }`}
+                    />
+                  </button>
+                </div>
+              </div>
+
+            </div>
+
           </div>
         </div>
       )}

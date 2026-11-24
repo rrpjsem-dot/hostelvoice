@@ -15,6 +15,7 @@ import { CreateHostelModal } from '@/components/CreateHostelModal';
 import { PermissionsBanner } from '@/components/PermissionsBanner';
 import { GlobalUtilities } from '@/components/GlobalUtilities';
 import { SettingsModal } from '@/components/SettingsModal';
+import { OnlineAdmissionModal } from '@/components/OnlineAdmissionModal';
 import { 
   Building2, 
   Utensils, 
@@ -31,16 +32,24 @@ import {
 export default function Home() {
   const { currentUser, isAuthenticated, hostel } = useApp();
   const [showCreateHostelModal, setShowCreateHostelModal] = useState(false);
+  const [showAdmissionModal, setShowAdmissionModal] = useState(false);
   const [showInfoBanner, setShowInfoBanner] = useState(true);
 
   // If user is not authenticated, show Login Screen (with Create Hostel option)
   if (!isAuthenticated) {
     return (
       <>
-        <LoginModal onOpenCreateHostel={() => setShowCreateHostelModal(true)} />
+        <LoginModal 
+          onOpenCreateHostel={() => setShowCreateHostelModal(true)} 
+          onOpenAdmission={() => setShowAdmissionModal(true)}
+        />
         <CreateHostelModal 
           isOpen={showCreateHostelModal} 
           onClose={() => setShowCreateHostelModal(false)} 
+        />
+        <OnlineAdmissionModal
+          isOpen={showAdmissionModal}
+          onClose={() => setShowAdmissionModal(false)}
         />
         <GlobalUtilities />
         <SettingsModal />
@@ -72,7 +81,10 @@ export default function Home() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F5F5F7] font-apple text-[#1D1D1F]">
-      <Navbar onOpenCreateHostel={() => setShowCreateHostelModal(true)} />
+      <Navbar 
+        onOpenCreateHostel={() => setShowCreateHostelModal(true)} 
+        onOpenAdmission={() => setShowAdmissionModal(true)}
+      />
 
       {/* Main Container */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
@@ -148,6 +160,12 @@ export default function Home() {
 
       {/* GLOBAL BASIC UTILITIES: SCROLLING, SEARCH CTRL+K */}
       <GlobalUtilities />
+
+      {/* ONLINE ADMISSION MODAL */}
+      <OnlineAdmissionModal
+        isOpen={showAdmissionModal}
+        onClose={() => setShowAdmissionModal(false)}
+      />
 
       {/* SYSTEM SETTINGS & PREFERENCES MODAL */}
       <SettingsModal />

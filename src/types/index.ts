@@ -49,6 +49,10 @@ export interface User {
   feePaymentProofUrl?: string;
   onboardingVerificationStatus?: 'pending_document' | 'form_submitted' | 'verified_active';
   formDocId?: string;
+  // Next-Gen Upgrades
+  usn?: string;
+  dietaryPreference?: 'veg' | 'non_veg';
+  roommateQuiz?: RoommateQuizAnswers;
 }
 
 export interface HostelUnit {
@@ -600,5 +604,108 @@ export interface PasswordResetOtpResult {
     smsDirectLink?: string;
   };
 }
+
+// 8. Modular Feature Flag & Policy Engine
+export interface HostelFeatureConfig {
+  has_laundry: boolean;
+  total_washing_machines: number;
+  laundry_slot_minutes: number;
+  dietary_type: 'PURE_VEG' | 'VEG_AND_NON_VEG' | 'CANTEEN_ONLY';
+  sunday_poll_enabled: boolean;
+  sunday_poll_eligibility: 'ALL_STUDENTS' | 'NON_VEG_STUDENTS_ONLY';
+  instant_21_outpass_enabled: boolean;
+  p2p_marketplace_enabled: boolean;
+  roommate_quiz_enabled: boolean;
+  curfew_time: string; // e.g. "21:30"
+}
+
+// 9. Laundry Slot Booking
+export interface LaundryBooking {
+  id: string;
+  studentId: string;
+  studentName: string;
+  roomNumber: string;
+  machineId: number; // 1 to total_washing_machines
+  slotTime: string; // e.g. "09:00 AM - 09:45 AM"
+  date: string; // YYYY-MM-DD
+  status: 'booked' | 'in_progress' | 'completed' | 'cancelled';
+  createdAt: string;
+}
+
+// 10. P2P Campus Marketplace
+export interface MarketplaceItem {
+  id: string;
+  title: string;
+  description: string;
+  price: number;
+  category: 'Books & Notes' | 'Electronics' | 'Hostel Essentials' | 'Cycles & Travel' | 'Other';
+  condition: 'Like New' | 'Gently Used' | 'Functional';
+  sellerId: string;
+  sellerName: string;
+  sellerRoom: string;
+  sellerPhone: string;
+  imageUrl?: string;
+  status: 'available' | 'sold';
+  createdAt: string;
+}
+
+// 11. Roommate DNA Compatibility
+export interface RoommateQuizAnswers {
+  sleepSchedule: 'night_owl' | 'early_riser';
+  studyEnvironment: 'silence' | 'light_music' | 'group_study';
+  acPreference: 'cool' | 'moderate' | 'fan_only';
+  cleanlinessRating: number; // 1 to 5
+  dietaryPreference: 'veg' | 'non_veg';
+  guestPolicy: 'friendly' | 'moderate' | 'strict';
+}
+
+export interface RoommateCompatibilityResult {
+  roommateName: string;
+  roommateRoom: string;
+  score: number; // 0 to 100%
+  matchingTraits: string[];
+  summary: string;
+}
+
+// 12. Student Self-Admission Flow with USN & Bed Lock
+export interface PreloadedUSNStudent {
+  usn: string; // e.g. "1MV24CS119"
+  name: string;
+  department: string;
+  semester: string;
+  dob: string;
+  email: string;
+  phone: string;
+  gender: 'male' | 'female';
+  bloodGroup: string;
+  guardianName: string;
+  guardianPhone: string;
+  address: string;
+}
+
+export interface BedLock {
+  roomId: string;
+  bedNumber: number;
+  lockedByUSN: string;
+  lockedAt: number; // timestamp ms
+  expiresAt: number; // timestamp ms (15 minutes)
+}
+
+export interface AdmissionReceipt {
+  receiptNumber: string; // e.g. "RCP-2026-8812"
+  usn: string;
+  studentName: string;
+  course: string;
+  allocatedRoom: string;
+  allocatedBlock: string;
+  sharingType: string;
+  totalAmountPaid: number;
+  paymentMethod: string;
+  transactionRef: string;
+  paidAt: string;
+  moveInDate: string;
+  qrVerificationCode: string;
+}
+
 
 

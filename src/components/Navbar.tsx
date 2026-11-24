@@ -27,9 +27,10 @@ import { LocationBadge } from '@/components/LocationBadge';
 
 interface Props {
   onOpenCreateHostel: () => void;
+  onOpenAdmission?: () => void;
 }
 
-export function Navbar({ onOpenCreateHostel }: Props) {
+export function Navbar({ onOpenCreateHostel, onOpenAdmission }: Props) {
   const { currentUser, users, switchUser, resetToDefaults, complaints, logout, hostel, openSettings, openAi } = useApp();
   const [showRoleDropdown, setShowRoleDropdown] = useState(false);
   const [showNotificationPopup, setShowNotificationPopup] = useState(false);
@@ -149,6 +150,18 @@ export function Navbar({ onOpenCreateHostel }: Props) {
 
             {/* Right Area: Alerts & Active User Indicator */}
             <div className="flex items-center gap-2.5">
+              {/* Online Admission Trigger Pill */}
+              {onOpenAdmission && (
+                <button
+                  onClick={onOpenAdmission}
+                  className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#34C759]/10 hover:bg-[#34C759]/20 text-[#34C759] border border-[#34C759]/25 text-[12px] font-semibold transition-all apple-press shadow-2xs"
+                  title="Instant Online Student Admission with USN & Room Allocation"
+                >
+                  <Sparkles className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  <span>Self-Admission (USN)</span>
+                </button>
+              )}
+
               {/* Global Command Palette / Quick Search Trigger (Apple Style) */}
               <button
                 onClick={() => {

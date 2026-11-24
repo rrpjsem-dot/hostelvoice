@@ -35,7 +35,15 @@ import {
   HostelDispatchedEmail,
   AppPreferences,
   GatewayConfig,
-  PasswordResetOtpResult
+  PasswordResetOtpResult,
+  HostelFeatureConfig,
+  LaundryBooking,
+  MarketplaceItem,
+  RoommateQuizAnswers,
+  RoommateCompatibilityResult,
+  PreloadedUSNStudent,
+  BedLock,
+  AdmissionReceipt
 } from '@/types';
 import {
   INITIAL_HOSTEL,
@@ -58,7 +66,11 @@ import {
   INITIAL_ID_CARD_CONFIG,
   INITIAL_COMPLAINT_CLUSTERS,
   INITIAL_GOOGLE_DOC_FORMS,
-  INITIAL_DISPATCHED_EMAILS
+  INITIAL_DISPATCHED_EMAILS,
+  DEFAULT_HOSTEL_FEATURE_CONFIG,
+  INITIAL_LAUNDRY_BOOKINGS,
+  INITIAL_MARKETPLACE_ITEMS,
+  PRELOADED_USN_DATABASE
 } from '@/lib/mockData';
 
 interface AppContextType {
@@ -299,6 +311,24 @@ interface AppContextType {
 
   // Reset demo
   resetToDefaults: () => void;
+
+  // Next-Gen Upgrades & Policy Engine
+  hostelConfig: HostelFeatureConfig;
+  updateHostelConfig: (newConfig: Partial<HostelFeatureConfig>) => void;
+  laundryBookings: LaundryBooking[];
+  bookLaundrySlot: (booking: Omit<LaundryBooking, 'id' | 'createdAt'>) => void;
+  cancelLaundryBooking: (id: string) => void;
+  marketplaceItems: MarketplaceItem[];
+  addMarketplaceItem: (item: Omit<MarketplaceItem, 'id' | 'createdAt' | 'status'>) => void;
+  buyMarketplaceItem: (id: string, buyerId: string, buyerName: string) => void;
+  bedLocks: Record<string, BedLock>;
+  lockBed: (roomId: string, bedNumber: number, usn: string) => { success: boolean; error?: string };
+  releaseBedLock: (roomId: string, bedNumber: number) => void;
+  preloadedStudents: PreloadedUSNStudent[];
+  lookupStudentByUSN: (usn: string) => PreloadedUSNStudent | undefined;
+  calculateRoommateCompatibility: (userAnswers?: RoommateQuizAnswers, targetUserAnswers?: RoommateQuizAnswers) => RoommateCompatibilityResult;
+  saveRoommateQuiz: (userId: string, answers: RoommateQuizAnswers) => void;
+  completeOnlineAdmission: (receipt: AdmissionReceipt, studentUser: Partial<User>) => { success: boolean; user: User };
 }
 
 const DEFAULT_PREFERENCES: AppPreferences = {
@@ -368,6 +398,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [dispatchedEmails, setDispatchedEmails] = useState<HostelDispatchedEmail[]>(INITIAL_DISPATCHED_EMAILS);
   const [resetSessions, setResetSessions] = useState<Record<string, PasswordResetSession>>({});
   const [isLoaded, setIsLoaded] = useState(false);
+
+  // Next-Gen Upgrades State
+  const [hostelConfig, setHostelConfig] = useState<HostelFeatureConfig>(DEFAULT_HOSTEL_FEATURE_CONFIG);
+  const [laundryBookings, setLaundryBookings] = useState<LaundryBooking[]>(INITIAL_LAUNDRY_BOOKINGS);
+  const [marketplaceItems, setMarketplaceItems] = useState<MarketplaceItem[]>(INITIAL_MARKETPLACE_ITEMS);
+  const [bedLocks, setBedLocks] = useState<Record<string, BedLock>>({});
+  const [preloadedStudents, setPreloadedStudents] = useState<PreloadedUSNStudent[]>(PRELOADED_USN_DATABASE);
 
   // Load from LocalStorage
   useEffect(() => {
@@ -496,6 +533,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           setGatewayConfig(JSON.parse(savedGateway));
         } catch (e) {}
       }
+
+      const savedConfig = localStorage.getItem('hv_hostelConfig_v1');
+      if (savedConfig) {
+        try { setHostelConfig(JSON.parse(savedConfig)); } catch (e) {}
+      }
+      const savedLaundry = localStorage.getItem('hv_laundry_v1');
+      if (savedLaundry) {
+        try { setLaundryBookings(JSON.parse(savedLaundry)); } catch (e) {}
+      }
+      const savedMkt = localStorage.getItem('hv_mkt_v1');
+      if (savedMkt) {
+        try { setMarketplaceItems(JSON.parse(savedMkt)); } catch (e) {}
+      }
     } catch (e) {
       console.error('Failed to load from localStorage', e);
     } finally {
@@ -543,6 +593,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       localStorage.setItem('hv_emails_v4', JSON.stringify(dispatchedEmails));
       localStorage.setItem('hv_prefs_v4', JSON.stringify(appPreferences));
       localStorage.setItem('hv_gateway_config', JSON.stringify(gatewayConfig));
+      localStorage.setItem('hv_hostelConfig_v1', JSON.stringify(hostelConfig));
+      localStorage.setItem('hv_laundry_v1', JSON.stringify(laundryBookings));
+      localStorage.setItem('hv_mkt_v1', JSON.stringify(marketplaceItems));
     } catch (e) {
       console.error('Failed to save to localStorage', e);
     }
@@ -568,6 +621,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     dispatchedEmails,
     appPreferences,
     gatewayConfig,
+    hostelConfig,
+    laundryBookings,
+    marketplaceItems,
     isLoaded
   ]);
 
@@ -2445,6 +2501,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setComplaintClusters(INITIAL_COMPLAINT_CLUSTERS);
     setGoogleDocForms(INITIAL_GOOGLE_DOC_FORMS);
     setDispatchedEmails(INITIAL_DISPATCHED_EMAILS);
+    setHostelConfig(DEFAULT_HOSTEL_FEATURE_CONFIG);
+    setLaundryBookings(INITIAL_LAUNDRY_BOOKINGS);
+    setMarketplaceItems(INITIAL_MARKETPLACE_ITEMS);
+    setBedLocks({});
     setAppPreferences(DEFAULT_PREFERENCES);
     setIsSettingsOpen(false);
     setIsAiOpen(false);
@@ -2512,6 +2572,236 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
       return next;
     });
+  };
+
+  // 10. Next-Gen Upgrades & Modular Policy Engine Handlers
+  const updateHostelConfig = (newConfig: Partial<HostelFeatureConfig>) => {
+    setHostelConfig(prev => ({ ...prev, ...newConfig }));
+  };
+
+  const bookLaundrySlot = (booking: Omit<LaundryBooking, 'id' | 'createdAt'>) => {
+    const newBooking: LaundryBooking = {
+      ...booking,
+      id: `lnd_${Date.now()}`,
+      createdAt: new Date().toISOString()
+    };
+    setLaundryBookings(prev => [newBooking, ...prev]);
+  };
+
+  const cancelLaundryBooking = (id: string) => {
+    setLaundryBookings(prev => prev.map(b => b.id === id ? { ...b, status: 'cancelled' } : b));
+  };
+
+  const addMarketplaceItem = (item: Omit<MarketplaceItem, 'id' | 'createdAt' | 'status'>) => {
+    const newItem: MarketplaceItem = {
+      ...item,
+      id: `mkt_${Date.now()}`,
+      status: 'available',
+      createdAt: new Date().toISOString()
+    };
+    setMarketplaceItems(prev => [newItem, ...prev]);
+  };
+
+  const buyMarketplaceItem = (id: string, buyerId: string, buyerName: string) => {
+    setMarketplaceItems(prev => prev.map(item => item.id === id ? { ...item, status: 'sold' } : item));
+  };
+
+  const lockBed = (roomId: string, bedNumber: number, usn: string): { success: boolean; error?: string } => {
+    const key = `${roomId}_bed_${bedNumber}`;
+    const existingLock = bedLocks[key];
+    const now = Date.now();
+    if (existingLock && existingLock.expiresAt > now && existingLock.lockedByUSN !== usn) {
+      const remainingSeconds = Math.ceil((existingLock.expiresAt - now) / 1000);
+      return {
+        success: false,
+        error: `Bed #${bedNumber} in this room is temporarily locked by student (${existingLock.lockedByUSN}). Lock releases in ${remainingSeconds}s.`
+      };
+    }
+    const newLock: BedLock = {
+      roomId,
+      bedNumber,
+      lockedByUSN: usn,
+      lockedAt: now,
+      expiresAt: now + 15 * 60 * 1000 // 15-Minute Concurrency Lock
+    };
+    setBedLocks(prev => ({ ...prev, [key]: newLock }));
+    return { success: true };
+  };
+
+  const releaseBedLock = (roomId: string, bedNumber: number) => {
+    const key = `${roomId}_bed_${bedNumber}`;
+    setBedLocks(prev => {
+      const copy = { ...prev };
+      delete copy[key];
+      return copy;
+    });
+  };
+
+  const lookupStudentByUSN = (usn: string): PreloadedUSNStudent | undefined => {
+    const clean = usn.trim().toUpperCase();
+    return preloadedStudents.find(s => s.usn.toUpperCase() === clean);
+  };
+
+  const calculateRoommateCompatibility = (
+    userAnswers?: RoommateQuizAnswers,
+    targetUserAnswers?: RoommateQuizAnswers
+  ): RoommateCompatibilityResult => {
+    const baseName = 'Muttappa Gowda';
+    const defaultTargetAnswers: RoommateQuizAnswers = {
+      sleepSchedule: 'night_owl',
+      studyEnvironment: 'silence',
+      acPreference: 'cool',
+      cleanlinessRating: 4,
+      dietaryPreference: 'non_veg',
+      guestPolicy: 'moderate'
+    };
+    const u = userAnswers || {
+      sleepSchedule: 'night_owl',
+      studyEnvironment: 'silence',
+      acPreference: 'cool',
+      cleanlinessRating: 4,
+      dietaryPreference: 'non_veg',
+      guestPolicy: 'moderate'
+    };
+    const t = targetUserAnswers || defaultTargetAnswers;
+
+    let score = 50; // baseline score
+    const matchingTraits: string[] = [];
+
+    if (u.sleepSchedule === t.sleepSchedule) {
+      score += 15;
+      matchingTraits.push(u.sleepSchedule === 'night_owl' ? 'Both Night Owls' : 'Early Risers');
+    }
+    if (u.studyEnvironment === t.studyEnvironment) {
+      score += 15;
+      matchingTraits.push(u.studyEnvironment === 'silence' ? 'Study in Silence' : 'Audio / Music Friendly');
+    }
+    if (u.acPreference === t.acPreference) {
+      score += 10;
+      matchingTraits.push('Matching AC / Temp Comfort');
+    }
+    const cleanDiff = Math.abs(u.cleanlinessRating - t.cleanlinessRating);
+    if (cleanDiff === 0) {
+      score += 10;
+      matchingTraits.push('Cleanliness Matched (5/5)');
+    } else if (cleanDiff <= 1) {
+      score += 6;
+      matchingTraits.push('Compatible Cleanliness');
+    }
+    if (u.dietaryPreference === t.dietaryPreference) {
+      score += 5;
+      matchingTraits.push('Aligned Dietary Preference');
+    }
+
+    score = Math.min(score, 98);
+    if (matchingTraits.length === 0) {
+      matchingTraits.push('Flexible Lifestyle Match');
+    }
+
+    return {
+      roommateName: baseName,
+      roommateRoom: 'Room 201 • Block-B',
+      score,
+      matchingTraits,
+      summary: `${score}% Compatibility with Roommate ${baseName} (${matchingTraits.slice(0, 2).join(', ')})`
+    };
+  };
+
+  const saveRoommateQuiz = (userId: string, answers: RoommateQuizAnswers) => {
+    setUsers(prev => prev.map(u => {
+      if (u.id === userId || u.loginId.toUpperCase() === userId.toUpperCase()) {
+        return { ...u, roommateQuiz: answers };
+      }
+      return u;
+    }));
+    if (currentUser.id === userId || currentUser.loginId.toUpperCase() === userId.toUpperCase()) {
+      setCurrentUser(prev => ({ ...prev, roommateQuiz: answers }));
+    }
+  };
+
+  const completeOnlineAdmission = (
+    receipt: AdmissionReceipt,
+    studentUser: Partial<User>
+  ): { success: boolean; user: User } => {
+    const userLoginId = receipt.usn.toUpperCase();
+    const newUserId = `user_stu_${userLoginId.toLowerCase().replace(/[^a-z0-9]/g, '')}`;
+    const newUser: User = {
+      id: newUserId,
+      loginId: userLoginId,
+      dateOfBirth: studentUser.dateOfBirth || '2007-03-15',
+      name: receipt.studentName,
+      email: studentUser.email || `${receipt.usn.toLowerCase()}@campus.edu`,
+      role: 'student',
+      roomNumber: receipt.allocatedRoom,
+      block: receipt.allocatedBlock,
+      age: 19,
+      phone: studentUser.phone || '+91 98765 43210',
+      avatar: studentUser.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
+      usn: receipt.usn,
+      dietaryPreference: (studentUser.dietaryPreference as any) || 'veg',
+      roommateQuiz: studentUser.roommateQuiz,
+      roleTitle: 'Resident Student'
+    };
+
+    // Update room allocation
+    setRooms(prev => prev.map(r => {
+      if (r.roomNumber === receipt.allocatedRoom) {
+        const currentIds = r.allocatedStudentIds || [];
+        const currentNames = r.allocatedStudentNames || [];
+        if (!currentIds.includes(newUser.id)) {
+          return {
+            ...r,
+            allocatedStudentIds: [...currentIds, newUser.id],
+            allocatedStudentNames: [...currentNames, `${newUser.name} (USN: ${receipt.usn})`]
+          };
+        }
+      }
+      return r;
+    }));
+
+    // Add fee record
+    const newFee: StudentFeeRecord = {
+      id: `fee_${receipt.receiptNumber.toLowerCase().replace(/[^a-z0-9]/g, '_')}`,
+      studentId: newUser.id,
+      studentLoginId: newUser.loginId,
+      studentName: newUser.name,
+      roomNumber: newUser.roomNumber || '',
+      unitName: receipt.allocatedBlock,
+      semester: 'Academic Year 2026 - 2027',
+      hostelRent: Math.round(receipt.totalAmountPaid * 0.65),
+      messFees: Math.round(receipt.totalAmountPaid * 0.25),
+      maintenanceFee: Math.round(receipt.totalAmountPaid * 0.10),
+      totalAmount: receipt.totalAmountPaid,
+      paidAmount: receipt.totalAmountPaid,
+      status: 'paid',
+      dueDate: new Date().toISOString().slice(0, 10),
+      paidAt: receipt.paidAt,
+      paymentMethod: 'Online',
+      receiptNumber: receipt.receiptNumber
+    };
+    setFees(prev => [newFee, ...prev]);
+
+    // Add user & auto-login
+    setUsers(prev => {
+      const filtered = prev.filter(u => u.loginId.toUpperCase() !== userLoginId && u.id !== newUser.id);
+      return [newUser, ...filtered];
+    });
+
+    setCurrentUser(newUser);
+    setIsAuthenticated(true);
+
+    // Release bed lock
+    setBedLocks(prev => {
+      const copy = { ...prev };
+      Object.keys(copy).forEach(k => {
+        if (copy[k].lockedByUSN === receipt.usn) {
+          delete copy[k];
+        }
+      });
+      return copy;
+    });
+
+    return { success: true, user: newUser };
   };
 
   return (
@@ -2604,7 +2894,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         openAi,
         closeAi,
         toggleAi,
-        resetToDefaults
+        resetToDefaults,
+        hostelConfig,
+        updateHostelConfig,
+        laundryBookings,
+        bookLaundrySlot,
+        cancelLaundryBooking,
+        marketplaceItems,
+        addMarketplaceItem,
+        buyMarketplaceItem,
+        bedLocks,
+        lockBed,
+        releaseBedLock,
+        preloadedStudents,
+        lookupStudentByUSN,
+        calculateRoommateCompatibility,
+        saveRoommateQuiz,
+        completeOnlineAdmission
       }}
     >
       {children}

@@ -27,7 +27,10 @@ import {
   Zap,
   Navigation,
   Award,
-  Layers
+  Layers,
+  Scale,
+  TrendingDown,
+  ArrowRight
 } from 'lucide-react';
 import { DayOfWeek, MealType, DayMenu, GroceryItem } from '@/types';
 import { LocationBadge } from '@/components/LocationBadge';
@@ -94,6 +97,10 @@ export function MessInchargePortal() {
   const [grocDeliveryLocation, setGrocDeliveryLocation] = useState('Mess Store Room 1');
   const [customAiPrompt, setCustomAiPrompt] = useState('');
   const [isDraftingAiNote, setIsDraftingAiNote] = useState(false);
+
+  // Live Mess Headcount & Scaler State
+  const [selectedScalerDish, setSelectedScalerDish] = useState<'chicken_biryani' | 'paneer_butter' | 'dal_tadka'>('chicken_biryani');
+  const [autoDispatchFeedback, setAutoDispatchFeedback] = useState<string | null>(null);
 
   const handleAutofillLocation = (setter: (val: string) => void, prefix: string) => {
     if (typeof window !== 'undefined' && 'geolocation' in navigator) {
@@ -1062,6 +1069,200 @@ export function MessInchargePortal() {
       {/* ========================================================================= */}
       {activeTab === 'grocery' && (
         <div className="space-y-6">
+
+          {/* LIVE MESS HEADCOUNT GAUGE & AUTO-REQUISITION SCALER CARD */}
+          {(() => {
+            const totalResidents = users.filter(u => u.role === 'student').length || 462;
+            const skipEntriesCount = Object.keys(skippedMeals).length;
+            const actualSkips = skipEntriesCount > 0 ? skipEntriesCount : 44;
+            const expectedDiners = Math.max(totalResidents - actualSkips, 100);
+            const grainSavedKg = Math.round(actualSkips * 0.42);
+            const costSaved = Math.round(actualSkips * 65);
+
+            const getScaledItems = () => {
+              switch (selectedScalerDish) {
+                case 'chicken_biryani':
+                  return [
+                    { name: 'Fresh Broiler Chicken (Curry Cut)', quantity: `${Math.round(expectedDiners * 0.20)} kg`, category: 'Vegetables' as const, estimatedCost: Math.round(expectedDiners * 0.20 * 220) },
+                    { name: 'Aged Daawat Basmati Rice', quantity: `${Math.round(expectedDiners * 0.12)} kg`, category: 'Grains & Pulses' as const, estimatedCost: Math.round(expectedDiners * 0.12 * 95) },
+                    { name: 'Biryani Whole Spices & Saffron', quantity: `${Math.round(expectedDiners * 0.035)} kg`, category: 'Spices & Oil' as const, estimatedCost: Math.round(expectedDiners * 0.035 * 600) },
+                    { name: 'Fresh Buffalo Curd / Dahi', quantity: `${Math.round(expectedDiners * 0.10)} Litres`, category: 'Dairy & Paneer' as const, estimatedCost: Math.round(expectedDiners * 0.10 * 80) },
+                    { name: 'Pure Desi Ghee & Mustard Oil', quantity: `${Math.round(expectedDiners * 0.04)} Litres`, category: 'Spices & Oil' as const, estimatedCost: Math.round(expectedDiners * 0.04 * 450) }
+                  ];
+                case 'paneer_butter':
+                  return [
+                    { name: 'Fresh Malai Paneer (Diced Cubes)', quantity: `${Math.round(expectedDiners * 0.11)} kg`, category: 'Dairy & Paneer' as const, estimatedCost: Math.round(expectedDiners * 0.11 * 360) },
+                    { name: 'Aged Daawat Basmati Rice', quantity: `${Math.round(expectedDiners * 0.12)} kg`, category: 'Grains & Pulses' as const, estimatedCost: Math.round(expectedDiners * 0.12 * 95) },
+                    { name: 'Farm Fresh Ripe Tomatoes & Onions', quantity: `${Math.round(expectedDiners * 0.15)} kg`, category: 'Vegetables' as const, estimatedCost: Math.round(expectedDiners * 0.15 * 40) },
+                    { name: 'Fresh Dairy Cooking Cream', quantity: `${Math.round(expectedDiners * 0.035)} Litres`, category: 'Dairy & Paneer' as const, estimatedCost: Math.round(expectedDiners * 0.035 * 240) },
+                    { name: 'Amul Table Butter & Pure Ghee', quantity: `${Math.round(expectedDiners * 0.03)} kg`, category: 'Dairy & Paneer' as const, estimatedCost: Math.round(expectedDiners * 0.03 * 540) }
+                  ];
+                case 'dal_tadka':
+                default:
+                  return [
+                    { name: 'Yellow Moong & Arhar Dal', quantity: `${Math.round(expectedDiners * 0.10)} kg`, category: 'Grains & Pulses' as const, estimatedCost: Math.round(expectedDiners * 0.10 * 140) },
+                    { name: 'Sharbati Whole Wheat Atta', quantity: `${Math.round(expectedDiners * 0.14)} kg`, category: 'Grains & Pulses' as const, estimatedCost: Math.round(expectedDiners * 0.14 * 45) },
+                    { name: 'Aged Basmati Rice', quantity: `${Math.round(expectedDiners * 0.12)} kg`, category: 'Grains & Pulses' as const, estimatedCost: Math.round(expectedDiners * 0.12 * 95) },
+                    { name: 'Desi Ghee & Cumin / Hing Tadka', quantity: `${Math.round(expectedDiners * 0.025)} Litres`, category: 'Spices & Oil' as const, estimatedCost: Math.round(expectedDiners * 0.025 * 600) },
+                    { name: 'Fresh Coriander, Ginger & Green Chillies', quantity: `${Math.round(expectedDiners * 0.02)} kg`, category: 'Vegetables' as const, estimatedCost: Math.round(expectedDiners * 0.02 * 80) }
+                  ];
+              }
+            };
+
+            const scaledItems = getScaledItems();
+            const totalEstimatedCost = scaledItems.reduce((acc, i) => acc + i.estimatedCost, 0);
+
+            return (
+              <div className="bg-white rounded-2xl p-6 border border-[rgba(0,0,0,0.06)] shadow-apple space-y-5">
+                {/* Gauge Top Bar */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[rgba(0,0,0,0.04)] pb-4">
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 rounded-2xl bg-[#FF9500]/10 text-[#FF9500] flex items-center justify-center">
+                      <Scale className="w-6 h-6 stroke-[1.75]" />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h2 className="text-[18px] font-bold text-[#1D1D1F] tracking-tight">
+                          Live Diner Headcount Gauge & Auto-Requisition Scaler
+                        </h2>
+                        <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#34C759]/10 text-[#34C759]">
+                          Anti-Food Waste AI
+                        </span>
+                      </div>
+                      <p className="text-[13px] text-[#86868B]">
+                        Real-time headcount synchronized with student 1-tap meal skips. Automatically scales raw grocery indents.
+                      </p>
+                    </div>
+                  </div>
+
+                  <span className="px-3 py-1.5 rounded-full text-[12px] font-bold bg-[#FF9500]/10 text-[#FF9500] tabular-nums self-start sm:self-auto">
+                    {expectedDiners} Expected Diners
+                  </span>
+                </div>
+
+                {/* 3 Metric Tiles Inset */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="p-4 rounded-xl bg-[#F5F5F7] border border-black/[0.04] space-y-1">
+                    <span className="text-[11px] font-medium text-[#86868B] uppercase tracking-wider block">
+                      Live Expected Diners
+                    </span>
+                    <div className="text-[24px] font-bold text-[#1D1D1F] tabular-nums font-mono">
+                      {expectedDiners} Diners
+                    </div>
+                    <span className="text-[11px] text-[#FF9500] font-medium">
+                      ({actualSkips} Students Opted Out via 1-Tap Skip)
+                    </span>
+                  </div>
+
+                  <div className="p-4 rounded-xl bg-[#34C759]/10 border border-[#34C759]/20 space-y-1">
+                    <span className="text-[11px] font-semibold text-[#34C759] uppercase tracking-wider block flex items-center gap-1">
+                      <TrendingDown className="w-3.5 h-3.5" />
+                      Food Waste Prevented
+                    </span>
+                    <div className="text-[24px] font-bold text-[#34C759] tabular-nums font-mono">
+                      ~{grainSavedKg} kg Saved
+                    </div>
+                    <span className="text-[11px] text-[#34C759]/90 font-medium">
+                      Raw grains & pulses saved from wastage
+                    </span>
+                  </div>
+
+                  <div className="p-4 rounded-xl bg-[#0071E3]/10 border border-[#0071E3]/20 space-y-1">
+                    <span className="text-[11px] font-semibold text-[#0071E3] uppercase tracking-wider block">
+                      Catering Cost Saved
+                    </span>
+                    <div className="text-[24px] font-bold text-[#0071E3] tabular-nums font-mono">
+                      ₹{costSaved.toLocaleString()} Saved
+                    </div>
+                    <span className="text-[11px] text-[#0071E3]/90 font-medium">
+                      Budget retained in hostel treasury
+                    </span>
+                  </div>
+                </div>
+
+                {/* Auto Scaler Section */}
+                <div className="space-y-3 pt-2">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <label className="text-[13px] font-semibold text-[#1D1D1F]">
+                      Select Today's Main Course to Auto-Scale Indent:
+                    </label>
+
+                    {/* Dish Pills */}
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {[
+                        { id: 'chicken_biryani' as const, label: '🍗 Chicken Biryani' },
+                        { id: 'paneer_butter' as const, label: '🧀 Shahi Paneer Masala' },
+                        { id: 'dal_tadka' as const, label: '🥣 Dal Tadka & Phulkas' }
+                      ].map(d => (
+                        <button
+                          key={d.id}
+                          type="button"
+                          onClick={() => setSelectedScalerDish(d.id)}
+                          className={`px-3 py-1.5 rounded-full text-[12px] font-medium transition-all ${
+                            selectedScalerDish === d.id
+                              ? 'bg-[#007AFF] text-white shadow-xs font-semibold'
+                              : 'bg-[#F5F5F7] text-[#1D1D1F] hover:bg-black/5'
+                          }`}
+                        >
+                          {d.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Scaled Ingredients Grid */}
+                  <div className="p-4 rounded-xl bg-[#F5F5F7] border border-black/[0.04] space-y-3">
+                    <div className="flex items-center justify-between text-[12px] text-[#86868B] border-b border-black/[0.04] pb-2">
+                      <span>Ingredient Required for {expectedDiners} Diners</span>
+                      <span>Scaled Quantity & Cost</span>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 text-[12px]">
+                      {scaledItems.map((item, idx) => (
+                        <div key={idx} className="p-2.5 rounded-lg bg-white border border-black/[0.04] flex items-center justify-between">
+                          <span className="font-medium text-[#1D1D1F] truncate pr-2">{item.name}</span>
+                          <span className="font-mono font-bold text-[#007AFF] tabular-nums shrink-0">
+                            {item.quantity}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="flex items-center justify-between pt-2 border-t border-black/[0.04]">
+                      <span className="text-[13px] font-bold text-[#1D1D1F]">
+                        Total Requisition Estimate: ₹{totalEstimatedCost.toLocaleString()}
+                      </span>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const req = submitGroceryRequisition(scaledItems);
+                          setAutoDispatchFeedback(`✓ Scaled Requisition (${req.indentNumber}) for ${expectedDiners} Diners dispatched directly to Chief Warden Dr. S. Kulkarni's approval inbox!`);
+                        }}
+                        className="px-5 py-2.5 rounded-full bg-[#FF9500] hover:bg-[#E08500] text-white font-semibold text-[13px] flex items-center gap-1.5 shadow-sm transition-all apple-press"
+                      >
+                        <Zap className="w-4 h-4 fill-white" />
+                        <span>Auto-Generate & Dispatch to Warden Inbox</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {autoDispatchFeedback && (
+                    <div className="p-3.5 rounded-xl bg-[#34C759]/10 border border-[#34C759]/20 text-[#34C759] text-[13px] font-semibold flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <CheckCircle2 className="w-4 h-4 shrink-0" />
+                        <span>{autoDispatchFeedback}</span>
+                      </div>
+                      <button onClick={() => setAutoDispatchFeedback(null)} className="text-[#34C759]">
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
+
           <div className="bg-white rounded-2xl p-5 border border-gray-200 shadow-xs space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>

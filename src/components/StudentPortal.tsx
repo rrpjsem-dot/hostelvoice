@@ -37,7 +37,15 @@ import {
   Vote,
   Award,
   FileText,
-  ExternalLink
+  ExternalLink,
+  WashingMachine,
+  ShoppingBag,
+  Tag,
+  Search,
+  Filter,
+  Sliders,
+  Check,
+  Phone
 } from 'lucide-react';
 import { GoogleDocModal } from '@/components/GoogleDocModal';
 import { 
@@ -84,13 +92,22 @@ export function StudentPortal() {
     menuPolls,
     voteMenuOption,
     idCardConfig,
-    googleDocForms
+    googleDocForms,
+    hostelConfig,
+    laundryBookings,
+    bookLaundrySlot,
+    cancelLaundryBooking,
+    marketplaceItems,
+    addMarketplaceItem,
+    buyMarketplaceItem,
+    calculateRoommateCompatibility,
+    saveRoommateQuiz
   } = useApp();
 
-  const [activeView, setActiveView] = useState<'home' | 'room' | 'complaints' | 'mess' | 'fees' | 'gatepass' | 'notices' | 'idcard'>('home');
-  const [activeTab, setActiveTab] = useState<'room' | 'complaints' | 'mess' | 'fees' | 'gatepass' | 'notices' | 'idcard'>('room');
+  const [activeView, setActiveView] = useState<'home' | 'room' | 'complaints' | 'mess' | 'fees' | 'gatepass' | 'notices' | 'idcard' | 'laundry' | 'marketplace'>('home');
+  const [activeTab, setActiveTab] = useState<'room' | 'complaints' | 'mess' | 'fees' | 'gatepass' | 'notices' | 'idcard' | 'laundry' | 'marketplace'>('room');
 
-  const openModule = (mod: 'room' | 'complaints' | 'mess' | 'fees' | 'gatepass' | 'notices' | 'idcard') => {
+  const openModule = (mod: 'room' | 'complaints' | 'mess' | 'fees' | 'gatepass' | 'notices' | 'idcard' | 'laundry' | 'marketplace') => {
     setActiveTab(mod);
     setActiveView(mod);
   };
@@ -104,6 +121,8 @@ export function StudentPortal() {
       case 'gatepass': return 'Instant 21+ Gate Outpass';
       case 'notices': return 'Notices & Announcements';
       case 'idcard': return 'Virtual Resident ID';
+      case 'laundry': return 'Laundry Facility & Slot Booking';
+      case 'marketplace': return 'P2P Campus Marketplace';
       default: return 'HostelVoice Portal';
     }
   };
@@ -117,9 +136,37 @@ export function StudentPortal() {
       case 'gatepass': return <Ticket className="w-4 h-4 text-[#007AFF]" strokeWidth={1.75} />;
       case 'notices': return <Bell className="w-4 h-4 text-[#AF52DE]" strokeWidth={1.75} />;
       case 'idcard': return <CreditCard className="w-4 h-4 text-[#007AFF]" strokeWidth={1.75} />;
+      case 'laundry': return <WashingMachine className="w-4 h-4 text-[#007AFF]" strokeWidth={1.75} />;
+      case 'marketplace': return <ShoppingBag className="w-4 h-4 text-[#34C759]" strokeWidth={1.75} />;
       default: return null;
     }
   };
+
+  // Laundry Module State
+  const [selectedMachineId, setSelectedMachineId] = useState<number>(1);
+  const [selectedSlotTime, setSelectedSlotTime] = useState<string>('09:00 AM - 09:45 AM');
+  const [laundrySuccessMsg, setLaundrySuccessMsg] = useState<string | null>(null);
+
+  // Marketplace Module State
+  const [marketCategoryFilter, setMarketCategoryFilter] = useState<string>('All');
+  const [showPostItemModal, setShowPostItemModal] = useState(false);
+  const [newPostTitle, setNewPostTitle] = useState('');
+  const [newPostDesc, setNewPostDesc] = useState('');
+  const [newPostPrice, setNewPostPrice] = useState('');
+  const [newPostCategory, setNewPostCategory] = useState<'Books & Notes' | 'Electronics' | 'Hostel Essentials' | 'Cycles & Travel' | 'Other'>('Hostel Essentials');
+  const [newPostCondition, setNewPostCondition] = useState<'Like New' | 'Gently Used' | 'Functional'>('Like New');
+  const [newPostPhone, setNewPostPhone] = useState(currentUser.phone || '+91 98765 43210');
+
+  // Roommate DNA Quiz State
+  const [showQuizModal, setShowQuizModal] = useState(false);
+  const [localQuizAnswers, setLocalQuizAnswers] = useState<any>(currentUser.roommateQuiz || {
+    sleepSchedule: 'night_owl',
+    studyEnvironment: 'silence',
+    acPreference: 'cool',
+    cleanlinessRating: 4,
+    dietaryPreference: 'non_veg',
+    guestPolicy: 'moderate'
+  });
   const [selectedDay, setSelectedDay] = useState<DayOfWeek>('Monday');
   const [idCardSide, setIdCardSide] = useState<'front' | 'back'>('front');
   const [showMyGoogleDocModal, setShowMyGoogleDocModal] = useState(false);
@@ -452,7 +499,7 @@ export function StudentPortal() {
               <p className="text-[13px] text-[#86868B]">Tap any module below to inspect live status or manage requests.</p>
             </div>
             <span className="text-[11px] font-semibold text-[#007AFF] bg-[#007AFF]/10 px-2.5 py-1 rounded-full border border-[#007AFF]/20">
-              7 Active Modules
+              {7 + (hostelConfig.has_laundry ? 1 : 0) + (hostelConfig.p2p_marketplace_enabled ? 1 : 0)} Active Modules
             </span>
           </div>
 
@@ -607,15 +654,19 @@ export function StudentPortal() {
                   <div className="w-10 h-10 rounded-xl bg-[#007AFF]/10 text-[#007AFF] flex items-center justify-center">
                     <Ticket className="w-5 h-5" strokeWidth={1.75} />
                   </div>
-                  <span className="text-[11px] font-semibold text-[#007AFF] bg-[#007AFF]/10 px-2 py-0.5 rounded-full">
-                    21+ Self-Service
+                  <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
+                    hostelConfig.instant_21_outpass_enabled ? 'bg-[#007AFF]/10 text-[#007AFF]' : 'bg-[#FF9500]/10 text-[#FF9500]'
+                  }`}>
+                    {hostelConfig.instant_21_outpass_enabled ? '21+ Self-Service' : 'Warden Approval'}
                   </span>
                 </div>
                 <h3 className="text-[16px] font-semibold text-[#1D1D1F] mt-3 tracking-tight group-hover:text-[#007AFF] transition-colors">
                   Instant Gate Outpass
                 </h3>
                 <p className="text-[12px] text-[#86868B] mt-1 line-clamp-2">
-                  One-tap 10-second pass generator with live GPS geofence verification and scannable QR.
+                  {hostelConfig.instant_21_outpass_enabled 
+                    ? 'One-tap 10-second pass generator with live GPS geofence verification and scannable QR.'
+                    : 'Submit digital outpass request. Warden approval required before curfew.'}
                 </p>
                 <div className="mt-3 flex items-center gap-2">
                   <span className="text-[10px] bg-[#34C759]/10 text-[#34C759] px-2 py-0.5 rounded-full font-medium">
@@ -696,6 +747,74 @@ export function StudentPortal() {
                 <span className="group-hover:translate-x-1 transition-transform">→</span>
               </div>
             </div>
+
+            {/* 8. Laundry Facility (Conditional) */}
+            {hostelConfig.has_laundry && (
+              <div 
+                onClick={() => openModule('laundry')}
+                className="bg-white rounded-2xl p-5 border border-[rgba(0,0,0,0.06)] shadow-apple hover:shadow-apple-hover transition-all cursor-pointer apple-press flex flex-col justify-between group"
+              >
+                <div>
+                  <div className="flex items-center justify-between">
+                    <div className="w-10 h-10 rounded-xl bg-[#007AFF]/10 text-[#007AFF] flex items-center justify-center">
+                      <WashingMachine className="w-5 h-5 stroke-[1.75]" />
+                    </div>
+                    <span className="text-[11px] font-semibold text-[#007AFF] bg-[#007AFF]/10 px-2 py-0.5 rounded-full">
+                      {hostelConfig.total_washing_machines} Machines
+                    </span>
+                  </div>
+                  <h3 className="text-[16px] font-semibold text-[#1D1D1F] mt-3 tracking-tight group-hover:text-[#007AFF] transition-colors">
+                    Laundry Slot Booking
+                  </h3>
+                  <p className="text-[12px] text-[#86868B] mt-1 line-clamp-2">
+                    Basement laundry room with automated machines and {hostelConfig.laundry_slot_minutes}-minute cycle booking.
+                  </p>
+                  <div className="mt-3 flex items-center gap-2">
+                    <span className="text-[10px] bg-[#34C759]/10 text-[#34C759] px-2 py-0.5 rounded-full font-medium">
+                      Slots Available Today
+                    </span>
+                  </div>
+                </div>
+                <div className="mt-4 pt-3 border-t border-[rgba(0,0,0,0.04)] flex items-center justify-between text-[12px] font-medium text-[#007AFF]">
+                  <span>Book Laundry Slot</span>
+                  <span className="group-hover:translate-x-1 transition-transform">→</span>
+                </div>
+              </div>
+            )}
+
+            {/* 9. P2P Campus Marketplace (Conditional) */}
+            {hostelConfig.p2p_marketplace_enabled && (
+              <div 
+                onClick={() => openModule('marketplace')}
+                className="bg-white rounded-2xl p-5 border border-[rgba(0,0,0,0.06)] shadow-apple hover:shadow-apple-hover transition-all cursor-pointer apple-press flex flex-col justify-between group"
+              >
+                <div>
+                  <div className="flex items-center justify-between">
+                    <div className="w-10 h-10 rounded-xl bg-[#34C759]/10 text-[#34C759] flex items-center justify-center">
+                      <ShoppingBag className="w-5 h-5 stroke-[1.75]" />
+                    </div>
+                    <span className="text-[11px] font-semibold text-[#34C759] bg-[#34C759]/10 px-2 py-0.5 rounded-full">
+                      P2P Campus
+                    </span>
+                  </div>
+                  <h3 className="text-[16px] font-semibold text-[#1D1D1F] mt-3 tracking-tight group-hover:text-[#34C759] transition-colors">
+                    Campus P2P Marketplace
+                  </h3>
+                  <p className="text-[12px] text-[#86868B] mt-1 line-clamp-2">
+                    Buy & sell study handbooks, engineering drafters, electric kettles, and cycles inside campus.
+                  </p>
+                  <div className="mt-3 flex items-center gap-2">
+                    <span className="text-[10px] bg-[#34C759]/10 text-[#34C759] px-2 py-0.5 rounded-full font-medium tabular-nums">
+                      {marketplaceItems.filter(i => i.status === 'available').length} Active Items
+                    </span>
+                  </div>
+                </div>
+                <div className="mt-4 pt-3 border-t border-[rgba(0,0,0,0.04)] flex items-center justify-between text-[12px] font-medium text-[#34C759]">
+                  <span>Browse Marketplace</span>
+                  <span className="group-hover:translate-x-1 transition-transform">→</span>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -813,6 +932,30 @@ export function StudentPortal() {
                 <CreditCard className="w-3.5 h-3.5 text-[#007AFF]" strokeWidth={1.75} />
                 <span>7. Virtual ID</span>
               </button>
+
+              {hostelConfig.has_laundry && (
+                <button
+                  onClick={() => openModule('laundry')}
+                  className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[12px] font-medium transition-all apple-press ${
+                    activeTab === 'laundry' ? 'bg-white text-[#1D1D1F] font-semibold shadow-apple-sm' : 'text-[#86868B] hover:text-[#1D1D1F] hover:bg-white/40'
+                  }`}
+                >
+                  <WashingMachine className="w-3.5 h-3.5 text-[#007AFF]" strokeWidth={1.75} />
+                  <span>8. Laundry</span>
+                </button>
+              )}
+
+              {hostelConfig.p2p_marketplace_enabled && (
+                <button
+                  onClick={() => openModule('marketplace')}
+                  className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[12px] font-medium transition-all apple-press ${
+                    activeTab === 'marketplace' ? 'bg-white text-[#1D1D1F] font-semibold shadow-apple-sm' : 'text-[#86868B] hover:text-[#1D1D1F] hover:bg-white/40'
+                  }`}
+                >
+                  <ShoppingBag className="w-3.5 h-3.5 text-[#34C759]" strokeWidth={1.75} />
+                  <span>9. Marketplace</span>
+                </button>
+              )}
             </div>
 
       {/* ========================================================================= */}
@@ -847,8 +990,29 @@ export function StudentPortal() {
                 <span className="font-bold text-gray-500 uppercase text-[10px]">Room Occupants / Roommates</span>
                 <div className="space-y-1 font-semibold text-gray-800">
                   <p className="text-blue-700">✓ {currentUser.name} (You - Age {currentUser.age})</p>
-                  <p className="text-gray-600">✓ Amit Verma (Roll 2023-CS-18)</p>
+                  <p className="text-gray-600">✓ Muttappa Gowda (USN: 1BM22CS014)</p>
                 </div>
+
+                {hostelConfig.roommate_quiz_enabled && (
+                  <div className="mt-2.5 p-2 rounded-xl bg-[#007AFF]/10 border border-[#007AFF]/20 text-[11px] text-[#007AFF] space-y-1">
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold flex items-center gap-1">
+                        <Sparkles className="w-3.5 h-3.5" />
+                        {calculateRoommateCompatibility(currentUser.roommateQuiz).score}% Compatibility Match
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setShowQuizModal(true)}
+                        className="underline text-[10px] font-semibold hover:text-[#007AFF]/80"
+                      >
+                        Retake Quiz
+                      </button>
+                    </div>
+                    <p className="text-[10px] text-[#007AFF]/80 leading-tight">
+                      {calculateRoommateCompatibility(currentUser.roommateQuiz).summary}
+                    </p>
+                  </div>
+                )}
               </div>
 
               <div className="p-4 rounded-xl bg-gray-50 border border-gray-200 space-y-2">
@@ -1860,6 +2024,366 @@ export function StudentPortal() {
         </div>
       )}
 
+      {/* ========================================================================= */}
+      {/* TAB 8: LAUNDRY FACILITY & DIGITAL SLOT BOOKING                            */}
+      {/* ========================================================================= */}
+      {activeTab === 'laundry' && (
+        <div className="space-y-6">
+          {/* Header Card */}
+          <div className="bg-white rounded-2xl p-6 border border-[rgba(0,0,0,0.06)] shadow-apple flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 rounded-2xl bg-[#007AFF]/10 text-[#007AFF] flex items-center justify-center">
+                <WashingMachine className="w-6 h-6 stroke-[1.75]" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <h2 className="text-[18px] font-bold text-[#1D1D1F] tracking-tight">
+                    Basement Laundry Facility
+                  </h2>
+                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#007AFF]/10 text-[#007AFF]">
+                    {hostelConfig.total_washing_machines} Smart Machines
+                  </span>
+                </div>
+                <p className="text-[13px] text-[#86868B]">
+                  Reserve automated washing machines in advance. {hostelConfig.laundry_slot_minutes}-minute cycle per slot.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className="text-[12px] font-medium text-[#34C759] bg-[#34C759]/10 px-3 py-1 rounded-full flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-[#34C759] animate-pulse"></span>
+                Water & Power Active
+              </span>
+            </div>
+          </div>
+
+          {laundrySuccessMsg && (
+            <div className="p-4 rounded-2xl bg-[#34C759]/10 border border-[#34C759]/20 text-[#34C759] text-[13px] font-medium flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>{laundrySuccessMsg}</span>
+              </div>
+              <button onClick={() => setLaundrySuccessMsg(null)} className="text-[#34C759] hover:opacity-75">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+
+          {/* Two-Column Booking & History Split */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+            {/* Left 2 Cols: Slot Booking Interface */}
+            <div className="lg:col-span-2 bg-white rounded-2xl p-6 border border-[rgba(0,0,0,0.06)] shadow-apple space-y-5">
+              <div className="flex items-center justify-between border-b border-[rgba(0,0,0,0.04)] pb-3">
+                <h3 className="text-[15px] font-semibold text-[#1D1D1F]">
+                  1. Select Washing Machine
+                </h3>
+                <span className="text-[12px] text-[#86868B]">
+                  Basement Laundry Bay
+                </span>
+              </div>
+
+              {/* Washing Machines Visual Grid */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                {Array.from({ length: hostelConfig.total_washing_machines }).map((_, idx) => {
+                  const machineNum = idx + 1;
+                  const isSelected = selectedMachineId === machineNum;
+                  const activeBooking = laundryBookings.find(
+                    b => b.machineId === machineNum && (b.status === 'in_progress' || b.status === 'booked')
+                  );
+                  const isMyMachine = activeBooking?.studentId === currentUser.id;
+
+                  return (
+                    <button
+                      key={machineNum}
+                      type="button"
+                      onClick={() => setSelectedMachineId(machineNum)}
+                      className={`p-4 rounded-xl border text-center transition-all apple-press ${
+                        isSelected
+                          ? 'bg-[#007AFF]/10 border-[#007AFF] ring-2 ring-[#007AFF]/20 shadow-sm'
+                          : 'bg-[#F5F5F7] border-transparent hover:bg-black/5'
+                      }`}
+                    >
+                      <WashingMachine className={`w-6 h-6 mx-auto mb-1.5 ${
+                        isSelected ? 'text-[#007AFF]' : 'text-[#86868B]'
+                      }`} />
+                      <div className="text-[13px] font-bold text-[#1D1D1F]">
+                        Machine #{machineNum}
+                      </div>
+                      <div className="text-[11px] mt-0.5">
+                        {isMyMachine ? (
+                          <span className="text-[#007AFF] font-semibold">Your Slot</span>
+                        ) : activeBooking ? (
+                          <span className="text-[#FF9500] font-medium">In Use</span>
+                        ) : (
+                          <span className="text-[#34C759] font-medium">Available</span>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="pt-2 border-t border-[rgba(0,0,0,0.04)]">
+                <h3 className="text-[15px] font-semibold text-[#1D1D1F] mb-3">
+                  2. Choose Today's Slot ({hostelConfig.laundry_slot_minutes} mins)
+                </h3>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[12px]">
+                  {[
+                    '08:00 AM - 08:45 AM',
+                    '08:45 AM - 09:30 AM',
+                    '09:30 AM - 10:15 AM',
+                    '10:15 AM - 11:00 AM',
+                    '11:00 AM - 11:45 AM',
+                    '04:00 PM - 04:45 PM',
+                    '04:45 PM - 05:30 PM',
+                    '05:30 PM - 06:15 PM',
+                    '06:15 PM - 07:00 PM'
+                  ].map(slot => {
+                    const isTaken = laundryBookings.some(
+                      b => b.machineId === selectedMachineId && b.slotTime === slot && b.status !== 'cancelled'
+                    );
+                    const isChosen = selectedSlotTime === slot;
+
+                    return (
+                      <button
+                        key={slot}
+                        type="button"
+                        disabled={isTaken}
+                        onClick={() => setSelectedSlotTime(slot)}
+                        className={`p-2.5 rounded-xl border font-mono font-medium text-center transition-all ${
+                          isTaken
+                            ? 'bg-[#F5F5F7] text-[#86868B] border-transparent line-through cursor-not-allowed opacity-50'
+                            : isChosen
+                            ? 'bg-[#007AFF] text-white border-[#007AFF] shadow-sm font-semibold'
+                            : 'bg-white text-[#1D1D1F] border-black/[0.08] hover:border-[#007AFF]'
+                        }`}
+                      >
+                        {slot}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  bookLaundrySlot({
+                    studentId: currentUser.id,
+                    studentName: currentUser.name,
+                    roomNumber: currentUser.roomNumber || '101',
+                    machineId: selectedMachineId,
+                    slotTime: selectedSlotTime,
+                    date: new Date().toISOString().slice(0, 10),
+                    status: 'booked'
+                  });
+                  setLaundrySuccessMsg(`✓ Machine #${selectedMachineId} successfully reserved for ${selectedSlotTime}!`);
+                }}
+                className="w-full py-3.5 rounded-full bg-[#007AFF] hover:bg-[#0077ED] text-white font-semibold text-[14px] shadow-sm transition-all flex items-center justify-center gap-2 apple-press"
+              >
+                <Check className="w-4 h-4" />
+                <span>Confirm Reservation for Machine #{selectedMachineId}</span>
+              </button>
+            </div>
+
+            {/* Right 1 Col: Active Bookings & Rules */}
+            <div className="space-y-6">
+              <div className="bg-white rounded-2xl p-5 border border-[rgba(0,0,0,0.06)] shadow-apple space-y-4">
+                <h3 className="text-[15px] font-semibold text-[#1D1D1F]">
+                  My Laundry Bookings
+                </h3>
+
+                <div className="space-y-3">
+                  {laundryBookings
+                    .filter(b => b.studentId === currentUser.id || b.studentName === currentUser.name)
+                    .map(b => (
+                      <div key={b.id} className="p-3.5 rounded-xl bg-[#F5F5F7] border border-black/[0.04] space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="font-bold text-[13px] text-[#1D1D1F]">
+                            Machine #{b.machineId}
+                          </span>
+                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase ${
+                            b.status === 'in_progress' ? 'bg-[#FF9500]/10 text-[#FF9500]' :
+                            b.status === 'booked' ? 'bg-[#34C759]/10 text-[#34C759]' :
+                            'bg-gray-200 text-gray-700'
+                          }`}>
+                            {b.status.replace('_', ' ')}
+                          </span>
+                        </div>
+                        <p className="text-[12px] font-mono text-[#86868B] tabular-nums">
+                          {b.slotTime} • {b.date}
+                        </p>
+                        {b.status === 'booked' && (
+                          <button
+                            type="button"
+                            onClick={() => cancelLaundryBooking(b.id)}
+                            className="text-[11px] font-semibold text-[#FF3B30] hover:underline"
+                          >
+                            Cancel Slot
+                          </button>
+                        )}
+                      </div>
+                    ))}
+
+                  {laundryBookings.filter(b => b.studentId === currentUser.id).length === 0 && (
+                    <p className="text-[12px] text-[#86868B] text-center py-4">
+                      No active bookings. Choose a slot on the left.
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {/* Guidelines Card */}
+              <div className="p-4 rounded-2xl bg-[#F5F5F7] border border-black/[0.04] space-y-2 text-[12px] text-[#86868B]">
+                <span className="font-semibold text-[#1D1D1F] block">
+                  Laundry Guidelines
+                </span>
+                <ul className="list-disc pl-4 space-y-1">
+                  <li>Please collect washed clothes promptly within 10 minutes of cycle completion.</li>
+                  <li>Use liquid detergent pods to avoid clogging automated dispenser trays.</li>
+                  <li>Max 2 slot bookings per week per resident.</li>
+                </ul>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* TAB 9: CAMPUS P2P MARKETPLACE                                             */}
+      {/* ========================================================================= */}
+      {activeTab === 'marketplace' && (
+        <div className="space-y-6">
+          {/* Header Card */}
+          <div className="bg-white rounded-2xl p-6 border border-[rgba(0,0,0,0.06)] shadow-apple flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 rounded-2xl bg-[#34C759]/10 text-[#34C759] flex items-center justify-center">
+                <ShoppingBag className="w-6 h-6 stroke-[1.75]" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <h2 className="text-[18px] font-bold text-[#1D1D1F] tracking-tight">
+                    Campus P2P Student Marketplace
+                  </h2>
+                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#34C759]/10 text-[#34C759]">
+                    Verified Residents Only
+                  </span>
+                </div>
+                <p className="text-[13px] text-[#86868B]">
+                  Buy & sell study books, engineering graphics kits, electric kettles, and cycles inside campus.
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowPostItemModal(true)}
+              className="px-5 h-11 rounded-full bg-[#34C759] hover:bg-[#2FB34F] text-white font-semibold text-[13px] flex items-center gap-2 shadow-sm transition-all apple-press"
+            >
+              <Plus className="w-4 h-4" />
+              <span>List Item for Sale</span>
+            </button>
+          </div>
+
+          {/* Category Filter Pills */}
+          <div className="flex flex-wrap items-center gap-2">
+            {['All', 'Books & Notes', 'Electronics', 'Hostel Essentials', 'Cycles & Travel'].map(cat => (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setMarketCategoryFilter(cat)}
+                className={`px-3.5 py-1.5 rounded-full text-[12px] font-medium transition-all ${
+                  marketCategoryFilter === cat
+                    ? 'bg-[#1D1D1F] text-white shadow-xs font-semibold'
+                    : 'bg-white text-[#1D1D1F] border border-black/[0.06] hover:bg-black/5'
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+
+          {/* Items Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {marketplaceItems
+              .filter(item => marketCategoryFilter === 'All' || item.category === marketCategoryFilter)
+              .map(item => {
+                const isSold = item.status === 'sold';
+                const isSeller = item.sellerId === currentUser.id;
+
+                return (
+                  <div
+                    key={item.id}
+                    className="bg-white rounded-2xl border border-[rgba(0,0,0,0.06)] shadow-apple overflow-hidden flex flex-col justify-between"
+                  >
+                    <div>
+                      {/* Item Image */}
+                      {item.imageUrl && (
+                        <div className="h-44 w-full bg-[#F5F5F7] overflow-hidden relative">
+                          <img
+                            src={item.imageUrl}
+                            alt={item.title}
+                            className="w-full h-full object-cover"
+                          />
+                          <span className="absolute top-3 right-3 px-2 py-0.5 rounded-full text-[10px] font-bold bg-black/60 text-white backdrop-blur-md">
+                            {item.condition}
+                          </span>
+                        </div>
+                      )}
+
+                      <div className="p-5 space-y-2.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <h3 className="text-[15px] font-bold text-[#1D1D1F] leading-snug">
+                            {item.title}
+                          </h3>
+                          <span className="text-[17px] font-bold text-[#34C759] tabular-nums shrink-0">
+                            ₹{item.price.toLocaleString()}
+                          </span>
+                        </div>
+
+                        <p className="text-[12px] text-[#86868B] line-clamp-2 leading-relaxed">
+                          {item.description}
+                        </p>
+
+                        <div className="pt-2 border-t border-[rgba(0,0,0,0.04)] text-[11px] text-[#86868B] space-y-0.5">
+                          <div>Seller: <strong className="text-[#1D1D1F]">{item.sellerName}</strong></div>
+                          <div>Location: <strong>{item.sellerRoom}</strong></div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="p-4 pt-0">
+                      {isSold ? (
+                        <div className="w-full py-2 rounded-xl bg-gray-100 text-gray-500 font-semibold text-[12px] text-center">
+                          Item Sold
+                        </div>
+                      ) : isSeller ? (
+                        <div className="w-full py-2 rounded-xl bg-[#007AFF]/10 text-[#007AFF] font-semibold text-[12px] text-center">
+                          Your Active Listing
+                        </div>
+                      ) : (
+                        <a
+                          href={`https://wa.me/${item.sellerPhone.replace(/[^0-9]/g, '')}?text=Hi%20${encodeURIComponent(item.sellerName)},%20I%20saw%20your%20listing%20"${encodeURIComponent(item.title)}"%20for%20₹${item.price}%20on%20HostelVoice.`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="w-full py-2.5 rounded-xl bg-[#34C759] hover:bg-[#2FB34F] text-white font-semibold text-[12px] flex items-center justify-center gap-1.5 transition-all shadow-xs"
+                        >
+                          <Phone className="w-3.5 h-3.5" />
+                          <span>Contact Seller (WhatsApp / Call)</span>
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+          </div>
+        </div>
+      )}
+
+
           </div>
         </div>
       )}
@@ -2495,6 +3019,296 @@ export function StudentPortal() {
           />
         );
       })()}
+
+      {/* ROOMMATE DNA QUIZ MODAL */}
+      {showQuizModal && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-gray-200 space-y-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b pb-3">
+              <div className="flex items-center gap-2">
+                <Sparkles className="w-5 h-5 text-[#0071E3]" />
+                <div>
+                  <h3 className="font-bold text-gray-900 text-base">Roommate DNA Lifestyle Quiz</h3>
+                  <p className="text-xs text-gray-500">60-second questionnaire for roommate compatibility</p>
+                </div>
+              </div>
+              <button onClick={() => setShowQuizModal(false)} className="text-gray-400 hover:text-gray-700 p-1">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="space-y-4 text-xs">
+              {/* Sleep */}
+              <div>
+                <label className="font-bold text-gray-700 block mb-1">Sleep Schedule:</label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setLocalQuizAnswers((prev: any) => ({ ...prev, sleepSchedule: 'night_owl' }))}
+                    className={`p-2.5 rounded-xl border text-center transition-all ${
+                      localQuizAnswers.sleepSchedule === 'night_owl'
+                        ? 'bg-[#007AFF] text-white font-bold'
+                        : 'bg-gray-50 text-gray-700'
+                    }`}
+                  >
+                    🌙 Night Owl (Late Night)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLocalQuizAnswers((prev: any) => ({ ...prev, sleepSchedule: 'early_riser' }))}
+                    className={`p-2.5 rounded-xl border text-center transition-all ${
+                      localQuizAnswers.sleepSchedule === 'early_riser'
+                        ? 'bg-[#007AFF] text-white font-bold'
+                        : 'bg-gray-50 text-gray-700'
+                    }`}
+                  >
+                    ☀️ Early Bird (Morning Person)
+                  </button>
+                </div>
+              </div>
+
+              {/* Study */}
+              <div>
+                <label className="font-bold text-gray-700 block mb-1">Study Environment:</label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setLocalQuizAnswers((prev: any) => ({ ...prev, studyEnvironment: 'silence' }))}
+                    className={`p-2.5 rounded-xl border text-center transition-all ${
+                      localQuizAnswers.studyEnvironment === 'silence'
+                        ? 'bg-[#007AFF] text-white font-bold'
+                        : 'bg-gray-50 text-gray-700'
+                    }`}
+                  >
+                    🤫 Absolute Silence
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLocalQuizAnswers((prev: any) => ({ ...prev, studyEnvironment: 'light_music' }))}
+                    className={`p-2.5 rounded-xl border text-center transition-all ${
+                      localQuizAnswers.studyEnvironment === 'light_music'
+                        ? 'bg-[#007AFF] text-white font-bold'
+                        : 'bg-gray-50 text-gray-700'
+                    }`}
+                  >
+                    🎧 Music / Lo-Fi OK
+                  </button>
+                </div>
+              </div>
+
+              {/* AC */}
+              <div>
+                <label className="font-bold text-gray-700 block mb-1">Temperature Preference:</label>
+                <div className="grid grid-cols-3 gap-2">
+                  {(['cool', 'moderate', 'fan_only'] as const).map(pref => (
+                    <button
+                      key={pref}
+                      type="button"
+                      onClick={() => setLocalQuizAnswers((prev: any) => ({ ...prev, acPreference: pref }))}
+                      className={`p-2 rounded-xl border text-center capitalize transition-all ${
+                        localQuizAnswers.acPreference === pref
+                          ? 'bg-[#007AFF] text-white font-bold'
+                          : 'bg-gray-50 text-gray-700'
+                      }`}
+                    >
+                      {pref === 'cool' ? '❄️ Cool 20°C' : pref === 'moderate' ? '🍃 Mild 24°C' : '🌀 Fan Only'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Cleanliness */}
+              <div>
+                <div className="flex justify-between items-center mb-1">
+                  <label className="font-bold text-gray-700">Cleanliness Standard:</label>
+                  <span className="font-bold text-[#007AFF]">{localQuizAnswers.cleanlinessRating || 4}/5</span>
+                </div>
+                <div className="flex gap-1.5">
+                  {[1, 2, 3, 4, 5].map(r => (
+                    <button
+                      key={r}
+                      type="button"
+                      onClick={() => setLocalQuizAnswers((prev: any) => ({ ...prev, cleanlinessRating: r }))}
+                      className={`flex-1 py-2 rounded-xl text-sm font-bold ${
+                        (localQuizAnswers.cleanlinessRating || 4) >= r
+                          ? 'bg-[#007AFF] text-white'
+                          : 'bg-gray-100 text-gray-400'
+                      }`}
+                    >
+                      ★
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-3 border-t">
+                <button
+                  type="button"
+                  onClick={() => setShowQuizModal(false)}
+                  className="px-4 py-2 rounded-xl text-gray-600 hover:bg-gray-100 font-semibold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    saveRoommateQuiz(currentUser.id, localQuizAnswers);
+                    setShowQuizModal(false);
+                    alert('✓ Roommate DNA answers updated successfully!');
+                  }}
+                  className="px-5 py-2 rounded-xl bg-[#007AFF] text-white font-bold shadow-sm"
+                >
+                  Save & Update Match
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* POST MARKETPLACE ITEM MODAL */}
+      {showPostItemModal && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-gray-200 space-y-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b pb-3">
+              <div className="flex items-center gap-2">
+                <ShoppingBag className="w-5 h-5 text-[#34C759]" />
+                <div>
+                  <h3 className="font-bold text-gray-900 text-base">List Item on P2P Marketplace</h3>
+                  <p className="text-xs text-gray-500">Sell used books, drafters, kettles, and cycles to residents</p>
+                </div>
+              </div>
+              <button onClick={() => setShowPostItemModal(false)} className="text-gray-400 hover:text-gray-700 p-1">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                addMarketplaceItem({
+                  title: newPostTitle,
+                  description: newPostDesc,
+                  price: parseInt(newPostPrice, 10) || 500,
+                  category: newPostCategory,
+                  condition: newPostCondition,
+                  sellerId: currentUser.id,
+                  sellerName: currentUser.name,
+                  sellerRoom: `Room ${currentUser.roomNumber || '101'} • ${currentUser.block || 'Block-A'}`,
+                  sellerPhone: newPostPhone,
+                  imageUrl: newPostCategory === 'Books & Notes' 
+                    ? 'https://images.unsplash.com/photo-1497633762265-9d179a990aa6?w=400&auto=format&fit=crop&q=80'
+                    : newPostCategory === 'Electronics'
+                    ? 'https://images.unsplash.com/photo-1544816155-12df9643f363?w=400&auto=format&fit=crop&q=80'
+                    : newPostCategory === 'Cycles & Travel'
+                    ? 'https://images.unsplash.com/photo-1485965120184-e220f721d03e?w=400&auto=format&fit=crop&q=80'
+                    : 'https://images.unsplash.com/photo-1581291518857-4e27b48ff24e?w=400&auto=format&fit=crop&q=80'
+                });
+                setShowPostItemModal(false);
+                setNewPostTitle('');
+                setNewPostDesc('');
+                setNewPostPrice('');
+                alert('✓ Item successfully listed on Campus Marketplace!');
+              }}
+              className="space-y-3 text-xs"
+            >
+              <div>
+                <label className="font-bold text-gray-700 block mb-1">Item Title:</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Engineering Graphics Mini Drafter"
+                  value={newPostTitle}
+                  onChange={e => setNewPostTitle(e.target.value)}
+                  className="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-[#34C759]"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="font-bold text-gray-700 block mb-1">Category:</label>
+                  <select
+                    value={newPostCategory}
+                    onChange={e => setNewPostCategory(e.target.value as any)}
+                    className="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-[#34C759]"
+                  >
+                    <option value="Books & Notes">Books & Notes</option>
+                    <option value="Electronics">Electronics</option>
+                    <option value="Hostel Essentials">Hostel Essentials</option>
+                    <option value="Cycles & Travel">Cycles & Travel</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="font-bold text-gray-700 block mb-1">Condition:</label>
+                  <select
+                    value={newPostCondition}
+                    onChange={e => setNewPostCondition(e.target.value as any)}
+                    className="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-[#34C759]"
+                  >
+                    <option value="Like New">Like New</option>
+                    <option value="Gently Used">Gently Used</option>
+                    <option value="Functional">Functional</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="font-bold text-gray-700 block mb-1">Price (₹):</label>
+                  <input
+                    type="number"
+                    required
+                    min={10}
+                    placeholder="e.g. 450"
+                    value={newPostPrice}
+                    onChange={e => setNewPostPrice(e.target.value)}
+                    className="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm font-mono focus:ring-2 focus:ring-[#34C759]"
+                  />
+                </div>
+                <div>
+                  <label className="font-bold text-gray-700 block mb-1">Contact Phone (WhatsApp):</label>
+                  <input
+                    type="tel"
+                    required
+                    value={newPostPhone}
+                    onChange={e => setNewPostPhone(e.target.value)}
+                    className="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm font-mono focus:ring-2 focus:ring-[#34C759]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="font-bold text-gray-700 block mb-1">Description:</label>
+                <textarea
+                  rows={3}
+                  required
+                  placeholder="Mention working condition, accessories included, reason for selling..."
+                  value={newPostDesc}
+                  onChange={e => setNewPostDesc(e.target.value)}
+                  className="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-[#34C759]"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2 border-t">
+                <button
+                  type="button"
+                  onClick={() => setShowPostItemModal(false)}
+                  className="px-4 py-2 rounded-xl text-gray-600 hover:bg-gray-100 font-semibold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 rounded-xl bg-[#34C759] hover:bg-[#2FB34F] text-white font-bold shadow-sm"
+                >
+                  Post Item Now
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
