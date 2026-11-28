@@ -441,9 +441,6 @@ export function MessInchargePortal() {
                 <h3 className="text-[16px] font-semibold text-[#1D1D1F] mt-3 tracking-tight group-hover:text-[#FF3B30] transition-colors">
                   Food Complaints & SLA
                 </h3>
-                <p className="text-[12px] text-[#86868B] mt-1 line-clamp-2">
-                  Inspect direct student grievances regarding meal taste, undercooked items, dal consistency, and hygiene.
-                </p>
                 <div className="mt-3 flex items-center gap-2">
                   <span className="text-[10px] bg-[#FF3B30]/10 text-[#FF3B30] px-2 py-0.5 rounded-full font-medium tabular-nums">
                     {complaints.filter(c => c.category === 'mess_food' && c.isBreached).length} Breached SLA
@@ -473,9 +470,6 @@ export function MessInchargePortal() {
                 <h3 className="text-[16px] font-semibold text-[#1D1D1F] mt-3 tracking-tight group-hover:text-[#FF9500] transition-colors">
                   7-Day Menu & Diet Plan
                 </h3>
-                <p className="text-[12px] text-[#86868B] mt-1 line-clamp-2">
-                  Design breakfast, lunch, snacks, and dinner with calories, protein targets, and dietary tags.
-                </p>
                 <div className="mt-3 flex items-center gap-2">
                   <span className="text-[10px] bg-[#E8E8ED] text-[#1D1D1F] px-2 py-0.5 rounded-full font-medium">
                     7 Days Configured • 4 Meals/Day
@@ -505,9 +499,6 @@ export function MessInchargePortal() {
                 <h3 className="text-[16px] font-semibold text-[#1D1D1F] mt-3 tracking-tight group-hover:text-[#007AFF] transition-colors">
                   Grocery Permissions (Warden)
                 </h3>
-                <p className="text-[12px] text-[#86868B] mt-1 line-clamp-2">
-                  Submit procurement indents for bulk grains, pulses, dairy, and spices directly to Chief Warden for financial approval.
-                </p>
                 <div className="mt-3 flex items-center gap-2">
                   <span className="text-[10px] bg-[#007AFF]/10 text-[#007AFF] px-2 py-0.5 rounded-full font-medium tabular-nums">
                     {groceries.filter(g => g.status === 'pending_warden_approval').length} Awaiting Approval
@@ -537,9 +528,6 @@ export function MessInchargePortal() {
                 <h3 className="text-[16px] font-semibold text-[#1D1D1F] mt-3 tracking-tight group-hover:text-[#34C759] transition-colors">
                   Kitchen Staff Duty Roster
                 </h3>
-                <p className="text-[12px] text-[#86868B] mt-1 line-clamp-2">
-                  Shift scheduling for Head Chefs, Assistant Cooks, Choppers, and Dishwashers across Morning & Evening kitchen shifts.
-                </p>
                 <div className="mt-3 flex items-center gap-2">
                   <span className="text-[10px] bg-[#34C759]/10 text-[#34C759] px-2 py-0.5 rounded-full font-medium">
                     {dutyMembers.filter(d => d.status === 'on_duty').length} Staff Currently Active
@@ -569,9 +557,6 @@ export function MessInchargePortal() {
                 <h3 className="text-[16px] font-semibold text-[#1D1D1F] mt-3 tracking-tight group-hover:text-[#AF52DE] transition-colors">
                   Democratic AI Polls & Advisory
                 </h3>
-                <p className="text-[12px] text-[#86868B] mt-1 line-clamp-2">
-                  Automatic student menu voting aggregation, instant adoption into the live menu, and AI recipe advisory.
-                </p>
                 <div className="mt-3 flex items-center gap-2">
                   <span className="text-[10px] bg-[#AF52DE]/10 text-[#AF52DE] px-2 py-0.5 rounded-full font-medium">
                     {menuPolls.length} Active Polls
@@ -601,9 +586,6 @@ export function MessInchargePortal() {
                 <h3 className="text-[16px] font-semibold text-[#1D1D1F] mt-3 tracking-tight group-hover:text-[#007AFF] transition-colors">
                   Food Quality Inspection
                 </h3>
-                <p className="text-[12px] text-[#86868B] mt-1 line-clamp-2">
-                  Formal daily inspection logging: oil quality score, vegetable freshness, core food temperature, and sample retention.
-                </p>
                 <div className="mt-3 flex items-center gap-2">
                   <span className="text-[10px] bg-[#34C759]/10 text-[#34C759] px-2 py-0.5 rounded-full font-medium">
                     Daily Safety Compliance

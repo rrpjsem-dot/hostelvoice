@@ -251,9 +251,6 @@ export function SecurityGuardPortal() {
                 <h3 className="text-[16px] font-semibold text-[#1D1D1F] mt-3 tracking-tight group-hover:text-[#FF9500] transition-colors">
                   Instant Pass Code Clearance
                 </h3>
-                <p className="text-[12px] text-[#86868B] mt-1 line-clamp-2">
-                  Type numeric code (e.g. 8841) announced by resident for instantaneous 1-click departure OUT or arrival IN timestamp.
-                </p>
                 <div className="mt-3 flex items-center gap-2">
                   <span className="text-[10px] bg-[#E8E8ED] text-[#1D1D1F] px-2 py-0.5 rounded-full font-medium">
                     1-Click Fast Gate Timestamping
@@ -283,9 +280,6 @@ export function SecurityGuardPortal() {
                 <h3 className="text-[16px] font-semibold text-[#1D1D1F] mt-3 tracking-tight group-hover:text-[#007AFF] transition-colors">
                   Registered Outpasses Directory
                 </h3>
-                <p className="text-[12px] text-[#86868B] mt-1 line-clamp-2">
-                  Complete scannable student list with age 21+ compliance badges, room numbers, destinations, and gate verification.
-                </p>
                 <div className="mt-3 flex items-center gap-2">
                   <span className="text-[10px] bg-[#34C759]/10 text-[#34C759] px-2 py-0.5 rounded-full font-medium tabular-nums">
                     {currentlyOutCount} Students Outside Campus
@@ -315,9 +309,6 @@ export function SecurityGuardPortal() {
                 <h3 className="text-[16px] font-semibold text-[#1D1D1F] mt-3 tracking-tight group-hover:text-[#34C759] transition-colors">
                   Gate Satellite Telemetry
                 </h3>
-                <p className="text-[12px] text-[#86868B] mt-1 line-clamp-2">
-                  Continuous GPS satellite telemetry stream from Main Gate terminal with geofence audit compliance.
-                </p>
                 <div className="mt-3 flex items-center gap-2">
                   <span className="text-[10px] bg-[#34C759]/10 text-[#34C759] px-2 py-0.5 rounded-full font-medium">
                     100% Perimeter Security Active

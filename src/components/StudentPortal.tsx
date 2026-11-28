@@ -521,9 +521,6 @@ export function StudentPortal() {
                 <h3 className="text-[16px] font-semibold text-[#1D1D1F] mt-3 tracking-tight group-hover:text-[#007AFF] transition-colors">
                   Room Details & Geyser
                 </h3>
-                <p className="text-[12px] text-[#86868B] mt-1 line-clamp-2">
-                  Floor 3, Block-A • 2-Bed Capacity. Real-time 18°C hot water status and housekeeping requests.
-                </p>
                 <div className="mt-3 flex items-center gap-2">
                   <span className="text-[10px] bg-[#FF3B30]/10 text-[#FF3B30] px-2 py-0.5 rounded-full font-medium">
                     Geyser Tripping
@@ -556,9 +553,6 @@ export function StudentPortal() {
                 <h3 className="text-[16px] font-semibold text-[#1D1D1F] mt-3 tracking-tight group-hover:text-[#FF3B30] transition-colors">
                   Complaints & SLA
                 </h3>
-                <p className="text-[12px] text-[#86868B] mt-1 line-clamp-2">
-                  Direct routing to Incharges with live countdown timers and transparent escalation.
-                </p>
                 <div className="mt-3 flex items-center gap-2">
                   <span className="text-[10px] bg-[#007AFF]/10 text-[#007AFF] px-2 py-0.5 rounded-full font-medium">
                     Water Incharge
@@ -591,9 +585,6 @@ export function StudentPortal() {
                 <h3 className="text-[16px] font-semibold text-[#1D1D1F] mt-3 tracking-tight group-hover:text-[#FF9500] transition-colors">
                   Mess & Diet Menu
                 </h3>
-                <p className="text-[12px] text-[#86868B] mt-1 line-clamp-2">
-                  Weekly meals schedule, single-tap meal opt-out, and democratic menu voting polls.
-                </p>
                 <div className="mt-3 flex items-center gap-2">
                   <span className="text-[10px] bg-[#34C759]/10 text-[#34C759] px-2 py-0.5 rounded-full font-medium">
                     ✓ Opt-Out Active
@@ -626,9 +617,6 @@ export function StudentPortal() {
                 <h3 className="text-[16px] font-semibold text-[#1D1D1F] mt-3 tracking-tight group-hover:text-[#34C759] transition-colors">
                   Hostel Fees & Receipts
                 </h3>
-                <p className="text-[12px] text-[#86868B] mt-1 line-clamp-2">
-                  Transparent itemized breakdown of rent, mess advance, caution deposit & PDF receipts.
-                </p>
                 <div className="mt-3 flex items-center gap-2">
                   <span className="text-[11px] font-bold text-[#1D1D1F] tabular-nums">
                     ₹{myFee?.paidAmount.toLocaleString() || '0'} / ₹{myFee?.totalAmount.toLocaleString() || '37,000'}
@@ -663,11 +651,6 @@ export function StudentPortal() {
                 <h3 className="text-[16px] font-semibold text-[#1D1D1F] mt-3 tracking-tight group-hover:text-[#007AFF] transition-colors">
                   Instant Gate Outpass
                 </h3>
-                <p className="text-[12px] text-[#86868B] mt-1 line-clamp-2">
-                  {hostelConfig.instant_21_outpass_enabled 
-                    ? 'One-tap 10-second pass generator with live GPS geofence verification and scannable QR.'
-                    : 'Submit digital outpass request. Warden approval required before curfew.'}
-                </p>
                 <div className="mt-3 flex items-center gap-2">
                   <span className="text-[10px] bg-[#34C759]/10 text-[#34C759] px-2 py-0.5 rounded-full font-medium">
                     {myActivePass ? `Active: ${myActivePass.passCode}` : 'Instant Issuance'}
@@ -697,9 +680,6 @@ export function StudentPortal() {
                 <h3 className="text-[16px] font-semibold text-[#1D1D1F] mt-3 tracking-tight group-hover:text-[#AF52DE] transition-colors">
                   Notices & Circulars
                 </h3>
-                <p className="text-[12px] text-[#86868B] mt-1 line-clamp-2">
-                  Official hostel directives, maintenance schedules, and Warden announcements with unread alerts.
-                </p>
                 <div className="mt-3 flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-full bg-[#007AFF]"></span>
                   <span className="text-[11px] text-[#1D1D1F] font-medium">
@@ -730,9 +710,6 @@ export function StudentPortal() {
                 <h3 className="text-[16px] font-semibold text-[#1D1D1F] mt-3 tracking-tight group-hover:text-[#007AFF] transition-colors">
                   Virtual Digital ID
                 </h3>
-                <p className="text-[12px] text-[#86868B] mt-1 line-clamp-2">
-                  Apple Wallet-style resident card with QR code, emergency contacts, and 21+ compliance badge.
-                </p>
                 <div className="mt-3 flex items-center gap-2">
                   <span className="text-[10px] bg-[#E8E8ED] text-[#1D1D1F] px-2 py-0.5 rounded-full font-mono font-medium tabular-nums">
                     {currentUser.loginId}
@@ -766,9 +743,6 @@ export function StudentPortal() {
                   <h3 className="text-[16px] font-semibold text-[#1D1D1F] mt-3 tracking-tight group-hover:text-[#007AFF] transition-colors">
                     Laundry Slot Booking
                   </h3>
-                  <p className="text-[12px] text-[#86868B] mt-1 line-clamp-2">
-                    Basement laundry room with automated machines and {hostelConfig.laundry_slot_minutes}-minute cycle booking.
-                  </p>
                   <div className="mt-3 flex items-center gap-2">
                     <span className="text-[10px] bg-[#34C759]/10 text-[#34C759] px-2 py-0.5 rounded-full font-medium">
                       Slots Available Today
@@ -800,9 +774,6 @@ export function StudentPortal() {
                   <h3 className="text-[16px] font-semibold text-[#1D1D1F] mt-3 tracking-tight group-hover:text-[#34C759] transition-colors">
                     Campus P2P Marketplace
                   </h3>
-                  <p className="text-[12px] text-[#86868B] mt-1 line-clamp-2">
-                    Buy & sell study handbooks, engineering drafters, electric kettles, and cycles inside campus.
-                  </p>
                   <div className="mt-3 flex items-center gap-2">
                     <span className="text-[10px] bg-[#34C759]/10 text-[#34C759] px-2 py-0.5 rounded-full font-medium tabular-nums">
                       {marketplaceItems.filter(i => i.status === 'available').length} Active Items

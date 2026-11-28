@@ -236,9 +236,6 @@ export function CleaningInchargePortal() {
                 <h3 className="text-[16px] font-semibold text-[#1D1D1F] mt-3 tracking-tight group-hover:text-[#007AFF] transition-colors">
                   Room Cleaning Requests
                 </h3>
-                <p className="text-[12px] text-[#86868B] mt-1 line-clamp-2">
-                  Inspect scheduled student time slots, assign staff cleaners, track in-progress sweeps, and verify GPS room clearance.
-                </p>
                 <div className="mt-3 flex items-center gap-2">
                   <span className="text-[10px] bg-[#E8E8ED] text-[#1D1D1F] px-2 py-0.5 rounded-full font-medium tabular-nums">
                     {cleaningRequests.length} Total Requests Logged
@@ -270,9 +267,6 @@ export function CleaningInchargePortal() {
                 <h3 className="text-[16px] font-semibold text-[#1D1D1F] mt-3 tracking-tight group-hover:text-[#FF3B30] transition-colors">
                   Cleanliness Grievances & SLA
                 </h3>
-                <p className="text-[12px] text-[#86868B] mt-1 line-clamp-2">
-                  Urgent student hygiene tickets for unswept floors, dirty washrooms, and corridor dusting with fast SLA resolution.
-                </p>
                 <div className="mt-3 flex items-center gap-2">
                   <span className="text-[10px] bg-[#FF3B30]/10 text-[#FF3B30] px-2 py-0.5 rounded-full font-medium tabular-nums">
                     {cleaningComplaints.filter(c => c.isBreached).length} Breached SLA
@@ -302,9 +296,6 @@ export function CleaningInchargePortal() {
                 <h3 className="text-[16px] font-semibold text-[#1D1D1F] mt-3 tracking-tight group-hover:text-[#34C759] transition-colors">
                   Sanitation Fleet Telemetry
                 </h3>
-                <p className="text-[12px] text-[#86868B] mt-1 line-clamp-2">
-                  Real-time GPS geofencing telemetry across hostel blocks, daily cleaner attendance roster, and completed sanitations.
-                </p>
                 <div className="mt-3 flex items-center gap-2">
                   <span className="text-[10px] bg-[#34C759]/10 text-[#34C759] px-2 py-0.5 rounded-full font-medium tabular-nums">
                     {completedRequests.length} Rooms Cleaned Today

@@ -244,9 +244,6 @@ export function MaintenanceInchargePortal() {
                 <h3 className="text-[16px] font-semibold text-[#1D1D1F] mt-3 tracking-tight group-hover:text-[#FF9500] transition-colors">
                   Geysers & Hot Water Grid
                 </h3>
-                <p className="text-[12px] text-[#86868B] mt-1 line-clamp-2">
-                  Inspect individual block & floor water heaters, monitor live temperatures, and toggle operational/heating/maintenance.
-                </p>
                 <div className="mt-3 flex items-center gap-2">
                   <span className="text-[10px] bg-[#E8E8ED] text-[#1D1D1F] px-2 py-0.5 rounded-full font-medium tabular-nums">
                     {hotWaterStatus.length} Geyser Units Online
@@ -278,9 +275,6 @@ export function MaintenanceInchargePortal() {
                 <h3 className="text-[16px] font-semibold text-[#1D1D1F] mt-3 tracking-tight group-hover:text-[#FF3B30] transition-colors">
                   Maintenance Complaints & SLA
                 </h3>
-                <p className="text-[12px] text-[#86868B] mt-1 line-clamp-2">
-                  Direct student grievance pipeline for cold water, plumbing leaks, electrical MCB trips with AI repair note drafter.
-                </p>
                 <div className="mt-3 flex items-center gap-2">
                   <span className="text-[10px] bg-[#FF3B30]/10 text-[#FF3B30] px-2 py-0.5 rounded-full font-medium tabular-nums">
                     {maintComplaints.filter(c => c.isBreached).length} Breached SLA
@@ -310,9 +304,6 @@ export function MaintenanceInchargePortal() {
                 <h3 className="text-[16px] font-semibold text-[#1D1D1F] mt-3 tracking-tight group-hover:text-[#007AFF] transition-colors">
                   Substation & Pump Telemetry
                 </h3>
-                <p className="text-[12px] text-[#86868B] mt-1 line-clamp-2">
-                  Real-time GPS geofencing telemetry across pump stations, electrical transformer loads, and morning/evening heating timers.
-                </p>
                 <div className="mt-3 flex items-center gap-2">
                   <span className="text-[10px] bg-[#34C759]/10 text-[#34C759] px-2 py-0.5 rounded-full font-medium">
                     Heating Timers Synced

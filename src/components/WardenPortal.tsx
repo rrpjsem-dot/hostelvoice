@@ -382,9 +382,6 @@ export function WardenPortal() {
                 <h3 className="text-[16px] font-semibold text-[#1D1D1F] mt-3 tracking-tight group-hover:text-[#007AFF] transition-colors">
                   Units & Rooms Directory
                 </h3>
-                <p className="text-[12px] text-[#86868B] mt-1 line-clamp-2">
-                  Inspect campus wings, block occupancies, bed capacities, and real-time room allotments.
-                </p>
                 <div className="mt-3 flex items-center gap-2">
                   <span className="text-[11px] font-bold text-[#1D1D1F] tabular-nums">
                     {occupiedBeds} Beds Occupied
@@ -419,9 +416,6 @@ export function WardenPortal() {
                 <h3 className="text-[16px] font-semibold text-[#1D1D1F] mt-3 tracking-tight group-hover:text-[#FF9500] transition-colors">
                   Mess & Grocery Requisitions
                 </h3>
-                <p className="text-[12px] text-[#86868B] mt-1 line-clamp-2">
-                  Review kitchen stock purchase indents submitted by the mess head, approve budget, and audit food hygiene.
-                </p>
                 <div className="mt-3 flex items-center gap-2">
                   <span className="text-[10px] bg-[#FF9500]/10 text-[#FF9500] px-2 py-0.5 rounded-full font-medium tabular-nums">
                     Est. ₹{pendingGroceries.reduce((s, g) => s + (g.totalCost || 0), 0).toLocaleString()} Requisitioned
@@ -451,9 +445,6 @@ export function WardenPortal() {
                 <h3 className="text-[16px] font-semibold text-[#1D1D1F] mt-3 tracking-tight group-hover:text-[#007AFF] transition-colors">
                   Incharges & Staff Management
                 </h3>
-                <p className="text-[12px] text-[#86868B] mt-1 line-clamp-2">
-                  Direct department heads across food, water facilities, housekeeping, security, and fee accounts with DOB credential access.
-                </p>
                 <div className="mt-3 flex items-center gap-2">
                   <span className="text-[10px] bg-[#E8E8ED] text-[#1D1D1F] px-2 py-0.5 rounded-full font-medium">
                     5 Departments Active
@@ -483,9 +474,6 @@ export function WardenPortal() {
                 <h3 className="text-[16px] font-semibold text-[#1D1D1F] mt-3 tracking-tight group-hover:text-[#34C759] transition-colors">
                   Students & Allocations
                 </h3>
-                <p className="text-[12px] text-[#86868B] mt-1 line-clamp-2">
-                  Enrolled resident directory, automated WhatsApp / SMS dispatch, and instant room reassignment.
-                </p>
                 <div className="mt-3 flex items-center gap-2">
                   <span className="text-[10px] bg-[#34C759]/10 text-[#34C759] px-2 py-0.5 rounded-full font-medium">
                     100% Resident Profiles Synced
@@ -515,9 +503,6 @@ export function WardenPortal() {
                 <h3 className="text-[16px] font-semibold text-[#1D1D1F] mt-3 tracking-tight group-hover:text-[#007AFF] transition-colors">
                   College SIS Database Sync
                 </h3>
-                <p className="text-[12px] text-[#86868B] mt-1 line-clamp-2">
-                  Real-time bridge with college registrar database to instantly verify eligible hostel entrants and bulk auto-enroll.
-                </p>
                 <div className="mt-3 flex items-center gap-2">
                   <span className="text-[10px] bg-[#007AFF]/10 text-[#007AFF] px-2 py-0.5 rounded-full font-medium">
                     Registrar API Bridge Active
@@ -547,9 +532,6 @@ export function WardenPortal() {
                 <h3 className="text-[16px] font-semibold text-[#1D1D1F] mt-3 tracking-tight group-hover:text-[#AF52DE] transition-colors">
                   AI Register Ingestion
                 </h3>
-                <p className="text-[12px] text-[#86868B] mt-1 line-clamp-2">
-                  Upload physical allotment register images, PDF scans, or Excel sheets to automatically parse and populate rooms.
-                </p>
                 <div className="mt-3 flex items-center gap-2">
                   <span className="text-[10px] bg-[#AF52DE]/10 text-[#AF52DE] px-2 py-0.5 rounded-full font-medium">
                     Gemini AI Vision Ready
@@ -579,9 +561,6 @@ export function WardenPortal() {
                 <h3 className="text-[16px] font-semibold text-[#1D1D1F] mt-3 tracking-tight group-hover:text-[#007AFF] transition-colors">
                   Virtual Resident ID Studio
                 </h3>
-                <p className="text-[12px] text-[#86868B] mt-1 line-clamp-2">
-                  Configure hostel logo, affiliation, digital signature, emergency helpline, and security QR code rules.
-                </p>
                 <div className="mt-3 flex items-center gap-2">
                   <span className="text-[10px] bg-[#E8E8ED] text-[#1D1D1F] px-2 py-0.5 rounded-full font-medium">
                     Live Interactive Studio
@@ -611,9 +590,6 @@ export function WardenPortal() {
                 <h3 className="text-[16px] font-semibold text-[#1D1D1F] mt-3 tracking-tight group-hover:text-[#34C759] transition-colors">
                   Hostel Fees & Accounts
                 </h3>
-                <p className="text-[12px] text-[#86868B] mt-1 line-clamp-2">
-                  High-level accounting oversight of collected rent, mess advances, unpaid balances, and receipts audit.
-                </p>
                 <div className="mt-3 flex items-center gap-2">
                   <span className="text-[11px] font-bold text-[#1D1D1F] tabular-nums">
                     ₹{totalFeeCollected.toLocaleString()}
@@ -648,9 +624,6 @@ export function WardenPortal() {
                 <h3 className="text-[16px] font-semibold text-[#1D1D1F] mt-3 tracking-tight group-hover:text-[#FF3B30] transition-colors">
                   Incharge SLA & Grievances
                 </h3>
-                <p className="text-[12px] text-[#86868B] mt-1 line-clamp-2">
-                  Cross-department grievance dashboard with strict SLA timers, auto-escalation, and AI majority clustering.
-                </p>
                 <div className="mt-3 flex items-center gap-2">
                   <span className="text-[10px] bg-[#FF3B30]/10 text-[#FF3B30] px-2 py-0.5 rounded-full font-medium tabular-nums">
                     {complaints.filter(c => c.status !== 'resolved').length} Open Tickets
@@ -680,9 +653,6 @@ export function WardenPortal() {
                 <h3 className="text-[16px] font-semibold text-[#1D1D1F] mt-3 tracking-tight group-hover:text-[#AF52DE] transition-colors">
                   Hostel Policy & Feature Switchboard
                 </h3>
-                <p className="text-[12px] text-[#86868B] mt-1 line-clamp-2">
-                  Toggle laundry facilities, dietary rules, Sunday voting eligibility, instant 21+ gate pass, and curfew timings.
-                </p>
                 <div className="mt-3 flex items-center gap-2">
                   <span className="text-[10px] bg-[#AF52DE]/10 text-[#AF52DE] px-2 py-0.5 rounded-full font-medium">
                     Curfew: {hostelConfig.curfew_time} • {hostelConfig.dietary_type.replace(/_/g, ' ')}
