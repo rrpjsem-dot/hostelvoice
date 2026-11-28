@@ -258,7 +258,7 @@ export function WardenPortal() {
                 </span>
               </div>
               <p className="text-[#86868B] text-sm mt-1">
-                Chief Rector: <strong className="text-[#1D1D1F]">{hostel.wardenName}</strong> • Password (DOB): <code className="font-mono text-xs bg-[#F2F2F7] px-1.5 py-0.5 rounded text-[#1D1D1F]">{hostel.wardenDob}</code>
+                Chief Rector: <strong className="text-[#1D1D1F]">{hostel.wardenName}</strong>
               </p>
               <p className="text-xs text-[#86868B] mt-0.5">
                 {hostel.campus} • {units.length} Units • {rooms.length} Rooms • <span className="font-semibold text-[#1D1D1F]">{totalBeds} Beds Capacity</span>
@@ -357,7 +357,7 @@ export function WardenPortal() {
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-[18px] font-bold text-[#1D1D1F] tracking-tight">Hostel Administration & Staff Modules</h2>
-              <p className="text-[13px] text-[#86868B]">Tap any administrative module below to inspect live operations or manage workflows.</p>
+              
             </div>
             <span className="text-[11px] font-semibold text-[#007AFF] bg-[#007AFF]/10 px-2.5 py-1 rounded-full border border-[#007AFF]/20">
               10 Active Modules
@@ -1268,7 +1268,7 @@ export function WardenPortal() {
                 </h3>
                 <p className="text-xs text-gray-500">
                   Hostel operations are split under 5 specific departments: <strong>Accounts & Fees</strong>, <strong>Mess & Food Quality</strong>, <strong>Hot Water & Maintenance</strong>, <strong>Housekeeping</strong>, and <strong>Main Gate Security</strong>.
-                  <strong> Each Incharge ID logs in using their Date of Birth (DOB) as password.</strong>
+                  
                 </p>
               </div>
 
@@ -1330,8 +1330,7 @@ export function WardenPortal() {
                   <span>Verified Resident Directory</span>
                 </h3>
                 <p className="text-xs text-gray-500">
-                  Admissions are submitted online by incoming students and verified/approved by the Campus Admission Staff (Accounts Desk). 
-                  <strong> Residents log in using their Student ID and Date of Birth (DOB) as password.</strong>
+                  Active resident roster and room allocations.
                 </p>
               </div>
 
@@ -1350,7 +1349,7 @@ export function WardenPortal() {
                 </div>
                 <h4 className="font-bold text-gray-900 text-base">No Enrolled Residents Yet</h4>
                 <p className="text-xs text-gray-500 max-w-lg mx-auto">
-                  The hostel roster currently has 0 approved residents. Prospective students register for admission online, which routes to the Admission Staff audit queue for 17-point dossier verification and credential dispatch.
+                  No residents currently enrolled.
                 </p>
                 <div className="flex flex-wrap justify-center gap-3 pt-2">
                   <button
@@ -2781,9 +2780,7 @@ BT22IT056, Ananya Nair, 2005-12-19, Unit 3 (Block-C), Room 316, +91 98765 99881,
                 </div>
               </div>
 
-              <div className="p-3 bg-blue-50 rounded-xl border border-blue-100 text-blue-900 font-medium">
-                <strong>Password Policy:</strong> Incharge will log in using <strong>Incharge ID: {incId}</strong> and <strong>Password: {incDob}</strong>.
-              </div>
+
 
               <div className="flex justify-end gap-2 pt-2">
                 <button

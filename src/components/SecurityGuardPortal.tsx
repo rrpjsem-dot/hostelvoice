@@ -226,7 +226,7 @@ export function SecurityGuardPortal() {
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-[18px] font-bold text-[#1D1D1F] tracking-tight">Main Gate & Perimeter Modules</h2>
-              <p className="text-[13px] text-[#86868B]">Tap any checkpoint module below to clear student passes, inspect records, or audit satellite telemetry.</p>
+              
             </div>
             <span className="text-[11px] font-semibold text-[#007AFF] bg-[#007AFF]/10 px-2.5 py-1 rounded-full border border-[#007AFF]/20">
               3 Active Modules

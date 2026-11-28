@@ -847,7 +847,7 @@ export function OnlineAdmissionModal({ isOpen, onClose, onSuccessLogin }: Props)
                     </p>
                     <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-[#FF9500]/15 text-[#FF9500] border border-[#FF9500]/30">
                       <Clock className="w-3.5 h-3.5" />
-                      APPLICATION SUBMITTED • AWAITING ADMISSION STAFF APPROVAL
+                      APPLICATION SUBMITTED • PENDING VERIFICATION
                     </span>
                   </div>
 
@@ -862,14 +862,12 @@ export function OnlineAdmissionModal({ isOpen, onClose, onSuccessLogin }: Props)
                 </div>
 
                 {/* Status Notice */}
-                <div className="p-4 rounded-2xl bg-[#0071E3]/5 border border-[#0071E3]/20 space-y-1.5 text-[12px]">
+                <div className="p-3.5 rounded-2xl bg-[#0071E3]/5 border border-[#0071E3]/20 flex items-center justify-between text-[12px]">
                   <div className="font-semibold text-[#0071E3] flex items-center gap-1.5">
                     <ShieldCheck className="w-4 h-4" />
-                    Routed to Admission Staff (Mr. Satish Chandra • INC-FEES)
+                    <span>Application Submitted • Under Administrative Review</span>
                   </div>
-                  <p className="text-[#86868B] leading-relaxed">
-                    Your 17-point admission application for Room {completedReceipt.allocatedRoom} ({completedReceipt.sharingType}) and fee transaction reference ({completedReceipt.transactionRef}) have been submitted to the Admission Staff queue. Once audited and approved, your resident credentials (Username: STU-{completedReceipt.usn}, Password: Date of Birth) will be dispatched to your email.
-                  </p>
+                  <span className="text-[#86868B] text-[11px]">Accounts & Admission Desk</span>
                 </div>
 
                 {/* Details Grid */}
@@ -949,7 +947,7 @@ export function OnlineAdmissionModal({ isOpen, onClose, onSuccessLogin }: Props)
                   className="w-full sm:w-auto px-8 h-12 rounded-full bg-[#0071E3] hover:bg-[#0077ED] text-white font-semibold text-[15px] flex items-center justify-center gap-2 shadow-md transition-all apple-press"
                 >
                   <CheckCircle2 className="w-5 h-5" />
-                  Done • Awaiting Verification
+                  Close
                 </button>
               </div>
             </div>

@@ -52,7 +52,7 @@ export function FeeInchargePortal() {
 
   const getModuleTitle = (view: string) => {
     switch (view) {
-      case 'queue': return '17-Point Verification Queue';
+      case 'queue': return 'Admission Queue';
       case 'outbox': return 'Dispatched Email Outbox';
       case 'ledger': return 'Fee Ledger & Accounts Audit';
       default: return 'Fee & Accounts Portal';
@@ -137,11 +137,8 @@ export function FeeInchargePortal() {
                   Fee & Accounts Incharge
                 </span>
               </div>
-              <p className="text-[#86868B] text-sm mt-1">
-                Audits 17-point student admission dossiers, validates fee receipts, and dispatches credentials via hostel email.
-              </p>
-              <p className="text-xs text-[#86868B] mt-0.5">
-                Hostel Linked Email: <strong className="text-[#1D1D1F]">fees@hostelvoice.edu</strong> • Password (DOB): <code className="font-mono text-xs bg-[#F2F2F7] px-1.5 py-0.5 rounded text-[#1D1D1F]">{currentUser?.dateOfBirth || '1987-04-12'}</code>
+              <p className="text-[#86868B] text-xs mt-1">
+                Linked Email: <strong className="text-[#1D1D1F]">fees@hostelvoice.edu</strong>
               </p>
             </div>
           </div>
@@ -182,7 +179,7 @@ export function FeeInchargePortal() {
             <p className="mt-1 font-bold text-sm text-[#1D1D1F] tabular-nums">
               {pendingCount} Submissions
             </p>
-            <p className="text-[11px] text-[#86868B] mt-0.5">17-Point Google Docs</p>
+            <p className="text-[11px] text-[#86868B] mt-0.5">Applications</p>
           </div>
 
           <div className="p-3.5 rounded-2xl border border-[rgba(0,0,0,0.06)] bg-[#F5F5F7] text-xs text-[#1D1D1F]">
@@ -240,7 +237,7 @@ export function FeeInchargePortal() {
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-[18px] font-bold text-[#1D1D1F] tracking-tight">Finance & Student Verification Modules</h2>
-              <p className="text-[13px] text-[#86868B]">Tap any financial bureau module below to audit student admissions, email outbox, and fee records.</p>
+              
             </div>
             <span className="text-[11px] font-semibold text-[#34C759] bg-[#34C759]/10 px-2.5 py-1 rounded-full border border-[#34C759]/20">
               3 Active Modules
@@ -248,7 +245,7 @@ export function FeeInchargePortal() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {/* 1. 17-Point Verification Queue */}
+            {/* 1. Admission Queue */}
             <div 
               onClick={() => openModule('queue')}
               className="bg-white rounded-2xl p-5 border border-[rgba(0,0,0,0.06)] shadow-apple hover:shadow-apple-hover transition-all cursor-pointer apple-press flex flex-col justify-between group"
@@ -265,10 +262,10 @@ export function FeeInchargePortal() {
                   </span>
                 </div>
                 <h3 className="text-[16px] font-semibold text-[#1D1D1F] mt-3 tracking-tight group-hover:text-[#007AFF] transition-colors">
-                  17-Point Verification Queue
+                  Admission Queue
                 </h3>
                 <p className="text-[12px] text-[#86868B] mt-1 line-clamp-2">
-                  Inspect 17-point student admission dossiers: fee payment proofs, parental photos, medical affidavits, and bank references.
+                  Review student admissions, fee receipts, and room allocations.
                 </p>
                 <div className="mt-3 flex items-center gap-2">
                   <span className="text-[10px] bg-[#E8E8ED] text-[#1D1D1F] px-2 py-0.5 rounded-full font-medium tabular-nums">
@@ -277,7 +274,7 @@ export function FeeInchargePortal() {
                 </div>
               </div>
               <div className="mt-4 pt-3 border-t border-[rgba(0,0,0,0.04)] flex items-center justify-between text-[12px] font-medium text-[#007AFF]">
-                <span>Audit Verification Queue</span>
+                <span>Open Queue</span>
                 <span className="group-hover:translate-x-1 transition-transform">→</span>
               </div>
             </div>
@@ -300,7 +297,7 @@ export function FeeInchargePortal() {
                   Hostel Linked Email Outbox
                 </h3>
                 <p className="text-[12px] text-[#86868B] mt-1 line-clamp-2">
-                  Audit real-time credential welcome emails, fee receipt PDFs, room allotment confirmations, and WhatsApp link logs.
+                  Credentials, fee receipts, and allocation confirmations.
                 </p>
                 <div className="mt-3 flex items-center gap-2">
                   <span className="text-[10px] bg-[#34C759]/10 text-[#34C759] px-2 py-0.5 rounded-full font-medium">
@@ -309,7 +306,7 @@ export function FeeInchargePortal() {
                 </div>
               </div>
               <div className="mt-4 pt-3 border-t border-[rgba(0,0,0,0.04)] flex items-center justify-between text-[12px] font-medium text-[#AF52DE]">
-                <span>View Email Outbox</span>
+                <span>Open Outbox</span>
                 <span className="group-hover:translate-x-1 transition-transform">→</span>
               </div>
             </div>
@@ -332,7 +329,7 @@ export function FeeInchargePortal() {
                   Fee Ledger & Accounts Audit
                 </h3>
                 <p className="text-[12px] text-[#86868B] mt-1 line-clamp-2">
-                  Reconcile term fees, mess advances, caution deposits, and instant receipt PDF generation with live balance tracking.
+                  Term fees, receipts, and account balances.
                 </p>
                 <div className="mt-3 flex items-center gap-2">
                   <span className="text-[10px] bg-[#34C759]/10 text-[#34C759] px-2 py-0.5 rounded-full font-medium tabular-nums">
@@ -341,7 +338,7 @@ export function FeeInchargePortal() {
                 </div>
               </div>
               <div className="mt-4 pt-3 border-t border-[rgba(0,0,0,0.04)] flex items-center justify-between text-[12px] font-medium text-[#34C759]">
-                <span>Inspect Fee Ledger</span>
+                <span>Open Ledger</span>
                 <span className="group-hover:translate-x-1 transition-transform">→</span>
               </div>
             </div>
@@ -436,7 +433,7 @@ export function FeeInchargePortal() {
             </div>
 
             <div className="text-xs text-gray-500 flex items-center gap-2">
-              <span>Showing: <strong>{googleDocForms.length}</strong> forms submitted by room-allocated students</span>
+              <span>Total: <strong>{googleDocForms.length}</strong> applications</span>
             </div>
           </div>
 
@@ -516,7 +513,7 @@ export function FeeInchargePortal() {
                           ) : isPending ? (
                             <span className="bg-amber-100 text-amber-900 font-bold px-2.5 py-1 rounded-lg text-xs flex items-center gap-1 animate-pulse">
                               <Clock className="w-3.5 h-3.5 text-amber-600" />
-                              <span>Audit Pending (17 Items)</span>
+                              <span>Pending Audit</span>
                             </span>
                           ) : (
                             <span className="bg-gray-100 text-gray-700 font-bold px-2.5 py-1 rounded-lg text-xs">
@@ -532,7 +529,7 @@ export function FeeInchargePortal() {
                             className="bg-slate-900 hover:bg-slate-800 text-white font-bold px-3 py-1.5 rounded-lg text-xs flex items-center gap-1 shadow-xs"
                           >
                             <Eye className="w-3.5 h-3.5" />
-                            <span>Audit 17 Details</span>
+                            <span>Review Dossier</span>
                           </button>
 
                           {isPending && (
@@ -690,7 +687,7 @@ export function FeeInchargePortal() {
                 </div>
                 <div>
                   <h3 className="font-bold text-sm text-white">
-                    17-Point Google Document Audit — {selectedFormForAudit.studentName}
+                    Admission Application — {selectedFormForAudit.studentName}
                   </h3>
                   <p className="text-[11px] text-gray-400">
                     Allocated: Room {selectedFormForAudit.allocatedRoomNumber} ({selectedFormForAudit.allocatedBlock}) • Fee: ₹{selectedFormForAudit.feeAmount.toLocaleString()}

@@ -302,7 +302,7 @@ export function LoginModal({ onOpenCreateHostel, onOpenAdmission }: Props) {
                   className="w-full py-2.5 px-4 rounded-xl bg-[#34C759]/10 hover:bg-[#34C759]/20 text-[#34C759] font-semibold text-[13px] border border-[#34C759]/20 transition-all flex items-center justify-center gap-1.5 apple-press"
                 >
                   <Sparkles className="w-4 h-4 text-[#34C759]" />
-                  <span>New Student? Register for Hostel Admission & Room Selection</span>
+                  <span>Student Admission Registration</span>
                 </button>
               </div>
             )}

@@ -414,7 +414,7 @@ export function MessInchargePortal() {
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-[18px] font-bold text-[#1D1D1F] tracking-tight">Catering Operations & Menu Modules</h2>
-              <p className="text-[13px] text-[#86868B]">Tap any mess operations module below to manage meals, groceries, and kitchen staff.</p>
+              
             </div>
             <span className="text-[11px] font-semibold text-[#FF9500] bg-[#FF9500]/10 px-2.5 py-1 rounded-full border border-[#FF9500]/20">
               6 Active Modules
