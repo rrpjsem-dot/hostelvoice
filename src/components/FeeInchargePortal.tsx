@@ -478,6 +478,11 @@ export function FeeInchargePortal() {
                             <span className="bg-purple-100 text-purple-900 text-xs px-2 py-0.5 rounded font-semibold">
                               Room {form.allocatedRoomNumber} ({form.allocatedBlock})
                             </span>
+                            {form.source === 'online_self_registration' && (
+                              <span className="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded-full border border-emerald-200">
+                                Online Self-Admission (Bed #{form.bedNumber || 1})
+                              </span>
+                            )}
                           </div>
 
                           <div className="flex flex-wrap items-center gap-3 text-xs text-gray-500">
@@ -538,7 +543,7 @@ export function FeeInchargePortal() {
                               className="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold px-3 py-1.5 rounded-lg text-xs flex items-center gap-1 shadow-xs"
                             >
                               <Check className="w-3.5 h-3.5" />
-                              <span>{verifyingId === form.id ? 'Applying...' : 'Verify & Send Email'}</span>
+                              <span>{verifyingId === form.id ? 'Approving...' : '✅ Verify & Approve Admission'}</span>
                             </button>
                           )}
                         </div>

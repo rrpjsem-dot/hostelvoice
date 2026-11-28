@@ -527,6 +527,13 @@ export interface GoogleDocVerificationForm {
   generatedPasswordDob?: string;
   emailDispatchedAt?: string;
   emailDispatchedTo?: string;
+
+  // Online Self-Admission Extension Fields
+  bedNumber?: number;
+  sharingType?: string;
+  receiptNumber?: string;
+  source?: 'online_self_registration' | 'google_doc_invite';
+  roommateQuiz?: RoommateQuizAnswers;
 }
 
 // 7. Dispatched Official Hostel Admission & Credentials Email

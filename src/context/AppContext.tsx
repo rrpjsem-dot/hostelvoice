@@ -328,6 +328,14 @@ interface AppContextType {
   lookupStudentByUSN: (usn: string) => PreloadedUSNStudent | undefined;
   calculateRoommateCompatibility: (userAnswers?: RoommateQuizAnswers, targetUserAnswers?: RoommateQuizAnswers) => RoommateCompatibilityResult;
   saveRoommateQuiz: (userId: string, answers: RoommateQuizAnswers) => void;
+  submitOnlineAdmissionApplication: (data: {
+    receipt: AdmissionReceipt;
+    verifiedStudent: PreloadedUSNStudent;
+    room: HostelRoom;
+    bedNumber: number;
+    quizAnswers: RoommateQuizAnswers;
+    paymentMethod: 'UPI' | 'Card' | 'NetBanking';
+  }) => { success: boolean; applicationNumber: string; form: GoogleDocVerificationForm };
   completeOnlineAdmission: (receipt: AdmissionReceipt, studentUser: Partial<User>) => { success: boolean; user: User };
 }
 
@@ -653,6 +661,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
 
     if (!user) {
+      const pendingForm = googleDocForms.find(f => 
+        (f.collegeRegisterNumber.toUpperCase() === cleanId || 
+         f.collegeRegisterNumber.toUpperCase() === cleanIdAlphaNum ||
+         `STU-${f.collegeRegisterNumber.replace(/[^a-zA-Z0-9]/g, '')}`.toUpperCase() === cleanId) &&
+        f.status === 'submitted'
+      );
+      if (pendingForm) {
+        setLoginError(`Admission Application Pending: Registration for ${pendingForm.studentName} (${pendingForm.collegeRegisterNumber}) is awaiting audit and approval by Admission Staff (Mr. Satish Chandra).`);
+        return false;
+      }
       setLoginError(`No account found matching "${loginId}". Please check your Student/Incharge ID, Roll Number, or Email.`);
       return false;
     }
@@ -2284,7 +2302,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         feePaymentMethod: form.feePaymentMethod,
         feePaymentProofUrl: form.feePaymentProof,
         onboardingVerificationStatus: 'verified_active',
-        formDocId: form.id
+        formDocId: form.id,
+        usn: form.collegeRegisterNumber,
+        roommateQuiz: form.roommateQuiz || targetUser.roommateQuiz,
+        dietaryPreference: (form.roommateQuiz?.dietaryPreference as any) || targetUser.dietaryPreference || 'veg'
       };
       setUsers(prev => prev.map(u => u.id === targetUser!.id ? targetUser! : u));
     } else {
@@ -2325,7 +2346,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         feePaymentMethod: form.feePaymentMethod,
         feePaymentProofUrl: form.feePaymentProof,
         onboardingVerificationStatus: 'verified_active',
-        formDocId: form.id
+        formDocId: form.id,
+        usn: form.collegeRegisterNumber,
+        roommateQuiz: form.roommateQuiz,
+        dietaryPreference: (form.roommateQuiz?.dietaryPreference as any) || 'veg'
       };
       setUsers(prev => [targetUser!, ...prev]);
     }
@@ -2404,6 +2428,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     };
 
     setDispatchedEmails(prev => [dispatchedEmail, ...prev]);
+
+    // Release bed lock if held
+    setBedLocks(prev => {
+      const copy = { ...prev };
+      Object.keys(copy).forEach(k => {
+        if (copy[k].lockedByUSN === form.collegeRegisterNumber) {
+          delete copy[k];
+        }
+      });
+      return copy;
+    });
 
     setGoogleDocForms(prev => prev.map(f => f.id === formId ? {
       ...f,
@@ -2719,6 +2754,70 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const submitOnlineAdmissionApplication = (data: {
+    receipt: AdmissionReceipt;
+    verifiedStudent: PreloadedUSNStudent;
+    room: HostelRoom;
+    bedNumber: number;
+    quizAnswers: RoommateQuizAnswers;
+    paymentMethod: 'UPI' | 'Card' | 'NetBanking';
+  }): { success: boolean; applicationNumber: string; form: GoogleDocVerificationForm } => {
+    const { receipt, verifiedStudent, room, bedNumber, quizAnswers, paymentMethod } = data;
+    const formId = `app_admission_${verifiedStudent.usn.toLowerCase().replace(/[^a-z0-9]/g, '')}`;
+    const nowIso = new Date().toISOString();
+
+    const newForm: GoogleDocVerificationForm = {
+      id: formId,
+      googleDocUrl: `https://hostelvoice.edu/admissions/app/${verifiedStudent.usn}`,
+      status: 'submitted', // Under Admission Staff audit!
+      studentTempId: `APP-${verifiedStudent.usn}`,
+      allocatedRoomNumber: room.roomNumber,
+      allocatedBlock: room.unitName,
+      unitId: room.unitId,
+      course: `${verifiedStudent.department} (${verifiedStudent.semester})`,
+      dateOfBirth: verifiedStudent.dob,
+      studentName: verifiedStudent.name,
+      mobileNumber: verifiedStudent.phone,
+      email: verifiedStudent.email,
+      studentPhoto: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
+      fatherName: verifiedStudent.guardianName || 'Mr. K. Sharma',
+      motherName: 'Mrs. S. Sharma',
+      parentsPhoto: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150&auto=format&fit=crop&q=80',
+      parentsMobileNumber: verifiedStudent.guardianPhone || '+91 98450 11223',
+      localGuardianName: 'Prof. A. Rao',
+      localGuardianMobile: '+91 98450 99887',
+      localGuardianPhoto: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',
+      motherTongue: 'English / Kannada',
+      collegeRegisterNumber: verifiedStudent.usn,
+      collegeIdPhoto: 'https://images.unsplash.com/photo-1589330694653-dad6bc0140fa?w=150&auto=format&fit=crop&q=80',
+      proofOfIdentityType: 'Aadhaar Card',
+      proofOfIdentityDocument: 'https://hostelvoice.edu/docs/aadhaar_verified.pdf',
+      feePaymentMethod: paymentMethod === 'NetBanking' ? 'Net Banking' : 'Online',
+      feePaymentProof: 'https://hostelvoice.edu/receipts/txn_verified.png',
+      feeAmount: receipt.totalAmountPaid,
+      transactionRef: receipt.transactionRef,
+      sentAt: nowIso,
+      submittedAt: nowIso,
+      notes: `Online Admission Application via Self-Service Registration. Room: ${room.roomNumber} (Bed #${bedNumber}). Dietary: ${quizAnswers.dietaryPreference}. Sleep: ${quizAnswers.sleepSchedule}.`,
+      roommateQuiz: quizAnswers,
+      bedNumber: bedNumber,
+      sharingType: receipt.sharingType,
+      receiptNumber: receipt.receiptNumber,
+      source: 'online_self_registration'
+    };
+
+    setGoogleDocForms(prev => {
+      const filtered = prev.filter(f => f.id !== formId && f.collegeRegisterNumber !== verifiedStudent.usn);
+      return [newForm, ...filtered];
+    });
+
+    return {
+      success: true,
+      applicationNumber: formId,
+      form: newForm
+    };
+  };
+
   const completeOnlineAdmission = (
     receipt: AdmissionReceipt,
     studentUser: Partial<User>
@@ -2910,6 +3009,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         lookupStudentByUSN,
         calculateRoommateCompatibility,
         saveRoommateQuiz,
+        submitOnlineAdmissionApplication,
         completeOnlineAdmission
       }}
     >

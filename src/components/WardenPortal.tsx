@@ -5,7 +5,6 @@ import { useApp } from '@/context/AppContext';
 import { 
   Building2, 
   Utensils, 
-  UserPlus, 
   Users, 
   CreditCard, 
   AlertTriangle, 
@@ -68,9 +67,7 @@ export function WardenPortal() {
     users, 
     complaints, 
     announcements, 
-    createStudent, 
     createIncharge, 
-    allocateStudentToRoom, 
     approveGroceryRequisition, 
     updateComplaintStatus, 
     addComplaintComment, 
@@ -155,29 +152,8 @@ export function WardenPortal() {
   const [previewCardSide, setPreviewCardSide] = useState<'front' | 'back'>('front');
 
   // Modals state
-  const [showStudentModal, setShowStudentModal] = useState(false);
   const [showInchargeModal, setShowInchargeModal] = useState(false);
   const [showNoticeModal, setShowNoticeModal] = useState(false);
-
-  // New Student Form State
-  const [stuName, setStuName] = useState('');
-  const [stuId, setStuId] = useState('STU-301');
-  const [stuDob, setStuDob] = useState('2005-06-18');
-  const [stuAge, setStuAge] = useState(21);
-  const [stuEmail, setStuEmail] = useState('');
-  const [stuPhone, setStuPhone] = useState('+91 98765 00000');
-  const [stuCourse, setStuCourse] = useState('B.Tech Mechanical');
-  const [stuYear, setStuYear] = useState('4th Year');
-  const [stuUnitId, setStuUnitId] = useState(units[0]?.id || 'unit_1');
-  const [stuRoomId, setStuRoomId] = useState(rooms[0]?.id || 'rm_b_304');
-  const [isAllocatingStudent, setIsAllocatingStudent] = useState(false);
-  const [allocationSuccessResult, setAllocationSuccessResult] = useState<{
-    user: any;
-    docForm: any;
-    emailDelivery?: any;
-    waLink?: string;
-    smsLink?: string;
-  } | null>(null);
   const [copiedDocLink, setCopiedDocLink] = useState(false);
 
   // New Incharge Form State
@@ -191,7 +167,6 @@ export function WardenPortal() {
 
   // Client-side initialization for dynamic IDs (Next.js 16 compliant)
   useEffect(() => {
-    setStuId(`STU-${Math.floor(300 + Math.random() * 200)}`);
     setIncId(`INC-MESS-${Math.floor(10 + Math.random() * 90)}`);
   }, []);
 
@@ -219,39 +194,6 @@ export function WardenPortal() {
 
   const pendingGroceries = groceries.filter(g => g.status === 'pending_warden_approval');
 
-  const handleCreateStudentSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!stuName.trim() || !stuId.trim() || !stuDob.trim() || !stuEmail.trim() || !stuPhone.trim()) {
-      alert('Please fill in Student Name, Login ID, DOB, Registered Email ID, and Mobile Phone.');
-      return;
-    }
-
-    setIsAllocatingStudent(true);
-    try {
-      const res = await createStudent({
-        studentId: stuId,
-        dateOfBirth: stuDob, // Password = DOB!
-        name: stuName,
-        email: stuEmail.trim(),
-        phone: stuPhone.trim(),
-        age: Number(stuAge),
-        course: stuCourse,
-        year: stuYear,
-        unitId: stuUnitId,
-        roomId: stuRoomId
-      });
-
-      setIsAllocatingStudent(false);
-      setShowStudentModal(false);
-      setAllocationSuccessResult(res);
-      setStuName('');
-      setStuEmail('');
-      setStuId(`STU-${Math.floor(300 + Math.random() * 200)}`);
-    } catch (err: any) {
-      setIsAllocatingStudent(false);
-      alert('Failed to allocate student: ' + (err?.message || 'Unknown error'));
-    }
-  };
 
   const handleCreateInchargeSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -325,14 +267,6 @@ export function WardenPortal() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              onClick={() => setShowStudentModal(true)}
-              className="bg-[#34C759] hover:bg-[#30D158] text-white font-medium px-4 py-2 rounded-full text-xs flex items-center gap-1.5 shadow-apple-sm transition-all apple-press"
-            >
-              <UserPlus className="w-3.5 h-3.5" strokeWidth={1.75} />
-              <span>+ Allocate Student</span>
-            </button>
-
             <button
               onClick={() => setShowInchargeModal(true)}
               className="bg-[#007AFF] hover:bg-[#0062CC] text-white font-medium px-4 py-2 rounded-full text-xs flex items-center gap-1.5 shadow-apple-sm transition-all apple-press"
@@ -1078,18 +1012,10 @@ export function WardenPortal() {
                     </div>
 
                     {!isFull && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setStuUnitId(rm.unitId);
-                          setStuRoomId(rm.id);
-                          setShowStudentModal(true);
-                        }}
-                        className="mt-1 w-full py-1.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-[11px] flex items-center justify-center gap-1.5 shadow-2xs transition-all"
-                      >
-                        <UserPlus className="w-3.5 h-3.5" />
-                        <span>+ Allocate Bed to Student</span>
-                      </button>
+                      <div className="mt-1 py-1.5 px-3 bg-[#F5F5F7] dark:bg-[#2C2C2E] rounded-xl text-[11px] font-medium text-[#86868B] flex items-center justify-between">
+                        <span>Open for Student Self-Admission</span>
+                        <span className="font-semibold text-[#34C759] tabular-nums">{rm.capacity - rm.allocatedStudentIds.length} Bed{rm.capacity - rm.allocatedStudentIds.length > 1 ? 's' : ''} Open</span>
+                      </div>
                     )}
                   </div>
                 );
@@ -1401,21 +1327,20 @@ export function WardenPortal() {
               <div>
                 <h3 className="font-bold text-gray-900 text-base flex items-center gap-2">
                   <Users className="w-4 h-4 text-emerald-600" />
-                  <span>Student Enrollment & Room Allocation</span>
+                  <span>Verified Resident Directory</span>
                 </h3>
                 <p className="text-xs text-gray-500">
-                  Warden creates student ID after allocating room. 
-                  <strong> Student logs in using Student ID and their Date of Birth (DOB) as password.</strong>
+                  Admissions are submitted online by incoming students and verified/approved by the Campus Admission Staff (Accounts Desk). 
+                  <strong> Residents log in using their Student ID and Date of Birth (DOB) as password.</strong>
                 </p>
               </div>
 
-              <button
-                onClick={() => setShowStudentModal(true)}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 shadow-xs"
-              >
-                <UserPlus className="w-4 h-4" />
-                <span>+ Allocate New Student</span>
-              </button>
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 text-emerald-800 border border-emerald-200/60 rounded-full text-xs font-semibold">
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>Admissions Audited by Staff</span>
+                </span>
+              </div>
             </div>
 
             {studentsList.length === 0 ? (
@@ -1423,18 +1348,11 @@ export function WardenPortal() {
                 <div className="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-800 mx-auto flex items-center justify-center text-2xl shadow-xs">
                   🎓
                 </div>
-                <h4 className="font-bold text-gray-900 text-base">All Mock Student Data Cleared</h4>
+                <h4 className="font-bold text-gray-900 text-base">No Enrolled Residents Yet</h4>
                 <p className="text-xs text-gray-500 max-w-lg mx-auto">
-                  The hostel roster currently has 0 registered students. When you allocate a student to a room, you provide their <strong>Registered Email ID</strong> and <strong>WhatsApp Number</strong>. A real 17-point onboarding Google Document will be automatically dispatched to them!
+                  The hostel roster currently has 0 approved residents. Prospective students register for admission online, which routes to the Admission Staff audit queue for 17-point dossier verification and credential dispatch.
                 </p>
                 <div className="flex flex-wrap justify-center gap-3 pt-2">
-                  <button
-                    onClick={() => setShowStudentModal(true)}
-                    className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 shadow-md"
-                  >
-                    <UserPlus className="w-4 h-4" />
-                    <span>+ Allocate First Student</span>
-                  </button>
                   <button
                     onClick={() => setActiveTab('sis')}
                     className="bg-sky-600 hover:bg-sky-700 text-white font-bold px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 shadow-md"
@@ -2784,331 +2702,6 @@ BT22IT056, Ananya Nair, 2005-12-19, Unit 3 (Block-C), Room 316, +91 98765 99881,
         </div>
       )}
 
-      {/* ========================================================================= */}
-      {/* MODAL: ALLOCATE NEW STUDENT & PASSWORD (DOB)                             */}
-      {/* ========================================================================= */}
-      {showStudentModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-gray-200 space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b pb-3">
-              <div>
-                <h3 className="font-bold text-gray-900 text-base">Enroll Student & Allocate Room</h3>
-                <p className="text-xs text-gray-500">Warden creates Student ID; Password is their Date of Birth (DOB).</p>
-              </div>
-              <button onClick={() => setShowStudentModal(false)} className="text-gray-400 hover:text-gray-700 p-1">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleCreateStudentSubmit} className="space-y-3 text-xs">
-              <div>
-                <label className="block font-bold text-gray-700 uppercase mb-1">Student Full Name:</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Rahul Sharma"
-                  value={stuName}
-                  onChange={(e) => setStuName(e.target.value)}
-                  className="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500"
-                />
-              </div>
-
-              <div>
-                <label className="block font-bold text-gray-700 uppercase mb-1">
-                  Student Registered Email ID <span className="text-red-600">*</span>:
-                </label>
-                <input
-                  type="email"
-                  required
-                  placeholder="e.g. student@gmail.com or rahul@college.edu"
-                  value={stuEmail}
-                  onChange={(e) => setStuEmail(e.target.value)}
-                  className="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm font-mono focus:ring-2 focus:ring-emerald-500"
-                />
-                <span className="text-[10px] text-emerald-800 font-medium mt-0.5 block">
-                  ✉️ The 17-point Onboarding Google Document will be automatically dispatched to this email.
-                </span>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-bold text-gray-700 uppercase mb-1">Student Login ID:</label>
-                  <input
-                    type="text"
-                    required
-                    value={stuId}
-                    onChange={(e) => setStuId(e.target.value.toUpperCase())}
-                    className="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm font-mono focus:ring-2 focus:ring-emerald-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-bold text-gray-700 uppercase mb-1">
-                    Date of Birth (PASSWORD):
-                  </label>
-                  <input
-                    type="date"
-                    required
-                    value={stuDob}
-                    onChange={(e) => setStuDob(e.target.value)}
-                    className="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm font-mono focus:ring-2 focus:ring-emerald-500"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-bold text-gray-700 uppercase mb-1">Student Age:</label>
-                  <input
-                    type="number"
-                    min={17}
-                    max={30}
-                    required
-                    value={stuAge}
-                    onChange={(e) => setStuAge(Number(e.target.value))}
-                    className="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500"
-                  />
-                  {stuAge >= 21 && (
-                    <span className="text-[10px] text-blue-700 font-bold">✓ 21+ Adult Gate Pass Authorized</span>
-                  )}
-                </div>
-
-                <div>
-                  <label className="block font-bold text-gray-700 uppercase mb-1">
-                    WhatsApp / Mobile Number <span className="text-red-600">*</span>:
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="+91 98765 00000"
-                    value={stuPhone}
-                    onChange={(e) => setStuPhone(e.target.value)}
-                    className="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 font-mono"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-bold text-gray-700 uppercase mb-1">Select Unit / Block:</label>
-                  <select
-                    value={stuUnitId}
-                    onChange={(e) => setStuUnitId(e.target.value)}
-                    className="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm bg-white"
-                  >
-                    {units.map(u => (
-                      <option key={u.id} value={u.id}>{u.name}</option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block font-bold text-gray-700 uppercase mb-1">Select Room:</label>
-                  <select
-                    value={stuRoomId}
-                    onChange={(e) => setStuRoomId(e.target.value)}
-                    className="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm bg-white"
-                  >
-                    {rooms.filter(r => r.unitId === stuUnitId).map(r => (
-                      <option key={r.id} value={r.id}>
-                        Room {r.roomNumber} ({r.allocatedStudentIds.length}/{r.capacity} Beds)
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-100 text-emerald-900 font-medium">
-                <strong>Password Policy:</strong> Student will log in using <strong>Student ID: {stuId}</strong> and <strong>Password: {stuDob}</strong>.
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowStudentModal(false)}
-                  className="px-4 py-2 rounded-xl text-gray-600 hover:bg-gray-100 font-bold"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isAllocatingStudent}
-                  className="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold px-5 py-2 rounded-xl shadow-md flex items-center gap-2"
-                >
-                  {isAllocatingStudent ? (
-                    <>
-                      <RefreshCw className="w-4 h-4 animate-spin" />
-                      <span>Allocating & Dispatching...</span>
-                    </>
-                  ) : (
-                    <span>Complete Enrollment & Dispatch Google Doc</span>
-                  )}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* ========================================================================= */}
-      {/* MODAL: ALLOCATION SUCCESS & REAL DELIVERY CONFIRMATION                   */}
-      {/* ========================================================================= */}
-      {allocationSuccessResult && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-gray-200 space-y-4 max-h-[92vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b pb-3">
-              <div className="flex items-center gap-2.5">
-                <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold">
-                  <CheckCircle2 className="w-6 h-6" />
-                </div>
-                <div>
-                  <h3 className="font-bold text-gray-900 text-base">Room Allocated & Google Doc Dispatched!</h3>
-                  <p className="text-xs text-gray-500">Official onboarding invitation sent in real-time</p>
-                </div>
-              </div>
-              <button
-                onClick={() => setAllocationSuccessResult(null)}
-                className="text-gray-400 hover:text-gray-700 p-1"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Student & Bed Info */}
-            <div className="bg-emerald-50 rounded-2xl p-4 border border-emerald-200 space-y-2 text-xs">
-              <div className="flex justify-between items-center">
-                <span className="font-bold text-emerald-950 text-sm">
-                  {allocationSuccessResult.user?.name}
-                </span>
-                <span className="bg-emerald-200 text-emerald-900 font-bold px-2 py-0.5 rounded text-[10px]">
-                  Room {allocationSuccessResult.user?.roomNumber} ({allocationSuccessResult.user?.block})
-                </span>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2 bg-white p-3 rounded-xl border border-emerald-100 mt-2 font-mono">
-                <div>
-                  <span className="text-[10px] uppercase font-bold text-gray-400 block font-sans">Student ID:</span>
-                  <strong className="text-emerald-900 text-xs">{allocationSuccessResult.user?.loginId}</strong>
-                </div>
-                <div>
-                  <span className="text-[10px] uppercase font-bold text-gray-400 block font-sans">Password (DOB):</span>
-                  <strong className="text-purple-900 text-xs">{allocationSuccessResult.user?.dateOfBirth}</strong>
-                </div>
-              </div>
-            </div>
-
-            {/* Real Delivery Gateway Cards */}
-            <div className="space-y-2 text-xs">
-              {/* 1. Email Status */}
-              <div className="p-3 bg-slate-50 rounded-xl border border-gray-200 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-gray-800 flex items-center gap-1.5">
-                    <Mail className="w-4 h-4 text-blue-600" />
-                    <span>Real Email Dispatch:</span>
-                  </span>
-                  <span className="font-mono text-xs text-blue-800 font-bold">
-                    {allocationSuccessResult.user?.email}
-                  </span>
-                </div>
-                <p className="text-gray-500 text-[11px]">
-                  Official 17-point Onboarding invitation sent from <code>warden@hostelvoice.edu</code>.
-                </p>
-
-                {allocationSuccessResult.emailDelivery?.previewUrl && (
-                  <a
-                    href={allocationSuccessResult.emailDelivery.previewUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition-colors"
-                  >
-                    <span>📬 View Real Delivered Email Online</span>
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
-                )}
-              </div>
-
-              {/* 2. WhatsApp Direct Link */}
-              {allocationSuccessResult.waLink && (
-                <div className="p-3 bg-emerald-50/70 rounded-xl border border-emerald-200 flex items-center justify-between">
-                  <div>
-                    <span className="font-bold text-emerald-950 block">WhatsApp Notification Ready</span>
-                    <span className="text-gray-500 text-[11px]">
-                      Send Google Doc onboarding link to {allocationSuccessResult.user?.phone}
-                    </span>
-                  </div>
-                  <a
-                    href={allocationSuccessResult.waLink}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold flex items-center gap-1.5 shrink-0 shadow-xs"
-                  >
-                    <span>💬 Open WhatsApp</span>
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
-                </div>
-              )}
-
-              {/* 3. 17-Point Google Document Form */}
-              <div className="p-3 bg-indigo-50/60 rounded-xl border border-indigo-200 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-indigo-950 flex items-center gap-1.5">
-                    <FileText className="w-4 h-4 text-indigo-600" />
-                    <span>17-Point Google Document Form</span>
-                  </span>
-                  <span className="bg-indigo-100 text-indigo-800 text-[10px] font-bold px-2 py-0.5 rounded">
-                    Auto-Generated
-                  </span>
-                </div>
-                <p className="text-gray-600 text-[11px]">
-                  Student fills parent photos, local guardian details, identity proof, and fee payment receipt.
-                </p>
-
-                <div className="flex flex-wrap items-center gap-2 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setViewingDocForm(allocationSuccessResult.docForm);
-                      setAllocationSuccessResult(null);
-                    }}
-                    className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5" />
-                    <span>View / Fill Google Doc</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      navigator.clipboard.writeText(allocationSuccessResult.docForm?.googleDocUrl || '');
-                      setCopiedDocLink(true);
-                      setTimeout(() => setCopiedDocLink(false), 2000);
-                    }}
-                    className="px-3 py-1.5 bg-white hover:bg-gray-50 border border-gray-300 rounded-xl text-xs font-semibold text-gray-700 flex items-center gap-1.5 transition-colors"
-                  >
-                    <Copy className="w-3.5 h-3.5 text-gray-500" />
-                    <span>{copiedDocLink ? 'Copied URL!' : 'Copy Form URL'}</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {/* Note on Fee Incharge workflow */}
-            <div className="p-2.5 bg-amber-50 rounded-xl border border-amber-200 text-amber-900 text-[11px] leading-relaxed">
-              <strong>Workflow Note:</strong> Once the student fills the Google Doc and attaches their payment proof, <strong>Fee Incharge Mr. Satish Chandra (<code>INC-FEES</code>)</strong> audits the submission and verifies it, which generates and emails official login credentials!
-            </div>
-
-            <div className="flex justify-end pt-2 border-t">
-              <button
-                type="button"
-                onClick={() => setAllocationSuccessResult(null)}
-                className="px-5 py-2 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl text-xs shadow-xs"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* ========================================================================= */}
       {/* MODAL: CREATE INCHARGE ID & PASSWORD (DOB)                               */}
