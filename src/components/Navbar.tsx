@@ -20,7 +20,9 @@ import {
   Plus,
   CreditCard,
   Search,
-  Settings
+  Settings,
+  Sun,
+  Moon
 } from 'lucide-react';
 import { UserRole } from '@/types';
 import { LocationBadge } from '@/components/LocationBadge';
@@ -31,7 +33,7 @@ interface Props {
 }
 
 export function Navbar({ onOpenCreateHostel, onOpenAdmission }: Props) {
-  const { currentUser, users, switchUser, resetToDefaults, complaints, logout, hostel, openSettings, openAi } = useApp();
+  const { currentUser, users, switchUser, resetToDefaults, complaints, logout, hostel, openSettings, isDarkMode, toggleDarkMode } = useApp();
   const [showRoleDropdown, setShowRoleDropdown] = useState(false);
   const [showNotificationPopup, setShowNotificationPopup] = useState(false);
 
@@ -176,14 +178,17 @@ export function Navbar({ onOpenCreateHostel, onOpenAdmission }: Props) {
                 )}
               </div>
 
-              {/* Apple Intelligence / AI Copilot Trigger */}
+              {/* Theme Toggle Button (Light/Dark Mode) */}
               <button
-                onClick={() => openAi()}
-                className="px-3 py-1.5 rounded-full text-[#AF52DE] bg-[#AF52DE]/10 hover:bg-[#AF52DE]/15 transition-all flex items-center gap-1.5 font-semibold text-[13px] border border-[#AF52DE]/20 shadow-2xs apple-press"
-                title="HostelVoice AI Copilot (Alt+A)"
+                onClick={toggleDarkMode}
+                className="w-9 h-9 rounded-full bg-[#E8E8ED]/70 dark:bg-slate-800 hover:bg-[#E8E8ED] dark:hover:bg-slate-700 text-[#1D1D1F] dark:text-amber-400 flex items-center justify-center transition-colors apple-press"
+                title={isDarkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
               >
-                <Sparkles className="w-3.5 h-3.5 text-[#AF52DE]" strokeWidth={1.75} />
-                <span className="hidden md:inline">Intelligence</span>
+                {isDarkMode ? (
+                  <Sun className="w-4 h-4 text-amber-500" strokeWidth={1.75} />
+                ) : (
+                  <Moon className="w-4 h-4 text-[#86868B]" strokeWidth={1.75} />
+                )}
               </button>
 
               {/* System Settings Trigger Button */}

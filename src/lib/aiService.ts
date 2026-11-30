@@ -1526,8 +1526,8 @@ export async function generateExecutiveHealthReport(data: any): Promise<Executiv
       occupiedBeds: 214,
       percentage: 89.2,
       byBlock: [
-        { block: 'Block-A (Boys Senior Wing)', total: 120, occupied: 112 },
-        { block: 'Block-B (Girls & Junior Wing)', total: 120, occupied: 102 }
+        { block: 'Unit 1 (Block-A)', total: 120, occupied: 112 },
+        { block: 'Unit 2 (Block-B)', total: 120, occupied: 102 }
       ]
     },
     complaintsSla: {

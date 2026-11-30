@@ -74,9 +74,6 @@ import {
 } from '@/types';
 import { buildAuthHeaders, normalizeRole } from '@/lib/rbac';
 import { DateInput } from './ui/DateInput';
-import { SmartAdmissionUpload } from './SmartAdmissionUpload';
-import { MessAiAssistant } from './MessAiAssistant';
-import { SmartTicketTriage } from './SmartTicketTriage';
 import { BrandedFeeReceiptModal } from './BrandedFeeReceiptModal';
 
 export function CleanInchargeDashboard() {
@@ -121,15 +118,15 @@ export function CleanInchargeDashboard() {
     addFacilityPhoto,
     updateFacilityPhoto,
     deleteFacilityPhoto,
-    reorderFacilityPhotos
+    reorderFacilityPhotos,
+    isDarkMode,
+    toggleDarkMode
   } = useApp();
 
   const [activeNav, setActiveNav] = useState<string>('dashboard');
   const [mounted, setMounted] = useState(false);
-  const [isDarkMode, setIsDarkMode] = useState(false);
   const [showProfileDropdown, setShowProfileDropdown] = useState(false);
   const [isCardFlipped, setIsCardFlipped] = useState(false);
-  const [showSmartAdmissionModal, setShowSmartAdmissionModal] = useState(false);
 
   // Profile state for Incharge Staff
   const [profileName, setProfileName] = useState(currentUser.name || '');
@@ -248,7 +245,8 @@ export function CleanInchargeDashboard() {
   const [feeDeadlineDate, setFeeDeadlineDate] = useState('2026-12-31');
   const [actionToast, setActionToast] = useState<{ type: 'success' | 'error'; text: string; waLink?: string } | null>(null);
 
-  // Security Guard Visitor Register State
+  // Security Guard Visitor & Gatepass State
+  const [gatePassSearch, setGatePassSearch] = useState('');
   const [visitorSearch, setVisitorSearch] = useState('');
   const [visitorDateFilter, setVisitorDateFilter] = useState('2026-11-30');
   const [visitorStatusFilter, setVisitorStatusFilter] = useState<'all' | 'inside' | 'checked_out'>('all');
@@ -896,7 +894,16 @@ export function CleanInchargeDashboard() {
             </span>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3">
+            {/* Theme Toggle Button */}
+            <button
+              onClick={toggleDarkMode}
+              className="p-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 transition-colors shadow-2xs flex items-center justify-center cursor-pointer"
+              title={isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            >
+              {isDarkMode ? <Sun className="w-4 h-4 text-amber-500" /> : <Moon className="w-4 h-4 text-slate-600" />}
+            </button>
+
             <button
               onClick={() => setActiveNav('profile')}
               className="text-right hover:opacity-80 transition-opacity"
@@ -972,19 +979,35 @@ export function CleanInchargeDashboard() {
                 {/* Metric 1 */}
                 <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs">
                   <div className="flex items-center justify-between text-xs text-slate-500 font-medium">
-                    <span>{isAdmissionStaff ? 'Submitted Applications' : isMess ? 'Active Diners Tonight' : 'Active Facility Units'}</span>
+                    <span>
+                      {isAdmissionStaff 
+                        ? 'Submitted Applications' 
+                        : isMess 
+                        ? 'Active Diners Tonight' 
+                        : isSecurity 
+                        ? 'Active Gate Passes' 
+                        : 'Active Facility Units'}
+                    </span>
                     <span className="bg-blue-50 text-blue-600 px-2 py-0.5 rounded-full text-[10px] font-semibold">
-                      {isAdmissionStaff ? `Tenant: ${activeTenantId}` : 'Total'}
+                      {isAdmissionStaff ? `Tenant: ${activeTenantId}` : isSecurity ? 'Gate Post' : 'Total'}
                     </span>
                   </div>
                   <div className="text-2xl font-bold text-slate-900 mt-2 tracking-tight">
-                    {isAdmissionStaff ? tenantScopedApplications.length : isMess ? '418 Diners' : '2 Blocks'}
+                    {isAdmissionStaff 
+                      ? tenantScopedApplications.length 
+                      : isMess 
+                      ? '418 Diners' 
+                      : isSecurity 
+                      ? `${gatePasses.length} Passes` 
+                      : '2 Units'}
                   </div>
                   <div className="text-xs text-slate-500 mt-1">
                     {isAdmissionStaff
                       ? `${verifiedAdmissions.length} Verified • ${pendingAdmissions.length} Pending`
                       : isMess
                       ? 'Opted out: 44'
+                      : isSecurity
+                      ? `${gatePasses.filter(g => g.status === 'departed' || g.status === 'left_campus' || g.status === 'overdue').length} Outside • ${gatePasses.filter(g => g.status === 'active').length} Active Passes`
                       : `${activeWorkersList.length} Active Staff On Duty`}
                   </div>
                 </div>
@@ -992,48 +1015,90 @@ export function CleanInchargeDashboard() {
                 {/* Metric 2 */}
                 <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs">
                   <div className="flex items-center justify-between text-xs text-slate-500 font-medium">
-                    <span>{isAdmissionStaff ? 'Admission Queue' : isMess ? 'Grocery Stock Indents' : 'Daily Sanitization'}</span>
+                    <span>
+                      {isAdmissionStaff 
+                        ? 'Admission Queue' 
+                        : isMess 
+                        ? 'Grocery Stock Indents' 
+                        : isSecurity 
+                        ? 'Campus Visitors' 
+                        : 'Daily Sanitization'}
+                    </span>
                     <span className="bg-emerald-50 text-emerald-600 px-2 py-0.5 rounded-full text-[10px] font-semibold">
                       Live
                     </span>
                   </div>
                   <div className="text-2xl font-bold text-slate-900 mt-2 tracking-tight">
-                    {isAdmissionStaff ? `${pendingAdmissions.length} Pending` : isMess ? `${pendingGroceries.length} Indents` : '100% Certified'}
+                    {isAdmissionStaff 
+                      ? `${pendingAdmissions.length} Pending` 
+                      : isMess 
+                      ? `${pendingGroceries.length} Indents` 
+                      : isSecurity 
+                      ? `${visitorLogs.filter(v => v.status === 'checked_in').length} Inside Campus` 
+                      : '100% Certified'}
                   </div>
                   <div className="text-xs text-slate-500 mt-1">
-                    {isAdmissionStaff ? 'Awaiting Fee Staff verification' : isMess ? 'Approved by Warden' : 'All floors disinfected'}
+                    {isAdmissionStaff 
+                      ? 'Awaiting Fee Staff verification' 
+                      : isMess 
+                      ? 'Approved by Warden' 
+                      : isSecurity 
+                      ? `${visitorLogs.length} Total Visits Recorded Today` 
+                      : 'All floors disinfected'}
                   </div>
                 </div>
 
                 {/* Metric 3 */}
                 <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs">
                   <div className="flex items-center justify-between text-xs text-slate-500 font-medium">
-                    <span>{isAdmissionStaff ? 'Total Fee Collected' : isMess ? 'Daily Diet Composition' : 'Geyser Status'}</span>
+                    <span>
+                      {isAdmissionStaff 
+                        ? 'Total Fee Collected' 
+                        : isMess 
+                        ? 'Daily Diet Composition' 
+                        : isSecurity 
+                        ? 'Night Curfew Attendance' 
+                        : 'Geyser Status'}
+                    </span>
                     <span className="bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full text-[10px] font-semibold">
-                      System
+                      {isSecurity ? '21:30 IST' : 'System'}
                     </span>
                   </div>
                   <div className="text-2xl font-bold text-slate-900 mt-2 tracking-tight">
-                    {isAdmissionStaff ? `₹${totalCollected.toLocaleString()}` : isMess ? '260 Veg / 158 Non' : `${geyserTelemetry.solarTemp}°C Optimal`}
+                    {isAdmissionStaff 
+                      ? `₹${totalCollected.toLocaleString()}` 
+                      : isMess 
+                      ? '260 Veg / 158 Non' 
+                      : isSecurity 
+                      ? `${curfewList.filter(c => c.status === 'Checked In').length} / ${curfewList.length} In` 
+                      : `${geyserTelemetry.solarTemp}°C Optimal`}
                   </div>
                   <div className="text-xs text-slate-500 mt-1">
-                    {isAdmissionStaff ? `Pending: ₹${totalPendingFee.toLocaleString()}` : isMess ? 'Auto-requisition calculated' : 'Solar hot water active'}
+                    {isAdmissionStaff 
+                      ? `Pending: ₹${totalPendingFee.toLocaleString()}` 
+                      : isMess 
+                      ? 'Auto-requisition calculated' 
+                      : isSecurity 
+                      ? `${curfewList.filter(c => c.status !== 'Checked In').length} Out / Pending Verification` 
+                      : 'Solar hot water active'}
                   </div>
                 </div>
 
                 {/* Metric 4 */}
                 <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs">
                   <div className="flex items-center justify-between text-xs text-slate-500 font-medium">
-                    <span>Department Grievances</span>
-                    <span className="bg-amber-50 text-amber-600 px-2 py-0.5 rounded-full text-[10px] font-semibold">
-                      Attention
+                    <span>{isSecurity ? 'Main Security Post' : 'Department Grievances'}</span>
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                      isSecurity ? 'bg-emerald-50 text-emerald-600' : 'bg-amber-50 text-amber-600'
+                    }`}>
+                      {isSecurity ? 'Live' : 'Attention'}
                     </span>
                   </div>
-                  <div className="text-2xl font-bold text-amber-500 mt-2 tracking-tight">
-                    {myComplaints.length || 0}
+                  <div className={`text-2xl font-bold mt-2 tracking-tight ${isSecurity ? 'text-slate-900' : 'text-amber-500'}`}>
+                    {isSecurity ? 'Online & Active' : (myComplaints.length || 0)}
                   </div>
                   <div className="text-xs text-slate-500 mt-1">
-                    SLA Clock Active
+                    {isSecurity ? '24/7 Security Gate Monitoring' : 'SLA Clock Active'}
                   </div>
                 </div>
               </div>
@@ -1324,10 +1389,7 @@ export function CleanInchargeDashboard() {
                 </div>
               </div>
 
-              {/* AI Assistant: Majority Complaint Triage & Waste-Reducing Rations */}
-              <div className="pt-4 border-t border-slate-100">
-                <MessAiAssistant />
-              </div>
+
             </div>
           )}
 
@@ -1539,10 +1601,7 @@ export function CleanInchargeDashboard() {
                 ))}
               </div>
 
-              {/* AI Smart Ticket Triage & Systemic Fault Engine */}
-              <div className="pt-4 border-t border-slate-100">
-                <SmartTicketTriage />
-              </div>
+
             </div>
           )}
 
@@ -1741,10 +1800,7 @@ export function CleanInchargeDashboard() {
                 ))}
               </div>
 
-              {/* AI Smart Ticket Triage & Systemic Fault Engine */}
-              <div className="pt-4 border-t border-slate-100">
-                <SmartTicketTriage />
-              </div>
+
             </div>
           )}
 
@@ -2390,10 +2446,7 @@ export function CleanInchargeDashboard() {
                 ))}
               </div>
 
-              {/* AI Smart Ticket Triage & Systemic Fault Engine */}
-              <div className="pt-4 border-t border-slate-100">
-                <SmartTicketTriage />
-              </div>
+
             </div>
           )}
 
@@ -2428,14 +2481,6 @@ export function CleanInchargeDashboard() {
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
                     Refresh
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowSmartAdmissionModal(!showSmartAdmissionModal)}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition"
-                  >
-                    <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
-                    {showSmartAdmissionModal ? 'Hide Smart Ingestion' : 'Smart Ingestion (AI)'}
                   </button>
                 </div>
               </div>
@@ -2474,16 +2519,6 @@ export function CleanInchargeDashboard() {
                   />
                 </div>
               </div>
-
-              {/* Collapsible Smart Admission Upload Panel */}
-              {showSmartAdmissionModal && (
-                <div className="mb-6">
-                  <SmartAdmissionUpload 
-                    onSuccess={() => setShowSmartAdmissionModal(false)}
-                    onCancel={() => setShowSmartAdmissionModal(false)}
-                  />
-                </div>
-              )}
 
               <div className="overflow-x-auto border border-slate-200 rounded-xl">
                 <table className="w-full text-left text-xs">
@@ -3333,43 +3368,119 @@ export function CleanInchargeDashboard() {
           {/* ================================================================= */}
           {activeNav === 'gate_scanner' && isSecurity && (
             <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-2xs space-y-6">
-              <h2 className="text-lg font-bold text-slate-900 tracking-tight">
-                Live Gate Pass QR Scanner & Campus Check-In
-              </h2>
-              <div className="space-y-3 text-xs">
-                {gatePasses.map(gp => (
-                  <div key={gp.id} className="p-4 rounded-xl border border-slate-200 flex items-center justify-between">
-                    <div>
-                      <span className="font-bold text-slate-900 text-sm">{gp.studentName}</span>
-                      <p className="text-slate-500">Destination: {gp.destination} • Code: {gp.passCode}</p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={() => {
-                          markGateDeparture(gp.id);
-                          alert(`✓ Departure logged for ${gp.studentName} at Main Gate!`);
-                        }}
-                        className="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-3 py-1.5 rounded-lg text-xs"
-                      >
-                        Log Exit
-                      </button>
-                      <button
-                        onClick={() => {
-                          markGateArrival(gp.id);
-                          alert(`✓ Arrival logged for ${gp.studentName} at Main Gate!`);
-                        }}
-                        className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-3 py-1.5 rounded-lg text-xs"
-                      >
-                        Log Entry
-                      </button>
-                    </div>
-                  </div>
-                ))}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+                <div>
+                  <h2 className="text-lg font-bold text-slate-900 tracking-tight flex items-center gap-2">
+                    <ShieldCheck className="w-5 h-5 text-indigo-600" />
+                    <span>Live Gate Pass Scanner & Campus Entry/Exit</span>
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Scan digital passes, verify passcode credentials, and register student departures and curfew check-ins.
+                  </p>
+                </div>
+                <div className="relative w-full sm:w-72">
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={gatePassSearch}
+                    onChange={(e) => setGatePassSearch(e.target.value)}
+                    placeholder="Search student, pass code, destination..."
+                    className="w-full pl-8 pr-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50/60 focus:bg-white focus:border-blue-500 outline-none"
+                  />
+                </div>
               </div>
 
-              {/* AI Smart Ticket Triage & Systemic Fault Engine */}
-              <div className="pt-4 border-t border-slate-100">
-                <SmartTicketTriage />
+              {/* Gate Pass List */}
+              <div className="space-y-3 text-xs">
+                {(() => {
+                  const filtered = gatePasses.filter(gp => {
+                    if (!gatePassSearch.trim()) return true;
+                    const q = gatePassSearch.toLowerCase();
+                    return (
+                      (gp.studentName && gp.studentName.toLowerCase().includes(q)) ||
+                      (gp.passCode && gp.passCode.toLowerCase().includes(q)) ||
+                      (gp.destination && gp.destination.toLowerCase().includes(q)) ||
+                      (gp.reason && gp.reason.toLowerCase().includes(q))
+                    );
+                  });
+
+                  if (filtered.length === 0) {
+                    return (
+                      <div className="text-center py-12 text-slate-400">
+                        <ShieldCheck className="w-8 h-8 mx-auto text-slate-300 mb-2" />
+                        <p className="font-medium text-slate-600">No gate passes match your query</p>
+                        <p className="text-[11px] text-slate-400 mt-0.5">Try searching by student name or code</p>
+                      </div>
+                    );
+                  }
+
+                  return filtered.map(gp => {
+                    const isOut = gp.status === 'departed' || gp.status === 'left_campus' || gp.status === 'overdue';
+                    const isApproved = gp.status === 'active';
+
+                    return (
+                      <div 
+                        key={gp.id} 
+                        className="p-4 rounded-xl border border-slate-200 bg-white hover:border-slate-300 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs"
+                      >
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-bold text-slate-900 text-sm">{gp.studentName}</span>
+                            <span className="font-mono text-[10px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded font-bold">
+                              {gp.passCode}
+                            </span>
+                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                              isOut 
+                                ? 'bg-amber-100 text-amber-800 border border-amber-300' 
+                                : isApproved 
+                                ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' 
+                                : 'bg-slate-100 text-slate-700'
+                            }`}>
+                              {isOut ? 'Outside Campus' : isApproved ? 'Approved for Exit' : 'Inside Hostel'}
+                            </span>
+                          </div>
+                          <p className="text-slate-600">
+                            <strong>Destination:</strong> {gp.destination} • <strong>Reason:</strong> {gp.reason || 'Personal'}
+                          </p>
+                          <div className="text-[11px] text-slate-400 flex items-center gap-3">
+                            <span>Departure: {gp.departureTime || gp.outTimeExpected || 'Today'}</span>
+                            <span>•</span>
+                            <span>Expected Return: {gp.expectedReturnTime || gp.returnTimeExpected || '21:30'}</span>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              markGateDeparture(gp.id);
+                              showToast('success', `✓ Exit logged: ${gp.studentName} marked OUTSIDE campus at Main Gate.`);
+                            }}
+                            className={`font-semibold px-3 py-1.5 rounded-lg text-xs transition cursor-pointer flex items-center gap-1 ${
+                              isOut 
+                                ? 'bg-slate-100 text-slate-400 hover:bg-slate-200 cursor-not-allowed' 
+                                : 'bg-blue-600 hover:bg-blue-700 text-white shadow-2xs'
+                            }`}
+                          >
+                            <LogOut className="w-3.5 h-3.5" />
+                            <span>Log Exit</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              markGateArrival(gp.id);
+                              showToast('success', `✓ Entry logged: ${gp.studentName} marked CHECKED-IN at Main Gate.`);
+                            }}
+                            className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-3 py-1.5 rounded-lg text-xs shadow-2xs transition cursor-pointer flex items-center gap-1"
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            <span>Log Entry</span>
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  });
+                })()}
               </div>
             </div>
           )}
@@ -3737,8 +3848,8 @@ export function CleanInchargeDashboard() {
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:border-blue-500 outline-none"
                   >
                     <option value="All Blocks">All Blocks</option>
-                    <option value="Block-A">Block-A (Boys Wing)</option>
-                    <option value="Block-B">Block-B (Girls Wing)</option>
+                    <option value="Block-A">Unit 1 (Block-A)</option>
+                    <option value="Block-B">Unit 2 (Block-B)</option>
                     <option value="Central Dining Hall">Central Dining Hall</option>
                     <option value="Main Security Gate">Main Security Gate</option>
                   </select>
@@ -3848,8 +3959,8 @@ export function CleanInchargeDashboard() {
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:border-blue-500 outline-none"
                   >
                     <option value="All Blocks">All Blocks</option>
-                    <option value="Block-A">Block-A (Boys Wing)</option>
-                    <option value="Block-B">Block-B (Girls Wing)</option>
+                    <option value="Block-A">Unit 1 (Block-A)</option>
+                    <option value="Block-B">Unit 2 (Block-B)</option>
                     <option value="Central Dining Hall">Central Dining Hall</option>
                     <option value="Main Security Gate">Main Security Gate</option>
                   </select>

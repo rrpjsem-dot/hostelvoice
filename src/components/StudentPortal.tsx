@@ -703,23 +703,23 @@ export function StudentPortal() {
                     <CreditCard className="w-5 h-5" strokeWidth={1.75} />
                   </div>
                   <span className="text-[11px] font-semibold text-[#34C759] bg-[#34C759]/10 px-2 py-0.5 rounded-full">
-                    Wallet Pass
+                    Active ID
                   </span>
                 </div>
                 <h3 className="text-[16px] font-semibold text-[#1D1D1F] mt-3 tracking-tight group-hover:text-[#007AFF] transition-colors">
-                  Virtual Digital ID
+                  Virtual ID
                 </h3>
                 <div className="mt-3 flex items-center gap-2">
                   <span className="text-[10px] bg-[#E8E8ED] text-[#1D1D1F] px-2 py-0.5 rounded-full font-mono font-medium tabular-nums">
                     {currentUser.loginId}
                   </span>
                   <span className="text-[10px] bg-[#34C759]/10 text-[#34C759] px-2 py-0.5 rounded-full font-medium">
-                    Adult Resident 21+
+                    Resident
                   </span>
                 </div>
               </div>
               <div className="mt-4 pt-3 border-t border-[rgba(0,0,0,0.04)] flex items-center justify-between text-[12px] font-medium text-[#007AFF]">
-                <span>View Wallet Card</span>
+                <span>View Virtual ID</span>
                 <span className="group-hover:translate-x-1 transition-transform">→</span>
               </div>
             </div>

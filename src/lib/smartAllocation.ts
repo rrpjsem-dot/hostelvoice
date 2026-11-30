@@ -107,11 +107,8 @@ export function evaluateSmartRoomCandidates(
       .map(id => users.find(u => u.id === id))
       .filter((u): u is User => Boolean(u));
 
-    // Hard Filter 2: Gender match
+    // Room capacity & vacancy check
     const roomGender = inferRoomGender(room, roommates);
-    if (stuGender !== 'other' && roomGender !== 'coed' && roomGender !== stuGender) {
-      continue;
-    }
 
     // Hard Filter 3: Requested Hostel Block
     const roomBlock = normalizeBlock(room.hostelBlock || room.unitName);
@@ -133,10 +130,10 @@ export function evaluateSmartRoomCandidates(
     let score = 40;
     const matchReasons: string[] = [];
 
-    if (roomGender !== 'coed') {
-      matchReasons.push(`Gender Matched (${roomGender === 'male' ? 'Male Wing' : 'Female Wing'})`);
+    if (reqBlock) {
+      matchReasons.push(`Requested Unit Block (${roomBlock})`);
     } else {
-      matchReasons.push('Co-Ed / PG Wing Eligible');
+      matchReasons.push('Unit Placement Eligible');
     }
 
     if (reqBlock) {

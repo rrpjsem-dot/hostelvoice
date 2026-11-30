@@ -63,7 +63,6 @@ import {
   FacilityPhoto,
   FacilityPhotoCategory
 } from '@/types';
-import { AiCopilotModal } from './AiCopilotModal';
 import { SmartMenuVoting } from './SmartMenuVoting';
 import { MarketplaceInquiryModal } from './MarketplaceInquiryModal';
 import { BrandedFeeReceiptModal } from './BrandedFeeReceiptModal';
@@ -116,7 +115,9 @@ export function CleanStudentDashboard({ onOpenAdmission }: Props) {
     openSettings,
     requestCleaning,
     googleDocForms,
-    facilityPhotos
+    facilityPhotos,
+    isDarkMode,
+    toggleDarkMode
   } = useApp();
 
   // Navigation State
@@ -129,9 +130,6 @@ export function CleanStudentDashboard({ onOpenAdmission }: Props) {
 
   // Filter Tabs
   const [selectedBlockFilter, setSelectedBlockFilter] = useState<'all' | 'block_a' | 'block_b'>('all');
-
-  // Dark Mode Toggle Mock
-  const [isDarkMode, setIsDarkMode] = useState(false);
 
   // Profile Popover
   const [showProfileDropdown, setShowProfileDropdown] = useState(false);
@@ -186,8 +184,7 @@ export function CleanStudentDashboard({ onOpenAdmission }: Props) {
   const [complaintCat, setComplaintCat] = useState<ComplaintCategory>('electrical');
   const [complaintPrio, setComplaintPrio] = useState<ComplaintPriority>('medium');
 
-  // AI Natural Language & Photo Triage State
-  const [showCopilotModal, setShowCopilotModal] = useState(false);
+  // Natural Language & Photo Triage State
   const [nlInputText, setNlInputText] = useState('');
   const [isNlParsing, setIsNlParsing] = useState(false);
   const [nlSuccessNotice, setNlSuccessNotice] = useState<string | null>(null);
@@ -727,7 +724,7 @@ export function CleanStudentDashboard({ onOpenAdmission }: Props) {
                 </span>
               </button>
 
-              {/* 13. Virtual Digital ID */}
+              {/* 13. Virtual ID */}
               <button
                 onClick={() => setActiveNav('virtual_id')}
                 className={`w-full flex items-center px-3 py-2.5 rounded-xl transition-all ${
@@ -738,7 +735,7 @@ export function CleanStudentDashboard({ onOpenAdmission }: Props) {
               >
                 <div className="flex items-center gap-2.5">
                   <ShieldCheck className="w-4 h-4 text-slate-400" strokeWidth={1.75} />
-                  <span>13. Virtual Digital ID</span>
+                  <span>13. Virtual ID</span>
                 </div>
               </button>
             </nav>
@@ -790,19 +787,9 @@ export function CleanStudentDashboard({ onOpenAdmission }: Props) {
               </kbd>
             </div>
 
-            {/* 24/7 AI Copilot Pill */}
-            <button
-              onClick={() => setShowCopilotModal(true)}
-              className="inline-flex items-center gap-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/80 px-3 py-1.5 rounded-full text-xs font-semibold transition shadow-2xs"
-              title="Open 24/7 Hostel & Campus Copilot"
-            >
-              <Bot className="w-3.5 h-3.5 text-indigo-600" />
-              <span>Campus Copilot</span>
-            </button>
-
             {/* Dark Mode Moon Icon */}
             <button
-              onClick={() => setIsDarkMode(!isDarkMode)}
+              onClick={toggleDarkMode}
               className="p-2 text-slate-500 hover:text-slate-900 rounded-full hover:bg-slate-100 transition-colors"
               title="Toggle theme"
             >
@@ -1532,20 +1519,12 @@ export function CleanStudentDashboard({ onOpenAdmission }: Props) {
                   <span>Lodge New Grievance Ticket</span>
                 </h3>
 
-                {/* AI Quick Intake: Natural Language & Photo Triage */}
-                <div className="p-4 bg-indigo-50/70 border border-indigo-200/80 rounded-xl space-y-3">
+                {/* Quick Intake: Natural Language & Photo Triage */}
+                <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-indigo-950 flex items-center gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
-                      AI Natural Language & Photo Intake
+                    <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                      Quick Issue Description & Auto-Fill
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => setShowCopilotModal(true)}
-                      className="text-[11px] font-semibold text-indigo-700 hover:text-indigo-900 flex items-center gap-1"
-                    >
-                      <Bot className="w-3.5 h-3.5" /> Open 24/7 Copilot
-                    </button>
                   </div>
 
                   <div className="flex flex-col sm:flex-row gap-2">
@@ -1554,7 +1533,7 @@ export function CleanStudentDashboard({ onOpenAdmission }: Props) {
                       value={nlInputText}
                       onChange={e => setNlInputText(e.target.value)}
                       placeholder="e.g. My study table tube light is flickering and sparking when switched on..."
-                      className="flex-1 text-xs bg-white border border-indigo-200 rounded-lg px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      className="flex-1 text-xs bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
                     />
 
                     <div className="flex items-center gap-1.5">
@@ -1562,10 +1541,9 @@ export function CleanStudentDashboard({ onOpenAdmission }: Props) {
                         type="button"
                         onClick={handleNlAutoFill}
                         disabled={isNlParsing || !nlInputText.trim()}
-                        className="text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white px-3.5 py-2 rounded-lg transition flex items-center gap-1 shadow-2xs shrink-0"
+                        className="text-xs font-semibold bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white px-3.5 py-2 rounded-lg transition flex items-center gap-1 shadow-2xs shrink-0"
                       >
-                        <Sparkles className="w-3.5 h-3.5" />
-                        {isNlParsing ? 'Diagnosing...' : 'AI Auto-Fill'}
+                        {isNlParsing ? 'Filling...' : 'Auto-Fill Form'}
                       </button>
 
                       <input
@@ -2466,10 +2444,10 @@ export function CleanStudentDashboard({ onOpenAdmission }: Props) {
           {activeNav === 'virtual_id' && (
             <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-2xs space-y-5 text-center">
               <h2 className="text-lg font-bold text-slate-900 tracking-tight">
-                Apple Wallet-Style Virtual Digital ID
+                Virtual ID
               </h2>
               <p className="text-xs text-slate-500">
-                Hold your digital pass near the NFC turnstile or present the dynamic QR code at the main security gate.
+                Official institutional resident identity proof. Present your digital QR code at the main security gate or scan at checkpoints.
               </p>
               <div className="max-w-xs mx-auto p-5 bg-gradient-to-tr from-slate-900 to-blue-900 text-white rounded-2xl shadow-xl space-y-3 text-left text-xs">
                 <span className="text-[10px] font-mono text-blue-300">CENTRAL CAMPUS RESIDENCE</span>
@@ -2890,12 +2868,6 @@ export function CleanStudentDashboard({ onOpenAdmission }: Props) {
           </div>
         </div>
       )}
-
-      {/* 24/7 Campus & Hostel Copilot Modal */}
-      <AiCopilotModal
-        isOpen={showCopilotModal}
-        onClose={() => setShowCopilotModal(false)}
-      />
 
       {/* Official Branded Fee Receipt Modal */}
       <BrandedFeeReceiptModal

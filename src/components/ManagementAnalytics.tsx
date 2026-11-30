@@ -98,9 +98,9 @@ export function ManagementAnalytics() {
           </div>
           <div>
             <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-              Management Intelligence & Executive Reports
+              Management Analytics & Executive Reports
               <span className="text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 px-2 py-0.5 rounded-full flex items-center gap-1">
-                <Sparkles className="w-2.5 h-2.5" /> Ask Your Data
+                Data Search
               </span>
             </h3>
             <p className="text-xs text-slate-500">
@@ -139,7 +139,7 @@ export function ManagementAnalytics() {
               disabled={isQuerying || !queryInput.trim()}
               className="absolute right-1.5 top-1/2 -translate-y-1/2 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white px-3.5 py-1.5 rounded-lg transition"
             >
-              {isQuerying ? 'Querying...' : 'Ask AI'}
+              {isQuerying ? 'Querying...' : 'Run Query'}
             </button>
           </div>
         </div>

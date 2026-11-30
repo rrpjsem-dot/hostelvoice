@@ -430,6 +430,10 @@ interface AppContextType {
   updateFacilityPhoto: (id: string, updates: Partial<FacilityPhoto>) => { success: boolean; message: string };
   deleteFacilityPhoto: (id: string) => { success: boolean; message: string };
   reorderFacilityPhotos: (fromIndex: number, toIndex: number) => { success: boolean; message: string };
+
+  // Theme State
+  isDarkMode: boolean;
+  toggleDarkMode: () => void;
 }
 
 const INITIAL_VISITOR_LOGS: VisitorLogEntry[] = [
@@ -555,6 +559,38 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [appPreferences, setAppPreferences] = useState<AppPreferences>(DEFAULT_PREFERENCES);
   const [gatewayConfig, setGatewayConfig] = useState<GatewayConfig>({});
+
+  // Theme State (Dark / Light Mode)
+  const [isDarkMode, setIsDarkMode] = useState<boolean>(false);
+
+  useEffect(() => {
+    try {
+      const savedTheme = localStorage.getItem('hv_theme');
+      if (savedTheme === 'dark') {
+        setIsDarkMode(true);
+        document.documentElement.classList.add('dark');
+      } else {
+        setIsDarkMode(false);
+        document.documentElement.classList.remove('dark');
+      }
+    } catch (e) {}
+  }, []);
+
+  const toggleDarkMode = () => {
+    setIsDarkMode(prev => {
+      const next = !prev;
+      try {
+        if (next) {
+          document.documentElement.classList.add('dark');
+          localStorage.setItem('hv_theme', 'dark');
+        } else {
+          document.documentElement.classList.remove('dark');
+          localStorage.setItem('hv_theme', 'light');
+        }
+      } catch (e) {}
+      return next;
+    });
+  };
 
   // AI Copilot State
   const [isAiOpen, setIsAiOpen] = useState(false);
@@ -4335,7 +4371,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         addFacilityPhoto,
         updateFacilityPhoto,
         deleteFacilityPhoto,
-        reorderFacilityPhotos
+        reorderFacilityPhotos,
+        isDarkMode,
+        toggleDarkMode
       }}
     >
       {children}

@@ -13,11 +13,8 @@ import {
   Utensils, 
   ShieldCheck, 
   CreditCard, 
-  Wrench,
-  Sparkles,
-  Bot
+  Wrench
 } from 'lucide-react';
-import { AiCopilotModal } from '@/components/AiCopilotModal';
 
 export function GlobalUtilities() {
   const { 
@@ -85,11 +82,6 @@ export function GlobalUtilities() {
         e.preventDefault();
         openSettings();
       }
-      // Alt+A to toggle AI Copilot
-      else if (e.altKey && e.key.toLowerCase() === 'a') {
-        e.preventDefault();
-        toggleAi();
-      }
       // Escape to close command palette
       else if (e.key === 'Escape') {
         setShowCommandPalette(false);
@@ -98,7 +90,7 @@ export function GlobalUtilities() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [openSettings, toggleAi]);
+  }, [openSettings]);
 
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -133,13 +125,6 @@ export function GlobalUtilities() {
 
   return (
     <>
-      {/* AI Copilot Drawer / Modal (Invoked via Alt+A or Top Bar) */}
-      <AiCopilotModal
-        isOpen={isAiOpen}
-        onClose={closeAi}
-        initialPrompt={initialAiPrompt}
-      />
-
       {/* Global Search & Command Palette Modal (Ctrl+K or /) */}
       {showCommandPalette && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-start justify-center p-4 pt-16 sm:pt-24 animate-in fade-in duration-150 no-print">

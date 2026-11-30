@@ -555,7 +555,7 @@ export function WardenPortal() {
                     <CreditCard className="w-5 h-5" strokeWidth={1.75} />
                   </div>
                   <span className="text-[11px] font-semibold text-[#007AFF] bg-[#007AFF]/10 px-2 py-0.5 rounded-full">
-                    Apple Wallet Style
+                    Virtual ID
                   </span>
                 </div>
                 <h3 className="text-[16px] font-semibold text-[#1D1D1F] mt-3 tracking-tight group-hover:text-[#007AFF] transition-colors">

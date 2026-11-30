@@ -38,7 +38,15 @@ export function normalizeRole(role?: string | null, loginId?: string | null): No
     return 'CLEANING_INCHARGE';
   }
 
-  if (clean === 'SECURITY_GUARD' || clean === 'SECURITY') {
+  if (
+    clean === 'SECURITY_GUARD' ||
+    clean === 'SECURITY' ||
+    clean === 'WATCHMAN' ||
+    clean === 'GUARD' ||
+    clean === 'GATE_INCHARGE' ||
+    cleanId === 'INC-GATE' ||
+    cleanId === 'GUARD001'
+  ) {
     return 'SECURITY_GUARD';
   }
 

@@ -1466,7 +1466,7 @@ export const INITIAL_MENU_POLLS: MenuPoll[] = [
 
 // Virtual ID Card Configuration by Warden
 export const INITIAL_ID_CARD_CONFIG: HostelIdCardConfig = {
-  hostelName: 'Aryabhata Boys Hostel',
+  hostelName: 'Sir M. Visvesvaraya Institute of Technology Hostel',
   collegeName: 'National Institute of Engineering & Technology',
   affiliationText: 'Autonomous Campus | Affiliated to State Technical University',
   themeColor: 'indigo',

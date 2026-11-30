@@ -51,8 +51,6 @@ import { UserRole, DutyMember, SmartAllocationRecommendation } from '@/types';
 import { DateInput } from './ui/DateInput';
 import { normalizeRole } from '@/lib/rbac';
 import { evaluateSmartRoomCandidates } from '@/lib/smartAllocation';
-import { SmartAdmissionUpload } from './SmartAdmissionUpload';
-import { SmartTicketTriage } from './SmartTicketTriage';
 import { ManagementAnalytics } from './ManagementAnalytics';
 import { WardenBrandingStudio } from './WardenBrandingStudio';
 import { BarChart3 } from 'lucide-react';
@@ -100,7 +98,9 @@ export function CleanWardenDashboard({ onOpenCreateHostel, onOpenAdmission }: Pr
     markGateArrival,
     markGateDeparture,
     cancelGatePass,
-    createStudent
+    createStudent,
+    isDarkMode,
+    toggleDarkMode
   } = useApp();
 
   // Navigation State
@@ -165,9 +165,6 @@ export function CleanWardenDashboard({ onOpenCreateHostel, onOpenAdmission }: Pr
   // Filter Tabs: 'all' | 'block_a' | 'block_b'
   const [selectedBlockFilter, setSelectedBlockFilter] = useState<'all' | 'block_a' | 'block_b'>('all');
 
-  // Dark Mode Toggle Mock
-  const [isDarkMode, setIsDarkMode] = useState(false);
-
   // Profile Popover
   const [showProfileDropdown, setShowProfileDropdown] = useState(false);
 
@@ -195,8 +192,6 @@ export function CleanWardenDashboard({ onOpenCreateHostel, onOpenAdmission }: Pr
     return true;
   });
   const totalHostelStrength = filteredStudentsByBlock.length;
-  const boysCount = filteredStudentsByBlock.filter(s => (s.gender || '').toLowerCase() !== 'female' && !(s.block || '').toLowerCase().includes('b')).length;
-  const girlsCount = filteredStudentsByBlock.filter(s => (s.gender || '').toLowerCase() === 'female' || (s.block || '').toLowerCase().includes('b')).length;
 
   // Dynamic Fee Calculations
   const filteredFees = fees.filter(f => {
@@ -612,22 +607,22 @@ export function CleanWardenDashboard({ onOpenCreateHostel, onOpenAdmission }: Pr
               onClick={() => setSelectedBlockFilter('block_a')}
               className={`text-xs px-3.5 py-1.5 rounded-full font-medium transition-all flex items-center gap-1 ${
                 selectedBlockFilter === 'block_a'
-                  ? 'bg-slate-100 text-slate-900 font-semibold shadow-2xs border border-slate-200/60'
+                  ? 'bg-blue-600 text-white font-semibold shadow-2xs'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
               }`}
             >
-              <span>♂</span> Boys (Block A)
+              Unit 1 (Block A)
             </button>
 
             <button
               onClick={() => setSelectedBlockFilter('block_b')}
               className={`text-xs px-3.5 py-1.5 rounded-full font-medium transition-all flex items-center gap-1 ${
                 selectedBlockFilter === 'block_b'
-                  ? 'bg-slate-100 text-slate-900 font-semibold shadow-2xs border border-slate-200/60'
+                  ? 'bg-blue-600 text-white font-semibold shadow-2xs'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
               }`}
             >
-              <span>♀</span> Girls (Block B)
+              Unit 2 (Block B)
             </button>
           </div>
 
@@ -650,8 +645,8 @@ export function CleanWardenDashboard({ onOpenCreateHostel, onOpenAdmission }: Pr
 
             {/* Dark Mode Moon Icon */}
             <button
-              onClick={() => setIsDarkMode(!isDarkMode)}
-              className="p-2 text-slate-500 hover:text-slate-900 rounded-full hover:bg-slate-100 transition-colors"
+              onClick={toggleDarkMode}
+              className="p-2 text-slate-500 hover:text-slate-900 rounded-full hover:bg-slate-100 transition-colors cursor-pointer"
               title="Toggle theme"
             >
               {isDarkMode ? <Sun className="w-4 h-4 text-amber-500" /> : <Moon className="w-4 h-4" />}
@@ -805,7 +800,7 @@ export function CleanWardenDashboard({ onOpenCreateHostel, onOpenAdmission }: Pr
                     {totalHostelStrength}
                   </div>
                   <div className="text-xs text-slate-500 mt-1">
-                    Boys: {boysCount} &nbsp;&nbsp;&nbsp;&nbsp; Girls: {girlsCount}
+                    Active Residents • Unit 1 &amp; Unit 2
                   </div>
                 </div>
 
@@ -1200,29 +1195,11 @@ export function CleanWardenDashboard({ onOpenCreateHostel, onOpenAdmission }: Pr
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowSmartUpload(!showSmartUpload)}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition"
-                  >
-                    <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
-                    {showSmartUpload ? 'Close Smart Ingestion' : 'Smart Ingestion (AI)'}
-                  </button>
                   <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-lg border border-emerald-200">
                     ✓ Managed by Admission Incharge (INC-FEES)
                   </span>
                 </div>
               </div>
-
-              {/* Collapsible Smart Admission Upload */}
-              {showSmartUpload && (
-                <div className="mb-5">
-                  <SmartAdmissionUpload 
-                    onSuccess={() => setShowSmartUpload(false)}
-                    onCancel={() => setShowSmartUpload(false)}
-                  />
-                </div>
-              )}
 
               {/* Table of Admitted Students */}
               <div className="overflow-x-auto">
@@ -1738,8 +1715,8 @@ export function CleanWardenDashboard({ onOpenCreateHostel, onOpenAdmission }: Pr
                             className="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-white outline-none"
                           >
                             <option value="">Default ({effectiveTargetStudent?.requestedBlock || 'Auto'})</option>
-                            <option value="Block-A">Block-A (Boys)</option>
-                            <option value="Block-B">Block-B (Girls)</option>
+                            <option value="Block-A">Unit 1 (Block-A)</option>
+                            <option value="Block-B">Unit 2 (Block-B)</option>
                           </select>
                         </div>
                         <div>
@@ -1918,10 +1895,8 @@ export function CleanWardenDashboard({ onOpenCreateHostel, onOpenAdmission }: Pr
                           <span className="font-semibold text-blue-600 bg-blue-50 px-2 py-0.5 rounded">
                             {r.roomType || `${r.capacity}-Sharing`}
                           </span>
-                          <span className={`px-2 py-0.5 rounded font-semibold ${
-                            r.genderRestriction === 'female' ? 'bg-pink-50 text-pink-700' : 'bg-sky-50 text-sky-700'
-                          }`}>
-                            {r.genderRestriction === 'female' ? '♀ Girls' : '♂ Boys'}
+                          <span className="px-2 py-0.5 rounded font-semibold bg-emerald-50 text-emerald-700">
+                            Unit {r.unitName || '1'}
                           </span>
                         </div>
                       </div>
@@ -2780,11 +2755,6 @@ export function CleanWardenDashboard({ onOpenCreateHostel, onOpenAdmission }: Pr
                     })}
                   </tbody>
                 </table>
-              </div>
-
-              {/* AI Smart Ticket Triage & Auto-Escalation Engine */}
-              <div className="pt-6 border-t border-slate-100">
-                <SmartTicketTriage />
               </div>
             </div>
           )}
