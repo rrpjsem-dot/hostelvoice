@@ -47,7 +47,7 @@ export function LoginModal({ onOpenCreateHostel, onOpenAdmission }: Props) {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [showDemoProfiles, setShowDemoProfiles] = useState(false);
 
-  // Full-Screen Carousel State (Prioritize high-res collegiate campus quad)
+  // Full-Screen Carousel State (Auto-slides vibrant campus quad and buildings)
   const defaultSliderImages = [
     '/collegiate_campus_quad.jpg',
     '/sirmvit_campus_hero.jpg',
@@ -56,21 +56,26 @@ export function LoginModal({ onOpenCreateHostel, onOpenAdmission }: Props) {
     'https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=1920&q=80'
   ];
 
-  const sliderImages = (hostel.campusSliderImages && hostel.campusSliderImages.length > 0)
-    ? [
-        '/collegiate_campus_quad.jpg',
-        ...hostel.campusSliderImages.filter(img => img !== '/campus_reference_bg2.jpg' && img !== '/collegiate_campus_quad.jpg')
-      ]
+  const rawImages = (hostel.campusSliderImages && hostel.campusSliderImages.length > 0)
+    ? hostel.campusSliderImages.filter(img => img && img !== '/campus_reference_bg2.jpg')
     : defaultSliderImages;
 
-  const [currentSlide, setCurrentSlide] = useState(0);
-  const [isPlaying, setIsPlaying] = useState(false);
+  const sliderImages = Array.from(new Set([
+    '/collegiate_campus_quad.jpg',
+    '/sirmvit_campus_hero.jpg',
+    '/sirmvit_building.jpg',
+    ...rawImages
+  ])).filter(Boolean);
 
+  const [currentSlide, setCurrentSlide] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(true);
+
+  // Auto-slide effect every 4.5 seconds
   useEffect(() => {
     if (!isPlaying || sliderImages.length <= 1) return;
     const interval = setInterval(() => {
       setCurrentSlide(prev => (prev + 1) % sliderImages.length);
-    }, 5500);
+    }, 4500);
     return () => clearInterval(interval);
   }, [isPlaying, sliderImages.length]);
 
@@ -231,61 +236,100 @@ export function LoginModal({ onOpenCreateHostel, onOpenAdmission }: Props) {
               <img
                 src={imgUrl}
                 alt={`Campus ${idx + 1}`}
-                className="w-full h-full object-cover object-center"
+                className={`w-full h-full object-cover object-center transition-transform duration-[6000ms] ease-out ${
+                  isActive ? 'scale-105' : 'scale-100'
+                }`}
               />
             </div>
           );
         })}
 
         {/* Very subtle overlay to keep sunny collegiate lawn vibrant */}
-        <div className="absolute inset-0 bg-black/5 z-15 pointer-events-none" />
+        <div className="absolute inset-0 bg-black/10 z-15 pointer-events-none" />
+      </div>
 
-        {/* Bottom: Slide Controls (Subtle) */}
-        <div className="absolute bottom-5 right-5 z-20 flex items-center gap-1.5 bg-black/30 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/15 opacity-50 hover:opacity-100 transition-opacity">
-          <button
-            type="button"
-            onClick={() => setCurrentSlide(prev => (prev - 1 + sliderImages.length) % sliderImages.length)}
-            className="p-0.5 text-white/70 hover:text-white transition-colors cursor-pointer"
-          >
-            <ChevronLeft className="w-3.5 h-3.5" />
-          </button>
+      {/* ======================================================= */}
+      {/* FLOATING SLIDER CONTROLS (Z-40 Clickable Navigation)    */}
+      {/* ======================================================= */}
+      {/* Left Nav Arrow */}
+      <button
+        type="button"
+        onClick={() => setCurrentSlide(prev => (prev - 1 + sliderImages.length) % sliderImages.length)}
+        className="hidden md:flex fixed left-4 top-1/2 -translate-y-1/2 z-40 w-10 h-10 items-center justify-center rounded-full bg-black/35 hover:bg-black/60 backdrop-blur-md text-white/90 hover:text-white border border-white/20 shadow-lg transition-all cursor-pointer hover:scale-105 active:scale-95"
+        title="Previous Photo"
+        aria-label="Previous Photo"
+      >
+        <ChevronLeft className="w-5 h-5" />
+      </button>
 
-          <div className="flex items-center gap-1 px-1">
-            {sliderImages.map((_, dotIdx) => (
-              <button
-                key={dotIdx}
-                type="button"
-                onClick={() => setCurrentSlide(dotIdx)}
-                className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                  dotIdx === currentSlide ? 'w-4 bg-white' : 'w-1.5 bg-white/40 hover:bg-white/70'
-                }`}
-              />
-            ))}
-          </div>
+      {/* Right Nav Arrow */}
+      <button
+        type="button"
+        onClick={() => setCurrentSlide(prev => (prev + 1) % sliderImages.length)}
+        className="hidden md:flex fixed right-4 top-1/2 -translate-y-1/2 z-40 w-10 h-10 items-center justify-center rounded-full bg-black/35 hover:bg-black/60 backdrop-blur-md text-white/90 hover:text-white border border-white/20 shadow-lg transition-all cursor-pointer hover:scale-105 active:scale-95"
+        title="Next Photo"
+        aria-label="Next Photo"
+      >
+        <ChevronRight className="w-5 h-5" />
+      </button>
 
-          <button
-            type="button"
-            onClick={() => setCurrentSlide(prev => (prev + 1) % sliderImages.length)}
-            className="p-0.5 text-white/70 hover:text-white transition-colors cursor-pointer"
-          >
-            <ChevronRight className="w-3.5 h-3.5" />
-          </button>
+      {/* Bottom: Slide Controls */}
+      <div className="fixed bottom-5 right-5 z-40 flex items-center gap-2 bg-black/45 hover:bg-black/65 backdrop-blur-md px-3.5 py-2 rounded-full border border-white/20 shadow-xl transition-all pointer-events-auto">
+        <button
+          type="button"
+          onClick={() => setCurrentSlide(prev => (prev - 1 + sliderImages.length) % sliderImages.length)}
+          className="p-1 text-white/80 hover:text-white hover:scale-110 transition-all cursor-pointer"
+          title="Previous Photo"
+          aria-label="Previous Photo"
+        >
+          <ChevronLeft className="w-4 h-4" />
+        </button>
 
-          <button
-            type="button"
-            onClick={() => setIsPlaying(!isPlaying)}
-            className="p-0.5 text-white/70 hover:text-white transition-colors border-l border-white/20 pl-1.5 ml-0.5 cursor-pointer"
-          >
-            {isPlaying ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3 text-emerald-400" />}
-          </button>
+        <div className="flex items-center gap-1.5 px-1.5">
+          {sliderImages.map((_, dotIdx) => (
+            <button
+              key={dotIdx}
+              type="button"
+              onClick={() => setCurrentSlide(dotIdx)}
+              className={`h-2 rounded-full transition-all cursor-pointer ${
+                dotIdx === currentSlide ? 'w-5 bg-blue-500 shadow-xs' : 'w-2 bg-white/40 hover:bg-white/80'
+              }`}
+              title={`Go to photo ${dotIdx + 1}`}
+              aria-label={`Photo ${dotIdx + 1}`}
+            />
+          ))}
         </div>
+
+        <button
+          type="button"
+          onClick={() => setCurrentSlide(prev => (prev + 1) % sliderImages.length)}
+          className="p-1 text-white/80 hover:text-white hover:scale-110 transition-all cursor-pointer"
+          title="Next Photo"
+          aria-label="Next Photo"
+        >
+          <ChevronRight className="w-4 h-4" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setIsPlaying(!isPlaying)}
+          className="p-1 text-white/80 hover:text-white hover:scale-110 transition-all border-l border-white/20 pl-2 ml-1 cursor-pointer"
+          title={isPlaying ? "Pause Slideshow" : "Resume Slideshow"}
+          aria-label={isPlaying ? "Pause Slideshow" : "Resume Slideshow"}
+        >
+          {isPlaying ? (
+            <Pause className="w-3.5 h-3.5 text-emerald-400" />
+          ) : (
+            <Play className="w-3.5 h-3.5 text-white" />
+          )}
+        </button>
       </div>
 
       {/* ======================================================= */}
       {/* CENTERED FROSTED-GLASS LOGIN CARD (Inspired by Reference) */}
       {/* ======================================================= */}
-      <div className="fixed inset-0 z-30 flex items-center justify-center p-4 overflow-y-auto">
-        <div className="relative w-full max-w-[420px]">
+      <div className="fixed inset-0 z-30 flex items-center justify-center p-4 overflow-y-auto pointer-events-none">
+        <div className="relative w-full max-w-[420px] pointer-events-auto">
 
           {/* The Card — exact look from reference: frosted glass, rounded-3xl, shadow-2xl */}
           <div
