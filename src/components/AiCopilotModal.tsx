@@ -47,7 +47,7 @@ function getRoleSpecificGreeting(user: any, hostelName: string): string {
 
     case 'student':
     default:
-      return `👋 Hello **${user.name}**! I am your **Student Living & Academic Copilot**.\n\n• **Complaints & Repairs**: Polish broken utility or mess tickets with 4-hr SLA\n• **Gate Passes**: Instant 21+ digital outpass clearance for errands or weekend visits\n• **Mess & Menus**: Check today's meal schedule and vote in weekend dish polls\n• **Hostel Living**: Quiet study hours (after 22:00) and roommate dispute tips\n\nWhat can I help you with in the hostel today?`;
+      return `👋 Hello **${user.name}**! I am your **Student Living & Academic Copilot**.\n\n• **Complaints & Repairs**: Polish broken utility or mess tickets with 4-hr SLA\n• **Gatepasses**: Digital gatepass clearance for errands or weekend visits\n• **Mess & Menus**: Check today's meal schedule and vote in weekend dish polls\n• **Hostel Living**: Quiet study hours (after 22:00) and roommate dispute tips\n\nWhat can I help you with in the hostel today?`;
   }
 }
 

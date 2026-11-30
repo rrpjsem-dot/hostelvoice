@@ -42,6 +42,7 @@ import {
 } from 'lucide-react';
 import { AppPreferences } from '@/types';
 import { playSmsChime, triggerDeviceNotification } from '@/lib/smsAudio';
+import { normalizeRole } from '@/lib/rbac';
 
 type SettingsTab = 'account' | 'appearance' | 'permissions' | 'alerts' | 'gateway' | 'ai' | 'shortcuts' | 'system';
 
@@ -59,10 +60,16 @@ export function SettingsModal() {
     users,
     requestPasswordResetOtp,
     gatewayConfig,
-    updateGatewayConfig
+    updateGatewayConfig,
+    updateHostelCommunicationSettings
   } = useApp();
 
   const [activeTab, setActiveTab] = useState<SettingsTab>('account');
+  const isWardenUser = !!currentUser && normalizeRole(currentUser.role, currentUser.loginId) === 'WARDEN';
+  const [commWhatsapp, setCommWhatsapp] = useState(hostel.officialWhatsappNumber || '+91 98450 56210');
+  const [commEmail, setCommEmail] = useState(hostel.officialEmail || 'office@hostelvoice.edu');
+  const [commSaving, setCommSaving] = useState(false);
+  const [commFeedback, setCommFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [saveSuccessMsg, setSaveSuccessMsg] = useState<string | null>(null);
 
   // Account Tab State
@@ -522,6 +529,7 @@ export function SettingsModal() {
 
           {/* TAB 1: ACCOUNT & SECURITY */}
           {activeTab === 'account' && (
+            <div className="space-y-5">
             <form onSubmit={handleSaveProfile} className="space-y-5">
               <div className="flex items-center gap-3 p-3 bg-blue-50/60 border border-blue-100 rounded-2xl">
                 <img 
@@ -778,6 +786,91 @@ export function SettingsModal() {
                 </button>
               </div>
             </form>
+
+            {isWardenUser && (
+              <div className="mt-5 border border-indigo-200 rounded-2xl p-4 bg-indigo-50/40 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="text-xs font-bold text-indigo-950 uppercase tracking-wider flex items-center gap-1.5">
+                      <MessageSquare className="w-3.5 h-3.5 text-indigo-600" />
+                      Hostel Communication Settings (Warden Official Desk)
+                    </h3>
+                    <p className="text-[11px] text-slate-600 mt-0.5">
+                      Used as automated Reply-To Email and Official WhatsApp Support link across application approvals, room allocations, fee reminders, and ticket updates.
+                    </p>
+                  </div>
+                </div>
+
+                {commFeedback && (
+                  <div
+                    className={`p-2.5 rounded-xl text-xs font-semibold flex items-center gap-2 ${
+                      commFeedback.type === 'success'
+                        ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                        : 'bg-rose-50 text-rose-800 border border-rose-200'
+                    }`}
+                  >
+                    {commFeedback.type === 'success' ? (
+                      <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                    ) : (
+                      <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                    )}
+                    <span>{commFeedback.text}</span>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                      Official Hostel WhatsApp Number *
+                    </label>
+                    <input
+                      type="tel"
+                      value={commWhatsapp}
+                      onChange={(e) => setCommWhatsapp(e.target.value)}
+                      placeholder="+91 98450 56210"
+                      className="w-full px-3 py-2 rounded-xl border border-indigo-200 bg-white text-xs font-mono focus:ring-2 focus:ring-indigo-500 outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                      Official Hostel Contact Email *
+                    </label>
+                    <input
+                      type="email"
+                      value={commEmail}
+                      onChange={(e) => setCommEmail(e.target.value)}
+                      placeholder="warden.office@sirmvit.edu"
+                      className="w-full px-3 py-2 rounded-xl border border-indigo-200 bg-white text-xs focus:ring-2 focus:ring-indigo-500 outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    disabled={commSaving}
+                    onClick={async () => {
+                      setCommSaving(true);
+                      setCommFeedback(null);
+                      const res = await updateHostelCommunicationSettings({
+                        officialWhatsappNumber: commWhatsapp,
+                        officialEmail: commEmail
+                      });
+                      setCommSaving(false);
+                      setCommFeedback({
+                        type: res.success ? 'success' : 'error',
+                        text: res.message
+                      });
+                    }}
+                    className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white rounded-xl text-xs font-semibold shadow-sm transition-colors flex items-center gap-1.5"
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>{commSaving ? 'Saving...' : 'Save Hostel Contacts'}</span>
+                  </button>
+                </div>
+              </div>
+            )}
+            </div>
           )}
 
           {/* TAB 2: APPEARANCE & DISPLAY */}

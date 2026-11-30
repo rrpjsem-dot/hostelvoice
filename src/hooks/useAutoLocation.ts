@@ -52,7 +52,7 @@ function determineCampusZone(distanceMeters: number): string {
   }
 }
 
-export function useAutoLocation(autoRequest: boolean = true, watchMode: boolean = true) {
+export function useAutoLocation(autoRequest: boolean = false, watchMode: boolean = false) {
   const [location, setLocation] = useState<LocationData | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);

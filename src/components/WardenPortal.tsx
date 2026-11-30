@@ -52,7 +52,7 @@ import {
 } from 'lucide-react';
 import { UserRole, GoogleDocVerificationForm } from '@/types';
 import { LocationBadge } from '@/components/LocationBadge';
-import { GoogleDocModal } from '@/components/GoogleDocModal';
+import { DateInput } from './ui/DateInput';
 
 export function WardenPortal() {
   const { 
@@ -2737,15 +2737,13 @@ BT22IT056, Ananya Nair, 2005-12-19, Unit 3 (Block-C), Room 316, +91 98765 99881,
                 </div>
 
                 <div>
-                  <label className="block font-bold text-gray-700 uppercase mb-1">
-                    Date of Birth (PASSWORD):
-                  </label>
-                  <input
-                    type="date"
+                  <DateInput
+                    label="Date of Birth (PASSWORD):"
                     required
                     value={incDob}
-                    onChange={(e) => setIncDob(e.target.value)}
-                    className="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm font-mono focus:ring-2 focus:ring-blue-500"
+                    onChange={setIncDob}
+                    labelClassName="font-bold text-gray-700 uppercase"
+                    inputClassName="rounded-xl py-2 text-sm font-mono focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
               </div>
@@ -2875,16 +2873,6 @@ BT22IT056, Ananya Nair, 2005-12-19, Unit 3 (Block-C), Room 316, +91 98765 99881,
             </form>
           </div>
         </div>
-      )}
-
-      {/* 17-Point Google Document Verification Modal */}
-      {viewingDocForm && (
-        <GoogleDocModal
-          isOpen={!!viewingDocForm}
-          onClose={() => setViewingDocForm(null)}
-          form={viewingDocForm}
-          readOnly={false}
-        />
       )}
     </div>
   );

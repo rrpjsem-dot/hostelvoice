@@ -29,7 +29,6 @@ import {
   Check
 } from 'lucide-react';
 import { GoogleDocVerificationForm, HostelDispatchedEmail } from '@/types';
-import { GoogleDocModal } from '@/components/GoogleDocModal';
 
 export function FeeInchargePortal() {
   const { 
@@ -80,8 +79,8 @@ export function FeeInchargePortal() {
     waLink?: string;
   } | null>(null);
 
-  // Metrics
-  const pendingCount = googleDocForms.filter(f => f.status === 'submitted').length;
+  // Metrics (include submitted_pending_audit and submitted)
+  const pendingCount = googleDocForms.filter(f => f.status === 'submitted' || f.status === 'submitted_pending_audit').length;
   const verifiedCount = googleDocForms.filter(f => f.status === 'verified').length;
   const totalCollected = fees.filter(f => f.status === 'paid').reduce((sum, f) => sum + (f.paidAmount || 0), 0);
   const dispatchedEmailCount = dispatchedEmails.length;
@@ -486,7 +485,7 @@ export function FeeInchargePortal() {
                           <div className="flex items-center gap-2 pt-1 text-[11px]">
                             <span className="text-gray-500">Hostel Fee:</span>
                             <span className="font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">
-                              ₹{form.feeAmount.toLocaleString()} via {form.feePaymentMethod}
+                              ₹{(form.feeAmount || 37000).toLocaleString()} via {form.feePaymentMethod}
                             </span>
                             <span className="text-gray-400 font-mono">Ref: {form.transactionRef || 'Pending'}</span>
                           </div>
@@ -681,7 +680,7 @@ export function FeeInchargePortal() {
                     Admission Application — {selectedFormForAudit.studentName}
                   </h3>
                   <p className="text-[11px] text-gray-400">
-                    Allocated: Room {selectedFormForAudit.allocatedRoomNumber} ({selectedFormForAudit.allocatedBlock}) • Fee: ₹{selectedFormForAudit.feeAmount.toLocaleString()}
+                    Allocated: Room {selectedFormForAudit.allocatedRoomNumber} ({selectedFormForAudit.allocatedBlock}) • Fee: ₹{(selectedFormForAudit.feeAmount || 37000).toLocaleString()}
                   </p>
                 </div>
               </div>
@@ -940,7 +939,7 @@ export function FeeInchargePortal() {
                 </div>
 
                 <p className="text-gray-700">
-                  You can now log in at <strong className="text-blue-700 underline">http://localhost:3000</strong> using your Username and Date of Birth as password. Through your portal, you can view your weekly diet menu, cast majority meal votes, raise incharge tickets, generate 21+ adult gate passes, and access your Virtual ID Card.
+                  You can now log in at <strong className="text-blue-700 underline">{process.env.NEXT_PUBLIC_APP_URL || 'the Student & Staff Portal'}</strong> using your Username and Date of Birth as password. Through your portal, you can view your weekly diet menu, cast majority meal votes, raise incharge tickets, generate 21+ adult gate passes, and access your Virtual ID Card.
                 </p>
 
                 <div className="pt-3 border-t border-gray-100 flex justify-between text-[11px] text-gray-500">

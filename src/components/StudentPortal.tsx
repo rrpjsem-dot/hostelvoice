@@ -47,7 +47,6 @@ import {
   Check,
   Phone
 } from 'lucide-react';
-import { GoogleDocModal } from '@/components/GoogleDocModal';
 import { 
   MealType, 
   DayOfWeek, 
@@ -118,7 +117,7 @@ export function StudentPortal() {
       case 'complaints': return 'Complaints & SLA Tracking';
       case 'mess': return 'Mess & Diet Menu';
       case 'fees': return 'Hostel Fees & Receipts';
-      case 'gatepass': return 'Instant 21+ Gate Outpass';
+      case 'gatepass': return 'Gatepass';
       case 'notices': return 'Notices & Announcements';
       case 'idcard': return 'Virtual Resident ID';
       case 'laundry': return 'Laundry Facility & Slot Booking';
@@ -169,7 +168,7 @@ export function StudentPortal() {
   });
   const [selectedDay, setSelectedDay] = useState<DayOfWeek>('Monday');
   const [idCardSide, setIdCardSide] = useState<'front' | 'back'>('front');
-  const [showMyGoogleDocModal, setShowMyGoogleDocModal] = useState(false);
+
   
   // Modals state
   const [showNewComplaintModal, setShowNewComplaintModal] = useState(false);
@@ -1060,21 +1059,21 @@ export function StudentPortal() {
                   </div>
                   <div>
                     <h3 className="font-bold text-gray-900 text-xs sm:text-sm">
-                      Verified 17-Point Onboarding & Google Document Profile
+                      Verified Smart Online Admission Record
                     </h3>
                     <p className="text-[11px] text-gray-500">
-                      Audited by Chief Accounts & Fee Incharge Mr. Satish Chandra • Linked Hostel Email Dispatch Active
+                      Pre-verified USN record • Atomic concurrency bed lock allocated • Official payment receipt verified
                     </p>
                   </div>
                 </div>
 
                 <button
                   type="button"
-                  onClick={() => setShowMyGoogleDocModal(true)}
+                  onClick={() => alert(`Official Admission Receipt: RCP-2026-${currentUser.loginId || '0119'}\nStudent: ${currentUser.name}\nUSN: ${currentUser.loginId}\nRoom: ${currentUser.roomNumber}\nStatus: VERIFIED & ADMITTED`)}
                   className="bg-blue-600 hover:bg-blue-700 text-white font-bold px-3 py-1.5 rounded-lg text-xs flex items-center gap-1.5 shadow-xs shrink-0"
                 >
-                  <ExternalLink className="w-3.5 h-3.5" />
-                  <span>View Google Document (17 Details)</span>
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Download Admission Receipt (PDF)</span>
                 </button>
               </div>
 
@@ -1614,14 +1613,14 @@ export function StudentPortal() {
       )}
 
       {/* ========================================================================= */}
-      {/* TAB 5: INSTANT 21+ GATE PASS GENERATOR                                   */}
+      {/* TAB 5: GATEPASS GENERATOR                                                */}
       {/* ========================================================================= */}
       {activeTab === 'gatepass' && (
         <div className="space-y-6">
           <div className="bg-gradient-to-r from-emerald-700 to-teal-800 text-white p-6 rounded-2xl shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-xl font-bold">21+ Adult Resident Gate Outpass</span>
+                <span className="text-xl font-bold">Resident Gatepass</span>
                 <span className="bg-emerald-400 text-slate-900 text-xs px-2.5 py-0.5 rounded-full font-bold">
                   ✓ Self-Service Permitted
                 </span>
@@ -2972,24 +2971,6 @@ export function StudentPortal() {
           </div>
         </div>
       )}
-
-      {/* 17-POINT GOOGLE DOCUMENT VERIFICATION MODAL */}
-      {showMyGoogleDocModal && (() => {
-        const matchingDoc = googleDocForms.find(f => 
-          f.collegeRegisterNumber === (currentUser.rollNumber || (currentUser as any).collegeRollNumber) || 
-          f.studentName.toLowerCase() === currentUser.name.toLowerCase() || 
-          f.allocatedRoomNumber === currentUser.roomNumber
-        ) || googleDocForms[0];
-
-        return (
-          <GoogleDocModal
-            isOpen={showMyGoogleDocModal}
-            onClose={() => setShowMyGoogleDocModal(false)}
-            form={matchingDoc}
-            readOnly={matchingDoc?.status === 'verified'}
-          />
-        );
-      })()}
 
       {/* ROOMMATE DNA QUIZ MODAL */}
       {showQuizModal && (

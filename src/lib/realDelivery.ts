@@ -8,6 +8,9 @@ export interface GatewayConfig {
   smtpPass?: string;
   resendApiKey?: string;
   fromEmail?: string;
+  replyTo?: string;
+  officialEmail?: string;
+  officialWhatsappNumber?: string;
 
   // SMS Settings
   fast2smsApiKey?: string;
@@ -454,7 +457,8 @@ export async function sendRealCustomEmail(
   const user = config.smtpUser || process.env.SMTP_USER;
   const pass = config.smtpPass || process.env.SMTP_PASS;
   const resendKey = config.resendApiKey || process.env.RESEND_API_KEY;
-  const from = config.fromEmail || process.env.SMTP_FROM || `"Hostel Admissions Desk" <${user || 'admissions@hostelvoice.edu'}>`;
+  const replyTo = config.replyTo || config.officialEmail || user || 'warden@sirmvit.edu';
+  const from = config.fromEmail || process.env.SMTP_FROM || `"Hostel Administration" <${config.officialEmail || user || 'admissions@hostelvoice.edu'}>`;
 
   // 1. Try Resend API
   if (resendKey) {
@@ -467,6 +471,7 @@ export async function sendRealCustomEmail(
         },
         body: JSON.stringify({
           from: 'HostelVoice <onboarding@resend.dev>',
+          reply_to: replyTo,
           to: [cleanEmail],
           subject,
           html: htmlContent
@@ -478,7 +483,7 @@ export async function sendRealCustomEmail(
           delivered: true,
           provider: 'Resend API',
           messageId: data.id,
-          log: `[REAL EMAIL] Sent via Resend API to ${cleanEmail} (ID: ${data.id})`
+          log: `[REAL EMAIL] Sent via Resend API to ${cleanEmail} (Reply-To: ${replyTo}, ID: ${data.id})`
         };
       }
     } catch (err: any) {
@@ -497,6 +502,7 @@ export async function sendRealCustomEmail(
       });
       const info = await transporter.sendMail({
         from,
+        replyTo,
         to: cleanEmail,
         subject,
         text: textContent || subject,
@@ -506,7 +512,7 @@ export async function sendRealCustomEmail(
         delivered: true,
         provider: `SMTP (${host})`,
         messageId: info.messageId,
-        log: `[REAL EMAIL] Delivered via SMTP (${host}) to ${cleanEmail} (MessageId: ${info.messageId})`
+        log: `[REAL EMAIL] Delivered via SMTP (${host}) to ${cleanEmail} (Reply-To: ${replyTo}, MessageId: ${info.messageId})`
       };
     } catch (err: any) {
       console.warn('Configured SMTP failed, falling back to Ethereal:', err.message);
@@ -528,6 +534,7 @@ export async function sendRealCustomEmail(
 
     const info = await testTransporter.sendMail({
       from: `"HostelVoice Desk" <${testAccount.user}>`,
+      replyTo,
       to: cleanEmail,
       subject,
       text: textContent || subject,
@@ -540,7 +547,7 @@ export async function sendRealCustomEmail(
       provider: 'Ethereal Live Mail Gateway',
       messageId: info.messageId,
       previewUrl,
-      log: `[REAL EMAIL] Delivered to live Ethereal inbox for ${cleanEmail}! Live URL: ${previewUrl}`
+      log: `[REAL EMAIL] Delivered to live Ethereal inbox for ${cleanEmail} (Reply-To: ${replyTo})! Live URL: ${previewUrl}`
     };
   } catch (err: any) {
     return {
@@ -562,7 +569,11 @@ export function buildGoogleDocInvitationHtml(data: {
   googleDocUrl: string;
   wardenName: string;
   hostelName: string;
+  officialEmail?: string;
+  officialWhatsappNumber?: string;
 }): string {
+  const contactEmail = data.officialEmail || 'warden@sirmvit.edu';
+  const contactWa = data.officialWhatsappNumber || '+91 98555 66778';
   return `
     <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);">
       <div style="background: linear-gradient(135deg, #1e3a8a, #0f172a); padding: 28px 24px; text-align: center; color: #ffffff;">
@@ -593,13 +604,13 @@ export function buildGoogleDocInvitationHtml(data: {
         </div>
 
         <p style="font-size: 13px; line-height: 1.6; color: #64748b; margin: 0 0 16px 0;">
-          <strong>What happens next?</strong><br/>
-          Once you submit the form, Chief Accounts &amp; Fee Incharge <strong>Mr. Satish Chandra</strong> will audit your fee payment proof and verification document, then issue your official Student Login Username and Password via hostel email and WhatsApp.
+          <strong>Official Hostel Helpdesk:</strong><br/>
+          Reply to <a href="mailto:${contactEmail}" style="color: #2563eb;">${contactEmail}</a> or reach our Hostel Office WhatsApp at <strong>${contactWa}</strong>.
         </p>
 
         <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 24px 0;" />
         <p style="font-size: 11px; color: #94a3b8; text-align: center; margin: 0;">
-          Aryabhata Central Engineering Hostel &bull; Automated Credential &amp; Allocation Gateway
+          ${data.hostelName} &bull; Reply-To: ${contactEmail} &bull; WhatsApp: ${contactWa}
         </p>
       </div>
     </div>
@@ -618,7 +629,11 @@ export function buildCredentialsEmailHtml(data: {
   feeAmountPaid: number;
   receiptNumber: string;
   hostelName: string;
+  officialEmail?: string;
+  officialWhatsappNumber?: string;
 }): string {
+  const contactEmail = data.officialEmail || 'warden@sirmvit.edu';
+  const contactWa = data.officialWhatsappNumber || '+91 98555 66778';
   return `
     <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);">
       <div style="background: linear-gradient(135deg, #0f766e, #134e4a); padding: 28px 24px; text-align: center; color: #ffffff;">
@@ -654,18 +669,18 @@ export function buildCredentialsEmailHtml(data: {
         </div>
 
         <div style="text-align: center; margin: 0 0 24px 0;">
-          <a href="http://localhost:3000" target="_blank" style="display: inline-block; background: #0d9488; color: #ffffff; text-decoration: none; font-weight: 700; font-size: 14px; padding: 12px 28px; border-radius: 10px;">
+          <a href="${process.env.NEXT_PUBLIC_APP_URL || 'https://hostelvoice.vercel.app'}" target="_blank" style="display: inline-block; background: #0d9488; color: #ffffff; text-decoration: none; font-weight: 700; font-size: 14px; padding: 12px 28px; border-radius: 10px;">
             🚀 Sign In to HostelVoice Dashboard
           </a>
         </div>
 
         <p style="font-size: 12px; color: #64748b; line-height: 1.5; margin: 0 0 16px 0;">
-          * Security Notice: Your password is set to your registered Date of Birth (${data.loginPasswordDob}). You can change your password anytime in Settings.
+          * Security Notice: Your password is set to your registered Date of Birth (${data.loginPasswordDob}). For help, contact <strong>${contactEmail}</strong> or WhatsApp <strong>${contactWa}</strong>.
         </p>
 
         <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 24px 0;" />
         <p style="font-size: 11px; color: #94a3b8; text-align: center; margin: 0;">
-          Hostel Accounts Desk &bull; Aryabhata Central Engineering Hostel &bull; fees@hostelvoice.edu
+          ${data.hostelName} &bull; Reply-To: ${contactEmail} &bull; WhatsApp: ${contactWa}
         </p>
       </div>
     </div>

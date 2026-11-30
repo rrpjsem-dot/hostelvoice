@@ -7,13 +7,44 @@ export type UserRole =
   | 'fees_incharge'
   | 'chief_warden';
 
+export type NormalizedRole =
+  | 'STUDENT'
+  | 'MESS_INCHARGE'
+  | 'CLEANING_INCHARGE'
+  | 'MAINTENANCE_INCHARGE'
+  | 'SECURITY_GUARD'
+  | 'FEE_STAFF'
+  | 'WARDEN';
+
+export interface AuthSessionPayload {
+  userId: string;
+  loginId: string;
+  role: UserRole;
+  normalizedRole: NormalizedRole;
+  tenantId: string;
+  assignedHostelId: string;
+  token: string;
+  issuedAt: string;
+}
+
 export interface User {
   id: string;
   loginId: string; // e.g. STU-304, INC-MESS, WARDEN-01
   dateOfBirth: string; // Used as password! e.g. 2005-08-15
+  password?: string; // Optional custom credential password override
   name: string;
   email: string;
   role: UserRole;
+  normalizedRole?: NormalizedRole;
+  tenantId?: string;
+  tenant_id?: string;
+  assignedHostelId?: string;
+  assigned_hostel_id?: string;
+  gender?: 'male' | 'female' | 'other' | string;
+  branch?: string;
+  hasAccessibilityNeed?: boolean;
+  requestedBlock?: string;
+  requestedRoomType?: string;
   roomNumber?: string;
   block?: string;
   unitId?: string;
@@ -25,7 +56,7 @@ export interface User {
   year?: string;
   isAdult?: boolean;
   roleTitle: string;
-  inchargeDepartment?: 'mess' | 'water_maintenance' | 'cleaning' | 'security' | 'fees' | 'general';
+  inchargeDepartment?: 'mess' | 'water_maintenance' | 'cleaning' | 'security' | 'fees' | 'general' | 'Hostel Administration' | string;
   liveLocation?: string;
   liveZone?: string;
   rollNumber?: string;
@@ -45,7 +76,7 @@ export interface User {
   collegeIdPhoto?: string;
   idProofType?: 'Aadhaar Card' | 'PAN Card' | 'Voter ID' | 'Driving License' | 'Passport';
   idProofDocumentUrl?: string;
-  feePaymentMethod?: 'Online' | 'Cash' | 'Net Banking' | 'Cheque or DD';
+  feePaymentMethod?: 'Online' | 'Cash' | 'Net Banking' | 'Cheque or DD' | string;
   feePaymentProofUrl?: string;
   onboardingVerificationStatus?: 'pending_document' | 'form_submitted' | 'verified_active';
   formDocId?: string;
@@ -66,11 +97,15 @@ export interface HostelUnit {
 
 export interface HostelRoom {
   id: string;
+  tenantId?: string;
   unitId: string;
   unitName: string;
+  hostelBlock?: string;
   floor: number;
   roomNumber: string; // e.g. 101, 204, 304
   capacity: number; // e.g. 2 beds
+  roomType?: 'Single' | 'Double' | 'Triple' | 'Quad' | '1-Sharing' | '2-Sharing' | '3-Sharing' | '4-Sharing' | string;
+  genderRestriction?: 'male' | 'female' | 'coed';
   allocatedStudentIds: string[];
   allocatedStudentNames: string[];
   hasAttachedBathroom: boolean;
@@ -79,16 +114,47 @@ export interface HostelRoom {
   lastCleanedAt?: string;
 }
 
+export interface FeeReceiptConfig {
+  institutionName: string;
+  trustName: string;
+  subHeader: string;
+  addressText: string;
+  wardenSigneeName: string;
+  wardenSigneeRole: string;
+  wardenSignatureText: string;
+  accountsSigneeName: string;
+  accountsSigneeRole: string;
+  accountsSignatureText: string;
+  officialSealText: string;
+  academicYear: string;
+  sha256Hash: string;
+  verificationUrl?: string;
+}
+
 export interface HostelDetails {
   id: string;
+  tenantId?: string;
   name: string;
   code: string;
   campus: string;
+  trustName?: string;
+  affiliation?: string;
+  website?: string;
+  establishedYear?: string;
+  emblemLogoUrl?: string;
+  campusImageUrl?: string;
+  campusSliderImages?: string[];
+  receiptConfig?: FeeReceiptConfig;
+  maintenanceNote?: string;
   address: string;
   locationCoords?: string;
   wardenName: string;
   wardenContact: string;
   wardenEmail: string;
+  officialWhatsappNumber?: string;
+  official_whatsapp_number?: string;
+  officialEmail?: string;
+  official_email?: string;
   wardenDob: string; // Warden's DOB (password)
   wardenLoginId: string;
   createdAt: string;
@@ -100,22 +166,30 @@ export interface HostelDetails {
 
 export interface StudentFeeRecord {
   id: string;
+  tenantId?: string;
   studentId: string;
   studentLoginId: string;
   studentName: string;
   roomNumber: string;
-  unitName: string;
+  unitName?: string;
   semester: string;
-  hostelRent: number;
-  messFees: number;
-  maintenanceFee: number;
+  academicYear?: string;
+  hostelRent?: number;
+  messFees?: number;
+  maintenanceFee?: number;
+  hostelFee?: number;
+  messFee?: number;
+  amenitiesFee?: number;
   totalAmount: number;
   paidAmount: number;
-  status: 'paid' | 'partial' | 'pending';
+  dueAmount?: number;
+  status: 'paid' | 'partial' | 'pending' | 'unpaid';
   dueDate: string;
+  paymentDate?: string;
   receiptNumber?: string;
+  transactionRef?: string;
   paidAt?: string;
-  paymentMethod?: 'Online' | 'Cash' | 'Net Banking' | 'Cheque or DD';
+  paymentMethod?: 'Online' | 'Cash' | 'Net Banking' | 'Cheque or DD' | string;
   transactionProofUrl?: string;
   verifiedByInchargeName?: string;
   verifiedAt?: string;
@@ -144,12 +218,24 @@ export interface GroceryRequisition {
 
 export interface DutyMember {
   id: string;
+  staffId?: string;
+  tenantId?: string;
   name: string;
-  role: 'Head Chef' | 'Assistant Cook' | 'Helper / Chopper' | 'Dishwasher' | 'Plumber' | 'Electrician' | 'Sweeper';
-  department: 'mess' | 'maintenance' | 'cleaning';
-  shift: 'Morning (06:00 - 14:00)' | 'Evening (13:00 - 21:00)' | 'Full Day (08:00 - 18:00)';
+  role: 'Head Chef' | 'Assistant Cook' | 'Helper / Chopper' | 'Dishwasher' | 'Plumber' | 'Electrician' | 'Sweeper' | 'Housekeeping' | 'Carpenter' | 'Solar Technician' | string;
+  trade?: string;
+  department?: 'mess' | 'maintenance' | 'cleaning' | 'security' | string;
+  assignedBlock?: string;
+  block?: string;
+  specialties?: string[];
+  shift: 'Morning (06:00 - 14:00)' | 'Evening (13:00 - 21:00)' | 'Full Day (08:00 - 18:00)' | string;
   contact: string;
-  status: 'on_duty' | 'off_duty' | 'on_leave';
+  phone?: string;
+  status: 'on_duty' | 'off_duty' | 'on_leave' | 'inactive' | 'active';
+  isActive?: boolean;
+  openTicketsCount?: number;
+  assignedTicketsCount?: number;
+  resolvedTicketsCount?: number;
+  joinedAt?: string;
 }
 
 export interface FoodInspectionRecord {
@@ -224,12 +310,16 @@ export type ComplaintCategory =
   | 'plumbing' 
   | 'electrical' 
   | 'security' 
+  | 'fee_dispute'
+  | 'security_access'
+  | 'other'
   | 'general';
 
 export type ComplaintPriority = 'critical' | 'high' | 'medium' | 'low';
 
 export type ComplaintStatus = 
   | 'submitted' 
+  | 'assigned'
   | 'in_progress' 
   | 'resolved' 
   | 'escalated_to_warden' 
@@ -246,12 +336,15 @@ export interface ComplaintComment {
 
 export interface Complaint {
   id: string;
+  tenantId?: string;
   ticketNumber: string;
   title: string;
   description: string;
   category: ComplaintCategory;
   assignedRole: UserRole;
   assignedInchargeName: string;
+  assignedWorkerId?: string;
+  assignedWorkerName?: string;
   studentId: string;
   studentName: string;
   studentAge: number;
@@ -310,6 +403,7 @@ export interface HotWaterStatus {
 export type GatePassStatus = 
   | 'active' 
   | 'departed' 
+  | 'left_campus'
   | 'returned' 
   | 'overdue' 
   | 'cancelled';
@@ -329,6 +423,8 @@ export interface GatePass {
   isSelfApproved: boolean;
   outTimeExpected: string;
   returnTimeExpected: string;
+  departureTime?: string;
+  expectedReturnTime?: string;
   actualOutTime?: string;
   actualInTime?: string;
   outLocationCoords?: string;
@@ -410,12 +506,14 @@ export interface MenuPoll {
 export interface HostelIdCardConfig {
   hostelName?: string;
   collegeName?: string;
+  headerTitle?: string;
   affiliationText?: string;
   themeColor?: 'blue' | 'emerald' | 'crimson' | 'indigo' | 'purple' | 'slate';
   cardTheme?: 'indigo' | 'emerald' | 'purple' | 'blue' | 'crimson' | 'slate';
   showBloodGroup: boolean;
   showParentContact?: boolean;
   showEmergencyContact?: boolean;
+  emergencyContact?: string;
   showEmergencyPhone?: boolean;
   showDob?: boolean;
   showAddress?: boolean;
@@ -424,6 +522,7 @@ export interface HostelIdCardConfig {
   wardenTitle?: string;
   emergencyHelpline?: string;
   validUntil?: string;
+  validityTerm?: string;
   validityAcademicYear?: string;
   rulesText?: string;
   issuingAuthority?: string;
@@ -467,7 +566,7 @@ export interface PasswordResetSession {
 export interface GoogleDocVerificationForm {
   id: string; // e.g. doc_form_101
   googleDocUrl: string; // e.g. https://docs.google.com/document/d/1BxiMVs0XRA5nFMdKvBdBZj2x...
-  status: 'form_sent' | 'submitted' | 'verified' | 'rejected';
+  status: 'form_sent' | 'submitted' | 'submitted_pending_audit' | 'verified' | 'rejected';
   studentTempId?: string;
   allocatedRoomNumber: string;
   allocatedBlock: string;
@@ -491,10 +590,12 @@ export interface GoogleDocVerificationForm {
   parentsPhoto: string;
   // 7. Mobile number of parents
   parentsMobileNumber: string;
+  parentsEmail?: string;
   // 8. Name of local guardian
   localGuardianName: string;
   // 9. Mobile number of local guardian
   localGuardianMobile: string;
+  localGuardianAddress?: string;
   // 10. Photo of local guardian
   localGuardianPhoto: string;
   // 11. Mother tongue of student
@@ -508,14 +609,14 @@ export interface GoogleDocVerificationForm {
   // 15. Photo or PDF of proof of identity
   proofOfIdentityDocument: string;
   // 16. Hostel fee payment method options (Online, Cash, Net Banking, Cheque or DD)
-  feePaymentMethod: 'Online' | 'Cash' | 'Net Banking' | 'Cheque or DD';
+  feePaymentMethod: 'Online' | 'Cash' | 'Net Banking' | 'Cheque or DD' | string;
   // 17. Fee payment proof
   feePaymentProof: string;
   
   // Financial & Metadata
-  feeAmount: number;
+  feeAmount?: number;
   transactionRef?: string;
-  sentAt: string;
+  sentAt?: string;
   submittedAt?: string;
   verifiedAt?: string;
   verifiedBy?: string;
@@ -529,6 +630,16 @@ export interface GoogleDocVerificationForm {
   emailDispatchedTo?: string;
 
   // Online Self-Admission Extension Fields
+  tenantId?: string;
+  tenant_id?: string;
+  applicationNumber?: string;
+  gender?: 'male' | 'female' | 'other' | string;
+  branch?: string;
+  year?: string;
+  requestedBlock?: string;
+  requestedRoomType?: string;
+  hasAccessibilityNeed?: boolean;
+  feeStatus?: 'paid' | 'partial' | 'pending' | 'unpaid';
   bedNumber?: number;
   sharingType?: string;
   receiptNumber?: string;
@@ -633,6 +744,7 @@ export interface LaundryBooking {
   studentName: string;
   roomNumber: string;
   machineId: number; // 1 to total_washing_machines
+  machineNumber?: number;
   slotTime: string; // e.g. "09:00 AM - 09:45 AM"
   date: string; // YYYY-MM-DD
   status: 'booked' | 'in_progress' | 'completed' | 'cancelled';
@@ -645,14 +757,15 @@ export interface MarketplaceItem {
   title: string;
   description: string;
   price: number;
-  category: 'Books & Notes' | 'Electronics' | 'Hostel Essentials' | 'Cycles & Travel' | 'Other';
+  category: 'Books & Notes' | 'Electronics' | 'Hostel Essentials' | 'Cycles & Travel' | 'Other' | 'electronics' | 'books' | 'appliances' | 'furniture' | string;
   condition: 'Like New' | 'Gently Used' | 'Functional';
   sellerId: string;
   sellerName: string;
   sellerRoom: string;
+  roomNumber?: string;
   sellerPhone: string;
   imageUrl?: string;
-  status: 'available' | 'sold';
+  status: MarketplaceItemStatus;
   createdAt: string;
 }
 
@@ -713,6 +826,341 @@ export interface AdmissionReceipt {
   moveInDate: string;
   qrVerificationCode: string;
 }
+
+// ==========================================
+// ROLE-BASED AI DATA STRUCTURES
+// ==========================================
+
+export interface FieldConfidence {
+  value: string;
+  confidence: number; // 0.0 to 1.0 (e.g. 0.95 = 95%)
+  isDuplicate?: boolean;
+}
+
+export interface ExtractedAdmissionData {
+  fullName: FieldConfidence;
+  usn: FieldConfidence;
+  branch: FieldConfidence;
+  semester: FieldConfidence;
+  phone: FieldConfidence;
+  email: FieldConfidence;
+  fatherName: FieldConfidence;
+  motherName: FieldConfidence;
+  guardianContact: FieldConfidence;
+  roomPreference: FieldConfidence;
+  feeStatus: FieldConfidence;
+  feeAmount: FieldConfidence;
+  address: FieldConfidence;
+  bloodGroup: FieldConfidence;
+  isDuplicateDetected: boolean;
+  duplicateMessage?: string;
+  overallConfidence: number;
+}
+
+export interface MessComplaintCluster {
+  clusterId: string;
+  topic: string; // e.g. "Watery Dal & Thin Sambar"
+  count: number;
+  percentage: number;
+  sampleGrievances: string[];
+  severity: 'high' | 'medium' | 'low';
+  kitchenActionPlan: string;
+  recommendedResolutionNotice: string;
+}
+
+export interface MessComplaintAnalysis {
+  totalAnalyzed: number;
+  timeWindow: string;
+  clusters: MessComplaintCluster[];
+  primaryIssue: string;
+  executiveSummary: string;
+  autoDraftedNotice: {
+    title: string;
+    body: string;
+    issuedBy: string;
+    effectiveDate: string;
+  };
+}
+
+export interface RationItem {
+  name: string;
+  category: string;
+  predictedKg: number;
+  unit: string;
+  bufferMarginKg: number;
+  costEstimate: number;
+  rationale: string;
+}
+
+export interface FoodRationPrediction {
+  targetDate: string;
+  dayOfWeek: string;
+  mealType: string;
+  totalHostelCapacity: number;
+  activeHeadcount: number;
+  approvedLeaves: number;
+  netExpectedDiners: number;
+  estimatedFoodWasteSavingsKg: number;
+  menuSummary: string;
+  items: RationItem[];
+}
+
+export interface TicketTriageResult {
+  category: 'electrical' | 'plumbing' | 'hot_water' | 'room_cleaning' | 'security' | 'fee_dispute' | 'general';
+  urgencyScore: number; // 1 to 10
+  priority: 'critical' | 'high' | 'medium' | 'low';
+  assignedTechnicianRole: string; // e.g. "Electrician Govind", "Plumber Somanna"
+  assignedStaffContact: string;
+  slaTargetHours: number;
+  technicalSummary: string;
+  recommendedAction: string;
+  requiresWardenImmediateAttention: boolean;
+}
+
+export interface SystemicFaultReport {
+  faultId: string;
+  patternType: 'block_recurring' | 'floor_repeated' | 'fixture_systemic';
+  location: string; // e.g. "Block-A Floor 2"
+  occurrences: number;
+  affectedRooms: string[];
+  rootCauseHypothesis: string;
+  recommendedIntervention: string;
+  severity: 'critical' | 'warning' | 'advisory';
+}
+
+export interface WardenDailyBriefing {
+  briefingDate: string;
+  totalActiveTickets: number;
+  slaBreachedCount: number;
+  criticalPendingTickets: Array<{
+    id: string;
+    title: string;
+    room: string;
+    hoursOpen: number;
+    assignedTo: string;
+  }>;
+  systemicFaults: SystemicFaultReport[];
+  occupancyOverview: {
+    occupiedBeds: number;
+    totalBeds: number;
+    occupancyRate: number;
+  };
+  messStatusSnippet: string;
+  suggestedActionItems: string[];
+}
+
+export interface ParsedStudentComplaint {
+  category: string;
+  title: string;
+  description: string;
+  location: string;
+  urgency: 'critical' | 'high' | 'medium' | 'low';
+  fixtureIdentified?: string;
+  estimatedSlaHours: number;
+  confidence: number;
+}
+
+export interface ManagementQueryResult {
+  query: string;
+  directAnswer: string;
+  keyMetrics: Array<{ label: string; value: string | number; change?: string; trend?: 'up' | 'down' | 'neutral' }>;
+  tableData?: {
+    headers: string[];
+    rows: Array<Array<string | number>>;
+  };
+  chartData?: {
+    type: 'bar' | 'pie' | 'line';
+    title: string;
+    labels: string[];
+    values: number[];
+  };
+  recommendations: string[];
+}
+
+export interface ExecutiveHealthReport {
+  generatedAt: string;
+  period: string;
+  overallHealthScore: number; // 0 to 100
+  occupancy: {
+    totalBeds: number;
+    occupiedBeds: number;
+    percentage: number;
+    byBlock: Array<{ block: string; total: number; occupied: number }>;
+  };
+  complaintsSla: {
+    totalLogged: number;
+    resolvedOnTime: number;
+    avgResolutionHours: number;
+    slaComplianceRate: number;
+    unresolvedCount: number;
+  };
+  financials: {
+    totalFeesExpected: number;
+    totalCollected: number;
+    pendingAmount: number;
+    collectionEfficiency: number;
+  };
+  messEfficiency: {
+    averageRating: number;
+    totalMealsServed: number;
+    wasteReductionRate: number;
+    topComplaintTrend: string;
+  };
+  strategicDirectives: string[];
+}
+
+// ==========================================
+// STUDENT SERVICES, VOTING & MARKETPLACE TYPES
+// ==========================================
+
+export type MarketplaceItemStatus = 'available' | 'reserved' | 'sold';
+
+export interface MarketplaceMessage {
+  id: string;
+  itemId: string;
+  itemTitle: string;
+  senderId: string;
+  senderName: string;
+  senderRoom: string;
+  receiverId: string;
+  receiverName: string;
+  message: string;
+  sentAt: string;
+}
+
+export interface DishSuggestion {
+  id: string;
+  studentId: string;
+  studentName: string;
+  roomNumber: string;
+  dishName: string;
+  mealType: MealType;
+  dietTags: string[];
+  reason: string;
+  votesCount: number;
+  suggestedAt: string;
+  upvoters: string[];
+}
+
+export type CertificateType = 
+  | 'bonafide'
+  | 'bonafide_residence' 
+  | 'residency_proof' 
+  | 'fee_paid' 
+  | 'no_dues';
+
+export interface CertificateRequest {
+  id: string;
+  studentId: string;
+  studentName: string;
+  usn: string;
+  studentUsn?: string;
+  roomNumber: string;
+  block: string;
+  branch?: string;
+  academicYear?: string;
+  certificateType: CertificateType;
+  type?: CertificateType;
+  purpose: string;
+  requestedAt: string;
+  createdAt?: string;
+  status: 'pending' | 'approved' | 'rejected';
+  approvedAt?: string;
+  approvedBy?: string;
+  certificateNumber?: string;
+  remarks?: string;
+}
+
+export interface RoomFeeMatrix {
+  occupancyType: string;
+  roomType?: string;
+  roomRentAnnual: number;
+  roomRent?: number;
+  messChargesAnnual: number;
+  messCharges?: number;
+  amenitiesMaintenanceAnnual: number;
+  amenitiesFee?: number;
+  refundableCautionDeposit: number;
+  cautionDeposit?: number;
+  totalAnnualFee: number;
+  totalFee?: number;
+  semesterInstallment1: number;
+  semesterInstallment2: number;
+}
+
+export interface SmartAllocationCandidate {
+  room: HostelRoom;
+  bedNumber: number;
+  score: number;
+  matchReasons: string[];
+  roommateMatches: {
+    sameYearCount: number;
+    sameBranchCount: number;
+    existingOccupants: string[];
+  };
+  isAccessibilityMatch: boolean;
+}
+
+export interface SmartAllocationRecommendation {
+  student: {
+    id: string;
+    name: string;
+    usn: string;
+    gender: string;
+    branch: string;
+    year: string;
+    requestedBlock?: string;
+    requestedRoomType?: string;
+    hasAccessibilityNeed?: boolean;
+  };
+  bestCandidate: SmartAllocationCandidate | null;
+  alternatives: SmartAllocationCandidate[];
+  status: 'matched' | 'no_eligible_room';
+}
+
+export type VisitorType = 'Parent/Guardian' | 'Guest' | 'Vendor/Delivery' | 'Official';
+
+export interface VisitorLogEntry {
+  id: string;
+  tenantId?: string;
+  visitorName: string;
+  visitorType: VisitorType;
+  phone: string;
+  idProofType: 'Aadhaar Card' | 'PAN Card' | 'Driving License' | 'Passport' | 'Voter ID' | 'College / Official ID' | 'Other';
+  idProofNumber: string;
+  studentName: string;
+  staffOrRoomVisited: string;
+  relation: string;
+  roomNumber: string;
+  purpose: string;
+  vehicleNumber?: string;
+  inTime: string;
+  outTime?: string;
+  date: string;
+  status: 'checked_in' | 'checked_out';
+}
+
+export type FacilityPhotoCategory =
+  | 'Sample Rooms'
+  | 'Washrooms / Bathrooms'
+  | 'Living Units / Corridors'
+  | 'Study & Common Areas'
+  | 'Dining / Mess Hall';
+
+export interface FacilityPhoto {
+  id: string;
+  tenantId?: string;
+  url: string;
+  caption: string;
+  category: FacilityPhotoCategory;
+  roomType?: 'Single' | 'Double' | 'Triple' | string;
+  uploadedByName: string;
+  uploadedAt: string;
+  order: number;
+}
+
+
+
 
 
 
