@@ -245,6 +245,10 @@ export function CleanInchargeDashboard() {
   const [feeDeadlineDate, setFeeDeadlineDate] = useState('2026-12-31');
   const [actionToast, setActionToast] = useState<{ type: 'success' | 'error'; text: string; waLink?: string } | null>(null);
 
+  // Mess Incharge Food Feedback State
+  const [messFeedbackSlot, setMessFeedbackSlot] = useState<'all' | 'breakfast' | 'lunch' | 'snacks' | 'dinner'>('all');
+  const [messFeedbackSearch, setMessFeedbackSearch] = useState('');
+
   // Security Guard Visitor & Gatepass State
   const [gatePassSearch, setGatePassSearch] = useState('');
   const [visitorSearch, setVisitorSearch] = useState('');
@@ -656,6 +660,23 @@ export function CleanInchargeDashboard() {
                       <Users className="w-4 h-4 text-slate-400" strokeWidth={1.75} />
                       <span>4. Kitchen Staff Roster</span>
                     </div>
+                  </button>
+
+                  <button
+                    onClick={() => setActiveNav('food_feedback')}
+                    className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl transition-all cursor-pointer ${
+                      activeNav === 'food_feedback'
+                        ? 'bg-blue-50/90 text-blue-600 font-semibold shadow-2xs'
+                        : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <Star className="w-4 h-4 text-amber-500" strokeWidth={1.75} />
+                      <span>5. Food Feedback & Reviews</span>
+                    </div>
+                    <span className="w-5 h-5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold flex items-center justify-center">
+                      {mealFeedbacks.length}
+                    </span>
                   </button>
                 </>
               )}
@@ -1459,6 +1480,184 @@ export function CleanInchargeDashboard() {
                     ))}
                   </tbody>
                 </table>
+              </div>
+            </div>
+          )}
+
+
+          {/* ================================================================= */}
+          {/* VIEW: FOOD FEEDBACK & STUDENT REVIEWS (MESS INCHARGE)             */}
+          {/* ================================================================= */}
+          {activeNav === 'food_feedback' && isMess && (
+            <div className="space-y-6">
+              {/* Header */}
+              <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-2xs space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+                  <div>
+                    <h2 className="text-lg font-bold text-slate-900 tracking-tight flex items-center gap-2">
+                      <Utensils className="w-5 h-5 text-amber-500" />
+                      <span>Student Meal Feedback & Catering Quality Log</span>
+                    </h2>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Live student ratings, meal assessments, and daily dining feedback for kitchen operations.
+                    </p>
+                  </div>
+                  <span className="bg-amber-50 text-amber-800 font-bold text-xs px-3.5 py-1.5 rounded-xl border border-amber-200 flex items-center gap-1.5 shadow-2xs">
+                    <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
+                    <span>
+                      {mealFeedbacks.length > 0 
+                        ? (mealFeedbacks.reduce((sum, f) => sum + (f.rating || 0), 0) / mealFeedbacks.length).toFixed(1)
+                        : '4.8'} / 5.0
+                    </span>
+                    <span className="text-amber-600 font-normal">({mealFeedbacks.length} Reviews)</span>
+                  </span>
+                </div>
+
+                {/* Score Breakdown Cards */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                    <span className="text-[11px] text-slate-500 font-medium">Average Score</span>
+                    <div className="text-xl font-bold text-slate-900 mt-1 flex items-center gap-1">
+                      <span>{mealFeedbacks.length > 0 ? (mealFeedbacks.reduce((s, f) => s + f.rating, 0) / mealFeedbacks.length).toFixed(1) : '4.8'}</span>
+                      <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
+                    </div>
+                    <span className="text-[10px] text-emerald-600 font-medium">Target: &ge; 4.0 ★</span>
+                  </div>
+
+                  <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                    <span className="text-[11px] text-slate-500 font-medium">Total Feedback</span>
+                    <div className="text-xl font-bold text-slate-900 mt-1">{mealFeedbacks.length}</div>
+                    <span className="text-[10px] text-slate-500">Live Resident Entries</span>
+                  </div>
+
+                  <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                    <span className="text-[11px] text-slate-500 font-medium">Satisfaction Rate</span>
+                    <div className="text-xl font-bold text-emerald-600 mt-1">
+                      {mealFeedbacks.length > 0 
+                        ? `${Math.round((mealFeedbacks.filter(f => f.rating >= 4).length / mealFeedbacks.length) * 100)}%`
+                        : '100%'}
+                    </div>
+                    <span className="text-[10px] text-slate-500">Positive Ratings (&ge;4★)</span>
+                  </div>
+
+                  <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                    <span className="text-[11px] text-slate-500 font-medium">Attention Required</span>
+                    <div className="text-xl font-bold text-amber-500 mt-1">
+                      {mealFeedbacks.filter(f => f.rating <= 2).length}
+                    </div>
+                    <span className="text-[10px] text-amber-600 font-medium">Low Score Tickets</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Feed & Filters */}
+              <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-2xs space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  {/* Slot Filter Tabs */}
+                  <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200 text-xs font-semibold">
+                    {(['all', 'breakfast', 'lunch', 'snacks', 'dinner'] as const).map(slot => (
+                      <button
+                        key={slot}
+                        type="button"
+                        onClick={() => setMessFeedbackSlot(slot)}
+                        className={`px-3 py-1.5 rounded-lg capitalize transition-all cursor-pointer ${
+                          messFeedbackSlot === slot
+                            ? 'bg-white text-blue-700 shadow-2xs font-bold'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        {slot === 'all' ? 'All Meals' : slot}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Search */}
+                  <div className="relative w-full sm:w-64">
+                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={messFeedbackSearch}
+                      onChange={(e) => setMessFeedbackSearch(e.target.value)}
+                      placeholder="Search student or comments..."
+                      className="w-full pl-8 pr-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50/60 focus:bg-white focus:border-blue-500 outline-none"
+                    />
+                  </div>
+                </div>
+
+                {/* Feedback List */}
+                <div className="space-y-3">
+                  {(() => {
+                    const filtered = mealFeedbacks.filter(fb => {
+                      if (messFeedbackSlot !== 'all' && fb.mealType !== messFeedbackSlot) return false;
+                      if (!messFeedbackSearch.trim()) return true;
+                      const q = messFeedbackSearch.toLowerCase();
+                      return (
+                        (fb.studentName && fb.studentName.toLowerCase().includes(q)) ||
+                        (fb.comment && fb.comment.toLowerCase().includes(q)) ||
+                        (fb.roomNumber && fb.roomNumber.toLowerCase().includes(q))
+                      );
+                    });
+
+                    if (filtered.length === 0) {
+                      return (
+                        <div className="text-center py-10 text-slate-400 text-xs">
+                          <Utensils className="w-8 h-8 mx-auto text-slate-300 mb-2" />
+                          <p className="font-semibold text-slate-600">No reviews found matching your filter</p>
+                          <p className="text-[11px] text-slate-400 mt-0.5">Try selecting another meal slot</p>
+                        </div>
+                      );
+                    }
+
+                    return filtered.map(fb => (
+                      <div 
+                        key={fb.id} 
+                        className="p-4 rounded-xl border border-slate-200 bg-white hover:border-slate-300 transition-colors text-xs space-y-2 shadow-2xs"
+                      >
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-bold text-slate-900 text-sm">{fb.studentName}</span>
+                            <span className="font-mono text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded">
+                              Room {fb.roomNumber}
+                            </span>
+                            <span className="font-semibold text-xs bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded capitalize">
+                              {fb.day} • {fb.mealType}
+                            </span>
+                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                              fb.rating >= 4 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200'
+                            }`}>
+                              {fb.taste}
+                            </span>
+                          </div>
+
+                          <div className="flex items-center gap-2">
+                            <span className="font-bold text-amber-600 flex items-center gap-1 text-sm">
+                              {fb.rating} <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                            </span>
+                            <span className="text-[11px] font-mono text-slate-400">
+                              {fb.date || (fb.createdAt ? fb.createdAt.slice(0, 10) : '2026-11-30')}
+                            </span>
+                          </div>
+                        </div>
+
+                        {fb.comment && (
+                          <p className="text-slate-600 italic">
+                            &ldquo;{fb.comment}&rdquo;
+                          </p>
+                        )}
+
+                        {fb.tags && fb.tags.length > 0 && (
+                          <div className="flex flex-wrap gap-1 pt-1">
+                            {fb.tags.map(t => (
+                              <span key={t} className="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-medium">
+                                {t}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    ));
+                  })()}
+                </div>
               </div>
             </div>
           )}

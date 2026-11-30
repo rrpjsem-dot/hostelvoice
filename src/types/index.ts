@@ -288,6 +288,7 @@ export type TasteRating = 'Delicious' | 'Good' | 'Average' | 'Tasteless' | 'Unea
 
 export interface MealFeedback {
   id: string;
+  tenantId?: string;
   studentId: string;
   studentName: string;
   roomNumber: string;

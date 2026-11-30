@@ -87,6 +87,7 @@ export function CleanStudentDashboard({ onOpenAdmission }: Props) {
     fees, 
     weeklyMenu, 
     mealFeedbacks, 
+    addMealFeedback,
     complaints, 
     cleaningRequests, 
     hotWaterStatus, 
@@ -250,6 +251,40 @@ export function CleanStudentDashboard({ onOpenAdmission }: Props) {
 
   // Official Branded Fee Receipt Modal
   const [showFeeReceiptModal, setShowFeeReceiptModal] = useState(false);
+
+  // Food Feedback Form State
+  const [feedbackRating, setFeedbackRating] = useState<number>(5);
+  const [feedbackMealSlot, setFeedbackMealSlot] = useState<MealType>('lunch');
+  const [feedbackDay, setFeedbackDay] = useState<DayOfWeek>('Monday');
+  const [feedbackDate, setFeedbackDate] = useState('2026-11-30');
+  const [feedbackTaste, setFeedbackTaste] = useState<TasteRating>('Good');
+  const [feedbackHygiene, setFeedbackHygiene] = useState<number>(5);
+  const [feedbackTags, setFeedbackTags] = useState<string[]>(['Fresh & Hot', 'Balanced Diet']);
+  const [feedbackComment, setFeedbackComment] = useState('');
+  const [feedbackSuccessMsg, setFeedbackSuccessMsg] = useState<string | null>(null);
+
+  const handleFoodFeedbackSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    addMealFeedback({
+      day: feedbackDay,
+      mealType: feedbackMealSlot,
+      date: feedbackDate,
+      rating: feedbackRating,
+      taste: feedbackTaste,
+      hygieneRating: feedbackHygiene,
+      tags: feedbackTags,
+      comment: feedbackComment.trim() || `${feedbackTaste} food quality rating.`
+    });
+    setFeedbackSuccessMsg(`✓ Thank you ${currentUser.name}! Your ${feedbackMealSlot.toUpperCase()} review (${feedbackRating}★) was submitted.`);
+    setFeedbackComment('');
+    setTimeout(() => setFeedbackSuccessMsg(null), 6000);
+  };
+
+  const toggleFeedbackTag = (tag: string) => {
+    setFeedbackTags(prev => 
+      prev.includes(tag) ? prev.filter(t => t !== tag) : [...prev, tag]
+    );
+  };
 
   // Dynamic Weekly Date Engine for Meal Attendance
   const getWeekDates = () => {
@@ -2040,16 +2075,315 @@ export function CleanStudentDashboard({ onOpenAdmission }: Props) {
           )}
 
           {/* ================================================================= */}
-          {/* VIEW 7: FOOD FEEDBACK                                             */}
+          {/* VIEW 7: FOOD FEEDBACK & DINING INSPECTION RATINGS                */}
           {/* ================================================================= */}
           {activeNav === 'food_feedback' && (
-            <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-2xs space-y-5">
-              <h2 className="text-lg font-bold text-slate-900 tracking-tight">
-                Mess Food Feedback & Inspection Ratings
-              </h2>
-              <p className="text-xs text-slate-500">
-                Hostel voice rating: 4.8 / 5.0 ★. All student ratings directly influence weekly catering reviews.
-              </p>
+            <div className="space-y-6">
+              {/* Header */}
+              <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-2xs">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+                  <div>
+                    <h2 className="text-lg font-bold text-slate-900 tracking-tight flex items-center gap-2">
+                      <Utensils className="w-5 h-5 text-amber-500" />
+                      <span>Mess Food Feedback & Inspection Ratings</span>
+                    </h2>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Your meal ratings directly influence catering vendor reviews, dietary adjustments, and weekly menus.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="bg-amber-50 text-amber-800 font-bold text-xs px-3 py-1.5 rounded-xl border border-amber-200 flex items-center gap-1.5 shadow-2xs">
+                      <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
+                      <span>
+                        {mealFeedbacks.length > 0 
+                          ? (mealFeedbacks.reduce((sum, f) => sum + (f.rating || 0), 0) / mealFeedbacks.length).toFixed(1)
+                          : '4.8'} / 5.0
+                      </span>
+                      <span className="text-amber-600 font-normal">({mealFeedbacks.length} Reviews)</span>
+                    </span>
+                  </div>
+                </div>
+
+                {/* KPI Metrics */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4">
+                  <div className="bg-slate-50 rounded-xl p-3 border border-slate-100">
+                    <span className="text-[11px] text-slate-400 font-medium block">Overall Quality</span>
+                    <span className="text-lg font-bold text-slate-900 mt-0.5 block">
+                      {mealFeedbacks.length > 0 
+                        ? `${(mealFeedbacks.reduce((sum, f) => sum + (f.rating || 0), 0) / mealFeedbacks.length).toFixed(1)} ★` 
+                        : '4.8 ★'}
+                    </span>
+                    <span className="text-[10px] text-emerald-600 font-semibold">Institutional Standard</span>
+                  </div>
+                  <div className="bg-slate-50 rounded-xl p-3 border border-slate-100">
+                    <span className="text-[11px] text-slate-400 font-medium block">Total Reviews</span>
+                    <span className="text-lg font-bold text-slate-900 mt-0.5 block">{mealFeedbacks.length} Reviews</span>
+                    <span className="text-[10px] text-slate-500">Live Campus Feed</span>
+                  </div>
+                  <div className="bg-slate-50 rounded-xl p-3 border border-slate-100">
+                    <span className="text-[11px] text-slate-400 font-medium block">My Submissions</span>
+                    <span className="text-lg font-bold text-blue-600 mt-0.5 block">
+                      {mealFeedbacks.filter(f => f.studentId === currentUser.id).length} Submissions
+                    </span>
+                    <span className="text-[10px] text-blue-600 font-medium">Room {currentUser.roomNumber || '101'}</span>
+                  </div>
+                  <div className="bg-slate-50 rounded-xl p-3 border border-slate-100">
+                    <span className="text-[11px] text-slate-400 font-medium block">Catering SLA</span>
+                    <span className="text-lg font-bold text-emerald-600 mt-0.5 block">100% Monitored</span>
+                    <span className="text-[10px] text-slate-500">Auto-Escalation on &le;2★</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Feedback Submission Form */}
+              <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-2xs space-y-5">
+                <div className="pb-3 border-b border-slate-100 flex items-center justify-between">
+                  <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
+                    <Star className="w-4 h-4 text-amber-500" />
+                    <span>Rate a Campus Meal</span>
+                  </h3>
+                  <span className="text-[11px] text-slate-400">All submissions digitally timestamped</span>
+                </div>
+
+                {feedbackSuccessMsg && (
+                  <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-2 animate-in fade-in duration-200">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <span>{feedbackSuccessMsg}</span>
+                  </div>
+                )}
+
+                <form onSubmit={handleFoodFeedbackSubmit} className="space-y-4 text-xs">
+                  {/* Row 1: Meal Slot & Date */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label className="block font-semibold text-slate-700 mb-1.5">Meal Slot *</label>
+                      <div className="grid grid-cols-4 gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200">
+                        {(['breakfast', 'lunch', 'snacks', 'dinner'] as const).map(slot => (
+                          <button
+                            key={slot}
+                            type="button"
+                            onClick={() => setFeedbackMealSlot(slot)}
+                            className={`py-1.5 px-2 rounded-lg text-center font-bold text-[11px] capitalize transition-all cursor-pointer ${
+                              feedbackMealSlot === slot
+                                ? 'bg-white text-blue-700 shadow-2xs'
+                                : 'text-slate-600 hover:text-slate-900'
+                            }`}
+                          >
+                            {slot}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block font-semibold text-slate-700 mb-1.5">Day of Week</label>
+                      <select
+                        value={feedbackDay}
+                        onChange={(e) => setFeedbackDay(e.target.value as DayOfWeek)}
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:border-blue-500 outline-none text-xs"
+                      >
+                        {(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] as const).map(d => (
+                          <option key={d} value={d}>{d}</option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block font-semibold text-slate-700 mb-1.5">Date</label>
+                      <input
+                        type="date"
+                        value={feedbackDate}
+                        onChange={(e) => setFeedbackDate(e.target.value)}
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:border-blue-500 outline-none text-xs font-mono"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Row 2: Star Rating & Taste Rating */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-xl bg-slate-50/70 border border-slate-200/80">
+                    <div>
+                      <label className="block font-semibold text-slate-700 mb-1.5">
+                        Overall Rating (Click Stars) *
+                      </label>
+                      <div className="flex items-center gap-2">
+                        {[1, 2, 3, 4, 5].map(star => (
+                          <button
+                            key={star}
+                            type="button"
+                            onClick={() => setFeedbackRating(star)}
+                            className="p-1 hover:scale-110 transition-transform cursor-pointer"
+                            title={`${star} Star${star > 1 ? 's' : ''}`}
+                          >
+                            <Star 
+                              className={`w-7 h-7 transition-colors ${
+                                star <= feedbackRating
+                                  ? 'fill-amber-400 text-amber-400'
+                                  : 'text-slate-300'
+                              }`} 
+                            />
+                          </button>
+                        ))}
+                        <span className="font-bold text-slate-900 text-sm ml-2">
+                          {feedbackRating} / 5 Stars
+                        </span>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block font-semibold text-slate-700 mb-1.5">Taste Assessment *</label>
+                      <div className="flex flex-wrap gap-1.5">
+                        {(['Delicious', 'Good', 'Average', 'Tasteless', 'Uneatable'] as TasteRating[]).map(t => (
+                          <button
+                            key={t}
+                            type="button"
+                            onClick={() => setFeedbackTaste(t)}
+                            className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                              feedbackTaste === t
+                                ? 'bg-amber-500 text-white shadow-2xs font-bold'
+                                : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
+                            }`}
+                          >
+                            {t}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Row 3: Quality Tags */}
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1.5">Quality Factors (Select all that apply)</label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {[
+                        'Fresh & Hot',
+                        'Clean Cutlery',
+                        'Balanced Diet',
+                        'Crispy & Warm',
+                        'Needs Less Oil',
+                        'Low Salt',
+                        'Quick Serving',
+                        'Portion Size Great',
+                        'Chilled Drinking Water',
+                        'Friendly Mess Staff'
+                      ].map(tag => {
+                        const isSelected = feedbackTags.includes(tag);
+                        return (
+                          <button
+                            key={tag}
+                            type="button"
+                            onClick={() => toggleFeedbackTag(tag)}
+                            className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition-all cursor-pointer flex items-center gap-1 ${
+                              isSelected
+                                ? 'bg-blue-600 text-white shadow-2xs font-semibold'
+                                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                            }`}
+                          >
+                            <span>{tag}</span>
+                            {isSelected && <Check className="w-3 h-3" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Row 4: Detailed Comments */}
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">
+                      Detailed Remarks or Improvement Suggestions (Optional)
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={feedbackComment}
+                      onChange={(e) => setFeedbackComment(e.target.value)}
+                      placeholder="e.g. Sambar was excellent today, but rotis could be a little softer. Overall very good..."
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-blue-500 outline-none text-xs"
+                    />
+                  </div>
+
+                  <div className="flex justify-end pt-2">
+                    <button
+                      type="submit"
+                      className="bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-semibold px-5 py-2.5 rounded-xl shadow-2xs transition-all flex items-center gap-2 cursor-pointer"
+                    >
+                      <CheckCircle2 className="w-4 h-4" />
+                      <span>Submit Food Review</span>
+                    </button>
+                  </div>
+                </form>
+              </div>
+
+              {/* Food Feedback History */}
+              <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-2xs space-y-4">
+                <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+                  <h3 className="font-bold text-slate-900 text-sm">
+                    Recent Meal Reviews &amp; History
+                  </h3>
+                  <span className="text-xs text-slate-400">
+                    Showing {mealFeedbacks.length} recorded reviews
+                  </span>
+                </div>
+
+                <div className="space-y-3">
+                  {mealFeedbacks.map(fb => {
+                    const isMy = fb.studentId === currentUser.id;
+                    return (
+                      <div 
+                        key={fb.id} 
+                        className={`p-4 rounded-xl border transition-all text-xs space-y-2 ${
+                          isMy 
+                            ? 'bg-blue-50/30 border-blue-200 shadow-2xs' 
+                            : 'bg-white border-slate-200'
+                        }`}
+                      >
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-bold text-slate-900 text-sm">{fb.studentName}</span>
+                            <span className="font-mono text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded">
+                              Room {fb.roomNumber}
+                            </span>
+                            <span className="font-semibold text-xs bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded capitalize">
+                              {fb.day} • {fb.mealType}
+                            </span>
+                            {isMy && (
+                              <span className="text-[10px] font-bold bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full">
+                                My Review
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="flex items-center gap-2">
+                            <span className="font-bold text-amber-600 flex items-center gap-1 text-sm">
+                              {fb.rating} <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                            </span>
+                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-700">
+                              {fb.taste}
+                            </span>
+                            <span className="text-[11px] font-mono text-slate-400">
+                              {fb.date || (fb.createdAt ? fb.createdAt.slice(0, 10) : '2026-11-30')}
+                            </span>
+                          </div>
+                        </div>
+
+                        {fb.comment && (
+                          <p className="text-slate-600 italic">
+                            &ldquo;{fb.comment}&rdquo;
+                          </p>
+                        )}
+
+                        {fb.tags && fb.tags.length > 0 && (
+                          <div className="flex flex-wrap gap-1 pt-1">
+                            {fb.tags.map(t => (
+                              <span key={t} className="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">
+                                {t}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
           )}
 

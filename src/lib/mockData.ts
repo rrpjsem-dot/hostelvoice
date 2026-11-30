@@ -45,7 +45,7 @@ export const INITIAL_HOSTEL: HostelDetails = {
   campusImageUrl: '/sirmvit_building.jpg',
   campusSliderImages: [
     '/collegiate_campus_quad.jpg',
-    '/campus_reference_bg2.jpg',
+    '/sirmvit_campus_hero.jpg',
     '/sirmvit_building.jpg',
     'https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=1920&q=80',
     'https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=1920&q=80'
@@ -1189,7 +1189,88 @@ export const INITIAL_WEEKLY_MENU: DayMenu[] = [
   }
 ];
 
-export const INITIAL_MEAL_FEEDBACKS: MealFeedback[] = [];
+export const INITIAL_MEAL_FEEDBACKS: MealFeedback[] = [
+  {
+    id: 'mf_1',
+    studentId: 'user_student_rajendra',
+    studentName: 'Rajendra Prasad S',
+    roomNumber: '101',
+    day: 'Monday',
+    mealType: 'breakfast',
+    date: '2026-11-30',
+    rating: 5,
+    taste: 'Delicious',
+    hygieneRating: 5,
+    tags: ['Fresh & Hot', 'Clean Cutlery', 'Crispy Medu Vada'],
+    comment: 'Idli & Medu Vada were steaming hot and coconut chutney was fresh. Excellent start to the week!',
+    locationCoords: '13.1504°N, 77.6080°E',
+    createdAt: '2026-11-30T08:45:00Z'
+  },
+  {
+    id: 'mf_2',
+    studentId: 'user_student_kiran',
+    studentName: 'Kiran Kumar',
+    roomNumber: '208',
+    day: 'Monday',
+    mealType: 'lunch',
+    date: '2026-11-30',
+    rating: 4,
+    taste: 'Good',
+    hygieneRating: 5,
+    tags: ['Balanced Diet', 'Fresh Curd', 'Proper Sambar'],
+    comment: 'South Indian thali was well balanced with green beans poriyal. Rice quantity was ample.',
+    locationCoords: '13.1504°N, 77.6080°E',
+    createdAt: '2026-11-30T13:20:00Z'
+  },
+  {
+    id: 'mf_3',
+    studentId: 'user_student_ananya',
+    studentName: 'Ananya Sharma',
+    roomNumber: '102',
+    day: 'Sunday',
+    mealType: 'dinner',
+    date: '2026-11-29',
+    rating: 5,
+    taste: 'Delicious',
+    hygieneRating: 5,
+    tags: ['Paneer Butter Masala', 'Fresh Tawa Roti', 'Gulab Jamun'],
+    comment: 'Special Sunday feast dinner was superb. Rotis were soft and warm, paneer gravy was rich.',
+    locationCoords: '13.1504°N, 77.6080°E',
+    createdAt: '2026-11-29T20:30:00Z'
+  },
+  {
+    id: 'mf_4',
+    studentId: 'user_student_muttappa',
+    studentName: 'Muttappa Gowda',
+    roomNumber: '201',
+    day: 'Friday',
+    mealType: 'snacks',
+    date: '2026-11-27',
+    rating: 4,
+    taste: 'Good',
+    hygieneRating: 4,
+    tags: ['Crispy Onion Pakoda', 'Masala Chai', 'Prompt Refill'],
+    comment: 'Evening tea and onion pakoda after classes was great and quickly replenished.',
+    locationCoords: '13.1504°N, 77.6080°E',
+    createdAt: '2026-11-27T17:15:00Z'
+  },
+  {
+    id: 'mf_5',
+    studentId: 'user_student_priyanka',
+    studentName: 'Priyanka Sen',
+    roomNumber: '304',
+    day: 'Thursday',
+    mealType: 'lunch',
+    date: '2026-11-26',
+    rating: 3,
+    taste: 'Average',
+    hygieneRating: 4,
+    tags: ['Needs Less Oil', 'Dal Tadka'],
+    comment: 'Dal was tasty but slightly too much oil on top. Please use less refined oil in gravies.',
+    locationCoords: '13.1504°N, 77.6080°E',
+    createdAt: '2026-11-26T13:40:00Z'
+  }
+];
 
 export const INITIAL_COMPLAINTS: Complaint[] = [];
 

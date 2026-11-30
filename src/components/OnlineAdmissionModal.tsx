@@ -123,6 +123,7 @@ export function OnlineAdmissionModal({ isOpen, onClose, onSuccessLogin }: Props)
 
   // Step 2: Room Selection State
   const [sharingFilter, setSharingFilter] = useState<'all' | '1' | '2' | '3' | '4'>('all');
+  const [unitFilter, setUnitFilter] = useState<'all' | 'unit_1' | 'unit_2'>('all');
   const [selectedRoom, setSelectedRoom] = useState<HostelRoom | null>(null);
   const [selectedBedNumber, setSelectedBedNumber] = useState<number | null>(null);
 
@@ -292,8 +293,22 @@ export function OnlineAdmissionModal({ isOpen, onClose, onSuccessLogin }: Props)
 
   // Filter rooms
   const filteredRooms = rooms.filter(r => {
-    if (sharingFilter === 'all') return true;
-    return r.capacity.toString() === sharingFilter;
+    if (sharingFilter !== 'all' && r.capacity.toString() !== sharingFilter) {
+      return false;
+    }
+    if (unitFilter === 'unit_1') {
+      const match1 = (r.unitId && r.unitId === 'unit_1') ||
+        (r.hostelBlock && (r.hostelBlock.toUpperCase().includes('BLOCK-A') || r.hostelBlock.toUpperCase().endsWith('A'))) ||
+        (r.unitName && (r.unitName.toUpperCase().includes('UNIT 1') || r.unitName.toUpperCase().includes('BLOCK-A')));
+      return match1;
+    }
+    if (unitFilter === 'unit_2') {
+      const match2 = (r.unitId && r.unitId === 'unit_2') ||
+        (r.hostelBlock && (r.hostelBlock.toUpperCase().includes('BLOCK-B') || r.hostelBlock.toUpperCase().endsWith('B'))) ||
+        (r.unitName && (r.unitName.toUpperCase().includes('UNIT 2') || r.unitName.toUpperCase().includes('BLOCK-B')));
+      return match2;
+    }
+    return true;
   });
 
   return (
@@ -851,22 +866,46 @@ export function OnlineAdmissionModal({ isOpen, onClose, onSuccessLogin }: Props)
                   </p>
                 </div>
 
-                {/* Sharing Filter */}
-                <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200">
-                  {(['all', '1', '2', '3', '4'] as const).map(f => (
-                    <button
-                      key={f}
-                      type="button"
-                      onClick={() => setSharingFilter(f)}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all ${
-                        sharingFilter === f 
-                          ? 'bg-white text-blue-700 shadow-2xs' 
-                          : 'text-slate-600 hover:text-slate-900'
-                      }`}
-                    >
-                      {f === 'all' ? 'All' : `${f}-Bed`}
-                    </button>
-                  ))}
+                <div className="flex flex-wrap items-center gap-2">
+                  {/* Unit Filter Tabs */}
+                  <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200">
+                    {[
+                      { id: 'all', label: 'All Units' },
+                      { id: 'unit_1', label: 'Unit 1 (Block-A)' },
+                      { id: 'unit_2', label: 'Unit 2 (Block-B)' }
+                    ].map(u => (
+                      <button
+                        key={u.id}
+                        type="button"
+                        onClick={() => setUnitFilter(u.id as any)}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                          unitFilter === u.id 
+                            ? 'bg-blue-600 text-white shadow-2xs font-bold' 
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        {u.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Sharing Filter */}
+                  <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200">
+                    {(['all', '1', '2', '3', '4'] as const).map(f => (
+                      <button
+                        key={f}
+                        type="button"
+                        onClick={() => setSharingFilter(f)}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                          sharingFilter === f 
+                            ? 'bg-white text-blue-700 shadow-2xs font-bold' 
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        {f === 'all' ? 'All' : `${f}-Bed`}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
 

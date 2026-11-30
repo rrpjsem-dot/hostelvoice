@@ -4,6 +4,7 @@ import {
   GoogleDocVerificationForm,
   HostelDetails,
   HostelRoom,
+  MealFeedback,
   StudentFeeRecord,
   User,
   VisitorLogEntry
@@ -14,6 +15,7 @@ import {
   INITIAL_FEES,
   INITIAL_GOOGLE_DOC_FORMS,
   INITIAL_HOSTEL,
+  INITIAL_MEAL_FEEDBACKS,
   INITIAL_ROOMS,
   INITIAL_USERS
 } from './mockData';
@@ -28,6 +30,7 @@ interface ServerStoreState {
   workers: DutyMember[];
   complaints: Complaint[];
   visitors: VisitorLogEntry[];
+  foodFeedbacks: MealFeedback[];
   allocationMutexLocked: boolean;
 }
 
@@ -109,6 +112,10 @@ function createInitialStore(): ServerStoreState {
         status: 'checked_out'
       }
     ],
+    foodFeedbacks: INITIAL_MEAL_FEEDBACKS.map(f => ({
+      ...f,
+      tenantId: f.tenantId || DEFAULT_TENANT_ID
+    })),
     allocationMutexLocked: false
   };
 }
@@ -292,4 +299,24 @@ export function checkoutVisitorForTenant(
     outTime: nowTime
   };
   return { success: true, entry: store.visitors[idx] };
+}
+
+export function getFoodFeedbacksForTenant(tenantId: string): MealFeedback[] {
+  const store = getServerStore();
+  return store.foodFeedbacks.filter(f => !f.tenantId || f.tenantId === tenantId);
+}
+
+export function addFoodFeedbackForTenant(
+  tenantId: string,
+  feedback: Omit<MealFeedback, 'id' | 'createdAt'>
+): MealFeedback {
+  const store = getServerStore();
+  const newFeedback: MealFeedback = {
+    ...feedback,
+    id: `mf_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    tenantId,
+    createdAt: new Date().toISOString()
+  };
+  store.foodFeedbacks.unshift(newFeedback);
+  return newFeedback;
 }

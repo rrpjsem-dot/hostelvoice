@@ -15,6 +15,7 @@ import {
   Mail, 
   ChevronDown,
   UserCheck,
+  Building2,
   ChevronLeft,
   ChevronRight,
   Pause,
@@ -34,6 +35,8 @@ export function LoginModal({ onOpenCreateHostel, onOpenAdmission }: Props) {
     loginError, 
     users, 
     hostel, 
+    availableHostels,
+    switchHostel,
     requestPasswordResetOtp, 
     verifyOtpAndResetPassword 
   } = useApp();
@@ -47,7 +50,7 @@ export function LoginModal({ onOpenCreateHostel, onOpenAdmission }: Props) {
   // Full-Screen Carousel State (Prioritize high-res collegiate campus quad)
   const defaultSliderImages = [
     '/collegiate_campus_quad.jpg',
-    '/campus_reference_bg2.jpg',
+    '/sirmvit_campus_hero.jpg',
     '/sirmvit_building.jpg',
     'https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=1920&q=80',
     'https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=1920&q=80'
@@ -56,7 +59,7 @@ export function LoginModal({ onOpenCreateHostel, onOpenAdmission }: Props) {
   const sliderImages = (hostel.campusSliderImages && hostel.campusSliderImages.length > 0)
     ? [
         '/collegiate_campus_quad.jpg',
-        ...hostel.campusSliderImages.filter(img => img !== '/sirmvit_campus_hero.jpg' && img !== '/collegiate_campus_quad.jpg')
+        ...hostel.campusSliderImages.filter(img => img !== '/campus_reference_bg2.jpg' && img !== '/collegiate_campus_quad.jpg')
       ]
     : defaultSliderImages;
 
@@ -152,6 +155,65 @@ export function LoginModal({ onOpenCreateHostel, onOpenAdmission }: Props) {
 
   return (
     <div className="relative min-h-screen w-full overflow-hidden bg-slate-950 font-sans select-none">
+
+      {/* ======================================================= */}
+      {/* TOP HEADER: INSTITUTIONAL BRANDING & CORNER ACTIONS    */}
+      {/* ======================================================= */}
+      <header className="fixed top-0 left-0 right-0 z-40 flex items-center justify-between px-4 sm:px-6 py-4 pointer-events-none">
+        {/* Left: Institution Logo / Name */}
+        <div className="flex items-center gap-3 bg-white/50 hover:bg-white/70 backdrop-blur-md px-3.5 py-2 rounded-2xl border border-white/40 shadow-sm pointer-events-auto transition-all">
+          <div className="w-8 h-8 rounded-xl bg-blue-600 flex items-center justify-center text-white font-bold text-sm shadow-xs">
+            HV
+          </div>
+          <div>
+            <div className="text-xs font-bold text-gray-900 tracking-tight leading-tight">
+              {hostel.name || 'Campus Hostel Portal'}
+            </div>
+            <div className="text-[10px] text-gray-700 font-medium">
+              {hostel.campus || hostel.address || 'Autonomous Smart Campus'}
+            </div>
+          </div>
+        </div>
+
+        {/* Right: Multi-Hostel Selector & Create New Hostel Button */}
+        <div className="flex items-center gap-2.5 pointer-events-auto">
+          {availableHostels && availableHostels.length > 1 && (
+            <div className="flex items-center bg-white/60 backdrop-blur-md px-3 py-1.5 rounded-2xl border border-white/40 shadow-xs">
+              <label htmlFor="hostel-selector-corner" className="text-[11px] font-semibold text-gray-700 mr-2 flex items-center gap-1">
+                <Building2 className="w-3.5 h-3.5 text-blue-600" />
+                <span className="hidden sm:inline">Hostel:</span>
+              </label>
+              <select
+                id="hostel-selector-corner"
+                value={hostel.id}
+                onChange={(e) => switchHostel(e.target.value)}
+                aria-label="Select hostel"
+                className="bg-transparent text-xs font-bold text-gray-900 focus:outline-none cursor-pointer pr-1"
+              >
+                {availableHostels.map((h) => (
+                  <option key={h.id} value={h.id} className="bg-white text-gray-900 font-medium">
+                    {h.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          {/* Sleek Corner "Create New Hostel" Button */}
+          <button
+            type="button"
+            onClick={onOpenCreateHostel}
+            className="group flex items-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white px-3.5 py-2 rounded-2xl shadow-lg shadow-blue-600/25 border border-white/20 backdrop-blur-md text-xs font-semibold transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
+            title="Create New Hostel (Warden Authentication Required)"
+          >
+            <Building2 className="w-4 h-4 text-blue-100 group-hover:rotate-6 transition-transform" />
+            <span>Create New Hostel</span>
+            <span className="hidden md:inline-block bg-white/20 text-[10px] font-bold px-1.5 py-0.5 rounded-md uppercase tracking-wider">
+              Warden
+            </span>
+          </button>
+        </div>
+      </header>
 
       {/* ======================================================= */}
       {/* FULL-SCREEN BACKGROUND PHOTO SLIDER                      */}

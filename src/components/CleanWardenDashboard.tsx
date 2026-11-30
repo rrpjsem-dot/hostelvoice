@@ -67,6 +67,8 @@ export function CleanWardenDashboard({ onOpenCreateHostel, onOpenAdmission }: Pr
     switchUser, 
     logout, 
     hostel, 
+    availableHostels,
+    switchHostel,
     units, 
     rooms, 
     fees, 
@@ -164,6 +166,9 @@ export function CleanWardenDashboard({ onOpenCreateHostel, onOpenAdmission }: Pr
   
   // Filter Tabs: 'all' | 'block_a' | 'block_b'
   const [selectedBlockFilter, setSelectedBlockFilter] = useState<'all' | 'block_a' | 'block_b'>('all');
+  const [roomsUnitFilter, setRoomsUnitFilter] = useState<'all' | 'unit_1' | 'unit_2'>('all');
+  const [wardenFeedbackSlot, setWardenFeedbackSlot] = useState<'all' | 'breakfast' | 'lunch' | 'snacks' | 'dinner'>('all');
+  const [wardenFeedbackSearch, setWardenFeedbackSearch] = useState('');
 
   // Profile Popover
   const [showProfileDropdown, setShowProfileDropdown] = useState(false);
@@ -187,8 +192,14 @@ export function CleanWardenDashboard({ onOpenCreateHostel, onOpenAdmission }: Pr
   // Compute Metrics Dynamically from Real Tenant State
   const studentsList = users.filter(u => normalizeRole(u.role, u.loginId) === 'STUDENT');
   const filteredStudentsByBlock = studentsList.filter(s => {
-    if (selectedBlockFilter === 'block_a') return (s.block || '').toLowerCase().includes('a');
-    if (selectedBlockFilter === 'block_b') return (s.block || '').toLowerCase().includes('b');
+    if (selectedBlockFilter === 'block_a') {
+      const b = (s.block || s.unitName || '').toLowerCase();
+      return b.includes('block-a') || b.includes('unit 1') || s.unitId === 'unit_1' || b.endsWith('a');
+    }
+    if (selectedBlockFilter === 'block_b') {
+      const b = (s.block || s.unitName || '').toLowerCase();
+      return b.includes('block-b') || b.includes('unit 2') || s.unitId === 'unit_2' || b.endsWith('b');
+    }
     return true;
   });
   const totalHostelStrength = filteredStudentsByBlock.length;
@@ -626,8 +637,37 @@ export function CleanWardenDashboard({ onOpenCreateHostel, onOpenAdmission }: Pr
             </button>
           </div>
 
-          {/* Right: Search, Dark Mode, Profile */}
+          {/* Right: Hostel Switcher, New Hostel, Search, Dark Mode, Profile */}
           <div className="flex items-center gap-3">
+            {availableHostels && availableHostels.length > 1 && (
+              <div className="flex items-center bg-slate-100 px-2.5 py-1 rounded-xl border border-slate-200">
+                <Building2 className="w-3.5 h-3.5 text-blue-600 mr-1.5" />
+                <select
+                  value={hostel.id}
+                  onChange={(e) => switchHostel(e.target.value)}
+                  className="bg-transparent text-xs font-semibold text-slate-800 focus:outline-none cursor-pointer"
+                  title="Switch Active Hostel"
+                >
+                  {availableHostels.map((h) => (
+                    <option key={h.id} value={h.id}>
+                      {h.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {onOpenCreateHostel && (
+              <button
+                type="button"
+                onClick={onOpenCreateHostel}
+                className="hidden sm:flex items-center gap-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-semibold px-3 py-1.5 rounded-full transition-colors cursor-pointer"
+                title="Create New Hostel"
+              >
+                <Plus className="w-3.5 h-3.5 text-blue-600" />
+                <span>New Hostel</span>
+              </button>
+            )}
             {/* Search ⌘K */}
             <div 
               onClick={() => {
@@ -1354,13 +1394,13 @@ export function CleanWardenDashboard({ onOpenCreateHostel, onOpenAdmission }: Pr
                     Student Residents Directory
                   </h2>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    Total {studentsList.length} residents active across units.
+                    Total {filteredStudentsByBlock.length} residents active across units.
                   </p>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {studentsList.map(s => (
+                {filteredStudentsByBlock.map(s => (
                   <div key={s.id} className="p-4 rounded-xl border border-slate-200 hover:shadow-xs transition-all">
                     <div className="flex items-center gap-3">
                       <img src={s.avatar} alt={s.name} className="w-10 h-10 rounded-full object-cover" />
@@ -1883,39 +1923,112 @@ export function CleanWardenDashboard({ onOpenCreateHostel, onOpenAdmission }: Pr
 
               {/* Complete Hostels & Rooms Inventory */}
               <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-2xs space-y-5">
-                <h2 className="text-lg font-bold text-slate-900 tracking-tight">
-                  Hostels &amp; Rooms Directory ({rooms.length} Rooms)
-                </h2>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {rooms.map(r => (
-                    <div key={r.id} className="p-4 rounded-xl border border-slate-200 hover:shadow-xs transition-all text-xs space-y-2">
-                      <div className="flex items-center justify-between">
-                        <span className="font-bold text-slate-900 text-sm">Room {r.roomNumber}</span>
-                        <div className="flex items-center gap-1">
-                          <span className="font-semibold text-blue-600 bg-blue-50 px-2 py-0.5 rounded">
-                            {r.roomType || `${r.capacity}-Sharing`}
-                          </span>
-                          <span className="px-2 py-0.5 rounded font-semibold bg-emerald-50 text-emerald-700">
-                            Unit {r.unitName || '1'}
-                          </span>
-                        </div>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+                  <div>
+                    <h2 className="text-lg font-bold text-slate-900 tracking-tight flex items-center gap-2">
+                      <Bed className="w-5 h-5 text-blue-600" />
+                      <span>Hostels &amp; Rooms Inventory Directory</span>
+                    </h2>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Live floor-by-floor room capacity, bed occupancy, and resident allocation across units.
+                    </p>
+                  </div>
+
+                    {/* Unit Filter Tabs & Create Hostel Action */}
+                    <div className="flex flex-wrap items-center gap-2">
+                      <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200 text-xs font-semibold">
+                        {[
+                          { id: 'all', label: `All Rooms (${rooms.length})` },
+                          { 
+                            id: 'unit_1', 
+                            label: `Unit 1 (Block-A) (${rooms.filter(r => (r.unitId === 'unit_1' || (r.hostelBlock && (r.hostelBlock.includes('Block-A') || r.hostelBlock.endsWith('A'))) || (r.unitName && (r.unitName.includes('Unit 1') || r.unitName.includes('Block-A'))))).length})` 
+                          },
+                          { 
+                            id: 'unit_2', 
+                            label: `Unit 2 (Block-B) (${rooms.filter(r => (r.unitId === 'unit_2' || (r.hostelBlock && (r.hostelBlock.includes('Block-B') || r.hostelBlock.endsWith('B'))) || (r.unitName && (r.unitName.includes('Unit 2') || r.unitName.includes('Block-B'))))).length})` 
+                          }
+                        ].map(u => (
+                          <button
+                            key={u.id}
+                            type="button"
+                            onClick={() => setRoomsUnitFilter(u.id as any)}
+                            className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+                              roomsUnitFilter === u.id
+                                ? 'bg-blue-600 text-white shadow-2xs font-bold'
+                                : 'text-slate-600 hover:text-slate-900'
+                            }`}
+                          >
+                            {u.label}
+                          </button>
+                        ))}
                       </div>
-                      <p className="text-slate-500 text-[11px]">
-                        {r.unitName} • Floor {r.floor}{r.floor === 1 ? ' (Ground / Accessible)' : ''}
-                      </p>
-                      {r.allocatedStudentNames.length > 0 && (
-                        <div className="text-[11px] text-slate-600 bg-slate-50 p-2 rounded-lg border border-slate-100">
-                          Residents: {r.allocatedStudentNames.join(', ')}
-                        </div>
+
+                      {onOpenCreateHostel && (
+                        <button
+                          type="button"
+                          onClick={onOpenCreateHostel}
+                          className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+                          title="Create New Hostel / Branch"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          <span>Add New Hostel</span>
+                        </button>
                       )}
-                      <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-slate-600">
-                        <span>Occupancy: {r.allocatedStudentIds.length} / {r.capacity}</span>
-                        <span className={r.allocatedStudentIds.length < r.capacity ? 'text-emerald-600 font-semibold' : 'text-slate-400 font-medium'}>
-                          {r.allocatedStudentIds.length < r.capacity ? `${r.capacity - r.allocatedStudentIds.length} Bed(s) Free` : 'Full'}
-                        </span>
-                      </div>
                     </div>
-                  ))}
+                </div>
+
+                {/* Rooms Grid */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {(() => {
+                    const displayedRooms = rooms.filter(r => {
+                      if (roomsUnitFilter === 'unit_1') {
+                        return r.unitId === 'unit_1' || (r.hostelBlock && (r.hostelBlock.includes('Block-A') || r.hostelBlock.endsWith('A'))) || (r.unitName && (r.unitName.includes('Unit 1') || r.unitName.includes('Block-A')));
+                      }
+                      if (roomsUnitFilter === 'unit_2') {
+                        return r.unitId === 'unit_2' || (r.hostelBlock && (r.hostelBlock.includes('Block-B') || r.hostelBlock.endsWith('B'))) || (r.unitName && (r.unitName.includes('Unit 2') || r.unitName.includes('Block-B')));
+                      }
+                      return true;
+                    });
+
+                    if (displayedRooms.length === 0) {
+                      return (
+                        <div className="col-span-full text-center py-12 text-slate-400 text-xs">
+                          <Bed className="w-8 h-8 mx-auto text-slate-300 mb-2" />
+                          <p className="font-semibold text-slate-600">No rooms found in this unit</p>
+                        </div>
+                      );
+                    }
+
+                    return displayedRooms.map(r => (
+                      <div key={r.id} className="p-4 rounded-xl border border-slate-200 hover:border-slate-300 hover:shadow-xs transition-all text-xs space-y-2 bg-white">
+                        <div className="flex items-center justify-between">
+                          <span className="font-bold text-slate-900 text-sm">Room {r.roomNumber}</span>
+                          <div className="flex items-center gap-1">
+                            <span className="font-semibold text-blue-600 bg-blue-50 px-2 py-0.5 rounded">
+                              {r.roomType || `${r.capacity}-Sharing`}
+                            </span>
+                            <span className="px-2 py-0.5 rounded font-semibold bg-emerald-50 text-emerald-700">
+                              {r.unitName || 'Unit 1'}
+                            </span>
+                          </div>
+                        </div>
+                        <p className="text-slate-500 text-[11px]">
+                          Floor {r.floor}{r.floor === 1 ? ' (Ground / Accessible)' : ''} • {r.hasAttachedBathroom ? '🚿 Attached Bath' : '🛁 Floor Common Bath'}
+                        </p>
+                        {r.allocatedStudentNames.length > 0 && (
+                          <div className="text-[11px] text-slate-600 bg-slate-50 p-2 rounded-lg border border-slate-100">
+                            Residents: {r.allocatedStudentNames.join(', ')}
+                          </div>
+                        )}
+                        <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-slate-600">
+                          <span>Occupancy: {r.allocatedStudentIds.length} / {r.capacity}</span>
+                          <span className={r.allocatedStudentIds.length < r.capacity ? 'text-emerald-600 font-semibold' : 'text-slate-400 font-medium'}>
+                            {r.allocatedStudentIds.length < r.capacity ? `${r.capacity - r.allocatedStudentIds.length} Bed(s) Free` : 'Full'}
+                          </span>
+                        </div>
+                      </div>
+                    ));
+                  })()}
                 </div>
               </div>
             </div>
@@ -2395,20 +2508,175 @@ export function CleanWardenDashboard({ onOpenCreateHostel, onOpenAdmission }: Pr
           {/* VIEW 13: FOOD FEEDBACK & INSPECTIONS                              */}
           {/* ================================================================= */}
           {activeNav === 'food_feedback' && (
-            <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-2xs space-y-5">
-              <h2 className="text-lg font-bold text-slate-900 tracking-tight">
-                Food Quality Inspections & AI Grievance Clusters
-              </h2>
-              <div className="space-y-3">
-                {mealFeedbacks.slice(0, 4).map(fb => (
-                  <div key={fb.id} className="p-4 rounded-xl border border-slate-200 text-xs">
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-slate-900">{fb.day} {fb.mealType.toUpperCase()}</span>
-                      <span className="font-semibold text-amber-600">{fb.rating} ★</span>
-                    </div>
-                    <p className="text-slate-600 mt-1">&ldquo;{fb.comment}&rdquo;</p>
+            <div className="space-y-6">
+              {/* Header */}
+              <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-2xs space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+                  <div>
+                    <h2 className="text-lg font-bold text-slate-900 tracking-tight flex items-center gap-2">
+                      <Utensils className="w-5 h-5 text-amber-500" />
+                      <span>Mess Food Quality Inspections & Student Reviews</span>
+                    </h2>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Review all real-time student dining feedback, star ratings, and hygiene compliance across meals.
+                    </p>
                   </div>
-                ))}
+                  <span className="bg-amber-50 text-amber-800 font-bold text-xs px-3.5 py-1.5 rounded-xl border border-amber-200 flex items-center gap-1.5 shadow-2xs">
+                    <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
+                    <span>
+                      {mealFeedbacks.length > 0 
+                        ? (mealFeedbacks.reduce((sum, f) => sum + (f.rating || 0), 0) / mealFeedbacks.length).toFixed(1)
+                        : '4.8'} / 5.0
+                    </span>
+                    <span className="text-amber-600 font-normal">({mealFeedbacks.length} Reviews)</span>
+                  </span>
+                </div>
+
+                {/* Score Breakdown Cards */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                    <span className="text-[11px] text-slate-500 font-medium">Overall Score</span>
+                    <div className="text-xl font-bold text-slate-900 mt-1 flex items-center gap-1">
+                      <span>{mealFeedbacks.length > 0 ? (mealFeedbacks.reduce((s, f) => s + f.rating, 0) / mealFeedbacks.length).toFixed(1) : '4.8'}</span>
+                      <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
+                    </div>
+                    <span className="text-[10px] text-emerald-600 font-medium">Hostel Dining Target Met</span>
+                  </div>
+
+                  <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                    <span className="text-[11px] text-slate-500 font-medium">Total Reviews</span>
+                    <div className="text-xl font-bold text-slate-900 mt-1">{mealFeedbacks.length}</div>
+                    <span className="text-[10px] text-slate-500">From Active Residents</span>
+                  </div>
+
+                  <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                    <span className="text-[11px] text-slate-500 font-medium">High Satisfaction</span>
+                    <div className="text-xl font-bold text-emerald-600 mt-1">
+                      {mealFeedbacks.length > 0 
+                        ? `${Math.round((mealFeedbacks.filter(f => f.rating >= 4).length / mealFeedbacks.length) * 100)}%`
+                        : '100%'}
+                    </div>
+                    <span className="text-[10px] text-slate-500">&ge; 4 Star Ratings</span>
+                  </div>
+
+                  <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                    <span className="text-[11px] text-slate-500 font-medium">Needs Attention</span>
+                    <div className="text-xl font-bold text-amber-500 mt-1">
+                      {mealFeedbacks.filter(f => f.rating <= 2).length}
+                    </div>
+                    <span className="text-[10px] text-amber-600 font-medium">Low Rating Tickets</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Feed & Filters */}
+              <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-2xs space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  {/* Slot Filter Tabs */}
+                  <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200 text-xs font-semibold">
+                    {(['all', 'breakfast', 'lunch', 'snacks', 'dinner'] as const).map(slot => (
+                      <button
+                        key={slot}
+                        type="button"
+                        onClick={() => setWardenFeedbackSlot(slot)}
+                        className={`px-3 py-1.5 rounded-lg capitalize transition-all cursor-pointer ${
+                          wardenFeedbackSlot === slot
+                            ? 'bg-white text-blue-700 shadow-2xs font-bold'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        {slot === 'all' ? 'All Meals' : slot}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Search */}
+                  <div className="relative w-full sm:w-64">
+                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={wardenFeedbackSearch}
+                      onChange={(e) => setWardenFeedbackSearch(e.target.value)}
+                      placeholder="Search student or comments..."
+                      className="w-full pl-8 pr-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50/60 focus:bg-white focus:border-blue-500 outline-none"
+                    />
+                  </div>
+                </div>
+
+                {/* Feedback List */}
+                <div className="space-y-3">
+                  {(() => {
+                    const filtered = mealFeedbacks.filter(fb => {
+                      if (wardenFeedbackSlot !== 'all' && fb.mealType !== wardenFeedbackSlot) return false;
+                      if (!wardenFeedbackSearch.trim()) return true;
+                      const q = wardenFeedbackSearch.toLowerCase();
+                      return (
+                        (fb.studentName && fb.studentName.toLowerCase().includes(q)) ||
+                        (fb.comment && fb.comment.toLowerCase().includes(q)) ||
+                        (fb.roomNumber && fb.roomNumber.toLowerCase().includes(q))
+                      );
+                    });
+
+                    if (filtered.length === 0) {
+                      return (
+                        <div className="text-center py-10 text-slate-400 text-xs">
+                          <Utensils className="w-8 h-8 mx-auto text-slate-300 mb-2" />
+                          <p className="font-semibold text-slate-600">No reviews found matching your filter</p>
+                          <p className="text-[11px] text-slate-400 mt-0.5">Try selecting another meal slot</p>
+                        </div>
+                      );
+                    }
+
+                    return filtered.map(fb => (
+                      <div 
+                        key={fb.id} 
+                        className="p-4 rounded-xl border border-slate-200 bg-white hover:border-slate-300 transition-colors text-xs space-y-2 shadow-2xs"
+                      >
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-bold text-slate-900 text-sm">{fb.studentName}</span>
+                            <span className="font-mono text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded">
+                              Room {fb.roomNumber}
+                            </span>
+                            <span className="font-semibold text-xs bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded capitalize">
+                              {fb.day} • {fb.mealType}
+                            </span>
+                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                              fb.rating >= 4 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200'
+                            }`}>
+                              {fb.taste}
+                            </span>
+                          </div>
+
+                          <div className="flex items-center gap-2">
+                            <span className="font-bold text-amber-600 flex items-center gap-1 text-sm">
+                              {fb.rating} <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                            </span>
+                            <span className="text-[11px] font-mono text-slate-400">
+                              {fb.date || (fb.createdAt ? fb.createdAt.slice(0, 10) : '2026-11-30')}
+                            </span>
+                          </div>
+                        </div>
+
+                        {fb.comment && (
+                          <p className="text-slate-600 italic">
+                            &ldquo;{fb.comment}&rdquo;
+                          </p>
+                        )}
+
+                        {fb.tags && fb.tags.length > 0 && (
+                          <div className="flex flex-wrap gap-1 pt-1">
+                            {fb.tags.map(t => (
+                              <span key={t} className="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-medium">
+                                {t}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    ));
+                  })()}
+                </div>
               </div>
             </div>
           )}
