@@ -91,9 +91,6 @@ export async function POST(req: NextRequest) {
         if (isNaN(idx) || idx < 0 || idx >= serverBrandingState.campusSliderImages.length) {
           return NextResponse.json({ success: false, error: 'Invalid image index' }, { status: 400 });
         }
-        if (serverBrandingState.campusSliderImages.length <= 1) {
-          return NextResponse.json({ success: false, error: 'At least one slide image must be retained.' }, { status: 400 });
-        }
         serverBrandingState.campusSliderImages = serverBrandingState.campusSliderImages.filter((_, i) => i !== idx);
         break;
       }

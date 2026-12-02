@@ -290,7 +290,7 @@ export const INITIAL_USERS: User[] = [
     inchargeDepartment: 'general',
     age: 56,
     phone: '+91 98555 66778',
-    avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&auto=format&fit=crop&q=80',
+    avatar: '',
     roleTitle: 'Chief Warden & Superintendent'
   },
   {
@@ -306,7 +306,7 @@ export const INITIAL_USERS: User[] = [
     inchargeDepartment: 'fees',
     age: 46,
     phone: '+91 98777 12345',
-    avatar: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=150&auto=format&fit=crop&q=80',
+    avatar: '',
     roleTitle: 'Chief Accounts & Fee Incharge'
   },
   {
@@ -322,7 +322,7 @@ export const INITIAL_USERS: User[] = [
     inchargeDepartment: 'mess',
     age: 44,
     phone: '+91 98111 22334',
-    avatar: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?w=150&auto=format&fit=crop&q=80',
+    avatar: '',
     roleTitle: 'Head Mess & Catering Incharge'
   },
   {
@@ -338,7 +338,7 @@ export const INITIAL_USERS: User[] = [
     inchargeDepartment: 'cleaning',
     age: 48,
     phone: '+91 98222 33445',
-    avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150&auto=format&fit=crop&q=80',
+    avatar: '',
     roleTitle: 'Housekeeping & Cleanliness Incharge'
   },
   {
@@ -354,7 +354,7 @@ export const INITIAL_USERS: User[] = [
     inchargeDepartment: 'water_maintenance',
     age: 41,
     phone: '+91 98333 44556',
-    avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',
+    avatar: '',
     roleTitle: 'Facilities & Hot Water Incharge'
   },
   {
@@ -370,7 +370,7 @@ export const INITIAL_USERS: User[] = [
     inchargeDepartment: 'security',
     age: 50,
     phone: '+91 98444 55667',
-    avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80',
+    avatar: '',
     roleTitle: 'Main Gate Head Security Incharge'
   },
   {
@@ -393,7 +393,7 @@ export const INITIAL_USERS: User[] = [
     unitName: 'Unit 1 (Block-A Junior Wing)',
     age: 20,
     phone: '+91 98450 11223',
-    avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80',
+    avatar: '',
     roleTitle: 'Resident Student (Block A)',
     usn: '1MV24CS119',
     dietaryPreference: 'veg'
@@ -418,7 +418,7 @@ export const INITIAL_USERS: User[] = [
     unitName: 'Unit 2 (Block-B Senior & 21+ Wing)',
     age: 21,
     phone: '+91 98451 99887',
-    avatar: 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=150&auto=format&fit=crop&q=80',
+    avatar: '',
     roleTitle: 'Resident Student (Senior)',
     usn: '1BM22CS014',
     dietaryPreference: 'non_veg',
@@ -451,7 +451,7 @@ export const INITIAL_USERS: User[] = [
     unitName: 'Unit 1 (Block-A Junior Wing)',
     age: 21,
     phone: '+91 98452 33445',
-    avatar: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=150&auto=format&fit=crop&q=80',
+    avatar: '',
     roleTitle: 'Resident Student (Block A)',
     usn: '1MV23CS045',
     dietaryPreference: 'veg'
@@ -476,7 +476,7 @@ export const INITIAL_USERS: User[] = [
     unitName: 'Unit 2 (Block-B Senior & 21+ Wing)',
     age: 21,
     phone: '+91 98453 55667',
-    avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80',
+    avatar: '',
     roleTitle: 'Resident Student (Senior 21+)',
     usn: '1MV23EC205',
     dietaryPreference: 'veg'
@@ -500,7 +500,7 @@ export const INITIAL_USERS: User[] = [
     unitName: 'Unit 2 (Block-B Senior & 21+ Wing)',
     age: 20,
     phone: '+91 98454 77889',
-    avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=150&auto=format&fit=crop&q=80',
+    avatar: '',
     roleTitle: 'Resident Student (Pending Allocation)',
     requestedBlock: 'Block-B',
     requestedRoomType: '2-Sharing',
@@ -527,7 +527,7 @@ export const INITIAL_USERS: User[] = [
     unitName: 'Unit 2 (Block-B Senior & 21+ Wing)',
     age: 20,
     phone: '+91 98455 99001',
-    avatar: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=150&auto=format&fit=crop&q=80',
+    avatar: '',
     roleTitle: 'Resident Student (Block B)',
     usn: '1MV24CS021',
     dietaryPreference: 'veg'
@@ -551,7 +551,7 @@ export const INITIAL_USERS: User[] = [
     hasAccessibilityNeed: false,
     age: 21,
     phone: '+91 98456 77112',
-    avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',
+    avatar: '',
     roleTitle: 'Applicant (Awaiting Smart Room Allocation)',
     usn: '1MV23CS099',
     dietaryPreference: 'veg'
@@ -575,7 +575,7 @@ export const INITIAL_USERS: User[] = [
     hasAccessibilityNeed: true,
     age: 20,
     phone: '+91 98457 33441',
-    avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=150&auto=format&fit=crop&q=80',
+    avatar: '',
     roleTitle: 'Applicant (Medical Ground-Floor Priority)',
     usn: '1MV24CS142',
     dietaryPreference: 'veg'

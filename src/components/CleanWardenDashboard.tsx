@@ -54,6 +54,7 @@ import { evaluateSmartRoomCandidates } from '@/lib/smartAllocation';
 import { ManagementAnalytics } from './ManagementAnalytics';
 import { WardenBrandingStudio } from './WardenBrandingStudio';
 import { BarChart3 } from 'lucide-react';
+import { getStartingAlphabet, getAlphabetBadgeColor } from '@/lib/avatar';
 
 interface Props {
   onOpenCreateHostel?: () => void;
@@ -179,14 +180,8 @@ export function CleanWardenDashboard({ onOpenCreateHostel, onOpenAdmission }: Pr
   // Meal Attendance Trends Refresh Animation
   const [isRefreshingTrends, setIsRefreshingTrends] = useState(false);
 
-  // Dynamic Warden Initials & Tenant Context (Item 7)
-  const wardenInitials = (currentUser?.name || 'W')
-    .split(' ')
-    .filter(Boolean)
-    .map(n => n[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase();
+  // Dynamic Warden Starting Alphabet & Tenant Context (Item 7)
+  const wardenInitials = getStartingAlphabet(currentUser?.name);
   const activeTenantId = currentUser?.tenantId || authSession?.tenantId || hostel.tenantId || 'hostel_main_01';
 
   // Compute Metrics Dynamically from Real Tenant State
@@ -1403,7 +1398,9 @@ export function CleanWardenDashboard({ onOpenCreateHostel, onOpenAdmission }: Pr
                 {filteredStudentsByBlock.map(s => (
                   <div key={s.id} className="p-4 rounded-xl border border-slate-200 hover:shadow-xs transition-all">
                     <div className="flex items-center gap-3">
-                      <img src={s.avatar} alt={s.name} className="w-10 h-10 rounded-full object-cover" />
+                      <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm shrink-0 ${getAlphabetBadgeColor(s.name)}`}>
+                        {getStartingAlphabet(s.name)}
+                      </div>
                       <div>
                         <h4 className="font-bold text-slate-900 text-sm">{s.name}</h4>
                         <span className="font-mono text-xs text-blue-600">{s.loginId}</span>

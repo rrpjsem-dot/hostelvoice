@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { useApp } from '@/context/AppContext';
+import { getStartingAlphabet, getAlphabetBadgeColor } from '@/lib/avatar';
 import { 
   Crown, 
   AlertTriangle, 
@@ -88,11 +89,9 @@ export function ChiefWardenPortal() {
       {/* Header Banner */}
       <div className="bg-gradient-to-r from-purple-900 via-indigo-950 to-slate-900 text-white rounded-2xl p-6 shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="flex items-start gap-4">
-          <img 
-            src={currentUser.avatar} 
-            alt={currentUser.name} 
-            className="w-16 h-16 rounded-2xl object-cover ring-2 ring-purple-400/40 shadow-lg"
-          />
+          <div className={`w-16 h-16 rounded-2xl flex items-center justify-center font-bold text-2xl ring-2 ring-purple-400/40 shadow-lg shrink-0 ${getAlphabetBadgeColor(currentUser.name)}`}>
+            {getStartingAlphabet(currentUser.name)}
+          </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-2xl font-bold">{currentUser.name}</h1>

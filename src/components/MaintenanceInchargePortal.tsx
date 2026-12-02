@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { useApp } from '@/context/AppContext';
+import { getStartingAlphabet, getAlphabetBadgeColor } from '@/lib/avatar';
 import { 
   Wrench, 
   Flame, 
@@ -99,11 +100,9 @@ export function MaintenanceInchargePortal() {
       <div className="bg-white rounded-3xl p-6 sm:p-7 border border-[rgba(0,0,0,0.06)] shadow-apple text-[#1D1D1F] relative overflow-hidden transition-all duration-300">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="flex items-start gap-4">
-            <img 
-              src={currentUser.avatar} 
-              alt={currentUser.name} 
-              className="w-16 h-16 rounded-2xl object-cover border border-[rgba(0,0,0,0.08)] shadow-apple-sm shrink-0"
-            />
+            <div className={`w-16 h-16 rounded-2xl flex items-center justify-center font-bold text-2xl border border-[rgba(0,0,0,0.08)] shadow-apple-sm shrink-0 ${getAlphabetBadgeColor(currentUser.name)}`}>
+              {getStartingAlphabet(currentUser.name)}
+            </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-2xl font-bold tracking-tight text-[#1D1D1F]">{currentUser.name}</h1>
@@ -345,11 +344,9 @@ export function MaintenanceInchargePortal() {
               <span className="text-[11px] font-mono text-[#86868B] hidden sm:inline tabular-nums">
                 {currentUser.loginId}
               </span>
-              <img
-                src={currentUser.avatar}
-                alt={currentUser.name}
-                className="w-9 h-9 rounded-full object-cover border border-[rgba(0,0,0,0.08)] shadow-2xs"
-              />
+              <div className={`w-9 h-9 rounded-full flex items-center justify-center font-bold text-sm border border-[rgba(0,0,0,0.08)] shadow-2xs shrink-0 ${getAlphabetBadgeColor(currentUser.name)}`}>
+                {getStartingAlphabet(currentUser.name)}
+              </div>
             </div>
           </div>
 

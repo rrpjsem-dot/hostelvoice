@@ -53,9 +53,9 @@ export function WardenBrandingStudio() {
 
   // Tab 2: Slider Form State
   const [newSlideUrl, setNewSlideUrl] = useState('');
-  const sliderImages = hostel.campusSliderImages && hostel.campusSliderImages.length > 0 
-    ? hostel.campusSliderImages 
-    : ['/sirmvit_campus_hero.jpg', '/sirmvit_building.jpg'];
+  const sliderImages = Array.isArray(hostel.campusSliderImages)
+    ? hostel.campusSliderImages
+    : ['/collegiate_campus_quad.jpg', '/sirmvit_campus_hero.jpg', '/sirmvit_building.jpg'];
 
   // Tab 3: Receipt Template Form State
   const initialReceipt = hostel.receiptConfig || {
@@ -137,13 +137,42 @@ export function WardenBrandingStudio() {
         await fetch('/api/admin/branding', {
           method: 'POST',
           headers: buildAuthHeaders(currentUser, hostel),
-          body: JSON.stringify({ action: 'add_slider', url: cleanUrl })
+          body: JSON.stringify({ action: 'add_slider_image', payload: { url: cleanUrl } })
         });
       } catch {}
       showToast('✓ Photo added to Home Page full-screen slider!');
       setNewSlideUrl('');
     } else {
       showToast(res.message, 'error');
+    }
+  };
+
+  const handleRemoveSlide = async (idx: number) => {
+    const res = removeSliderImage(idx);
+    if (res.success) {
+      try {
+        await fetch('/api/admin/branding', {
+          method: 'POST',
+          headers: buildAuthHeaders(currentUser, hostel),
+          body: JSON.stringify({ action: 'remove_slider_image', payload: { index: idx } })
+        });
+      } catch {}
+      showToast('✓ Photo removed from login page slider!');
+    } else {
+      showToast(res.message, 'error');
+    }
+  };
+
+  const handleReorderSlide = async (fromIndex: number, toIndex: number) => {
+    const res = reorderSliderImages(fromIndex, toIndex);
+    if (res.success) {
+      try {
+        await fetch('/api/admin/branding', {
+          method: 'POST',
+          headers: buildAuthHeaders(currentUser, hostel),
+          body: JSON.stringify({ action: 'reorder_slider_images', payload: { fromIndex, toIndex } })
+        });
+      } catch {}
     }
   };
 
@@ -430,6 +459,14 @@ export function WardenBrandingStudio() {
           </div>
 
           {/* Current Slides Grid with Reordering & Deletion */}
+          {sliderImages.length === 0 ? (
+            <div className="p-8 text-center rounded-2xl border border-dashed border-slate-300 bg-slate-50/70 space-y-2">
+              <p className="text-sm font-bold text-slate-700">No Login Page Background Photos</p>
+              <p className="text-xs text-slate-500">
+                All existing background photos were deleted. The login page now displays a clean gradient backdrop, or you can upload/add a new photo below.
+              </p>
+            </div>
+          ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {sliderImages.map((imgUrl, idx) => (
               <div 
@@ -452,10 +489,9 @@ export function WardenBrandingStudio() {
                   </span>
                   <button
                     type="button"
-                    onClick={() => removeSliderImage(idx)}
-                    disabled={sliderImages.length <= 1}
-                    className="p-1 rounded-full bg-red-600/80 hover:bg-red-600 text-white transition disabled:opacity-30 cursor-pointer"
-                    title="Remove Slide"
+                    onClick={() => handleRemoveSlide(idx)}
+                    className="p-1.5 rounded-full bg-red-600/90 hover:bg-red-600 text-white transition cursor-pointer shadow-sm"
+                    title="Delete Background Photo"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -467,7 +503,7 @@ export function WardenBrandingStudio() {
                     <button
                       type="button"
                       disabled={idx === 0}
-                      onClick={() => reorderSliderImages(idx, idx - 1)}
+                      onClick={() => handleReorderSlide(idx, idx - 1)}
                       className="p-1.5 rounded-lg bg-black/60 hover:bg-black text-white text-xs disabled:opacity-30 cursor-pointer"
                       title="Move Left"
                     >
@@ -476,7 +512,7 @@ export function WardenBrandingStudio() {
                     <button
                       type="button"
                       disabled={idx === sliderImages.length - 1}
-                      onClick={() => reorderSliderImages(idx, idx + 1)}
+                      onClick={() => handleReorderSlide(idx, idx + 1)}
                       className="p-1.5 rounded-lg bg-black/60 hover:bg-black text-white text-xs disabled:opacity-30 cursor-pointer"
                       title="Move Right"
                     >
@@ -490,6 +526,7 @@ export function WardenBrandingStudio() {
               </div>
             ))}
           </div>
+          )}
 
           {/* Add New Slide Form */}
           <div className="p-5 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-4">

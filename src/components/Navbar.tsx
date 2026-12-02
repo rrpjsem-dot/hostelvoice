@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { UserRole } from '@/types';
 import { LocationBadge } from '@/components/LocationBadge';
+import { getStartingAlphabet, getAlphabetBadgeColor } from '@/lib/avatar';
 
 interface Props {
   onOpenCreateHostel: () => void;
@@ -215,11 +216,9 @@ export function Navbar({ onOpenCreateHostel, onOpenAdmission }: Props) {
                   onClick={() => setShowRoleDropdown(!showRoleDropdown)}
                   className="flex items-center gap-2 p-1 pr-2.5 rounded-full bg-white border border-[rgba(0,0,0,0.08)] shadow-apple-sm hover:shadow-apple transition-all apple-press"
                 >
-                  <img
-                    src={currentUser.avatar}
-                    alt={currentUser.name}
-                    className="w-7 h-7 rounded-full object-cover border border-[rgba(0,0,0,0.06)] shadow-2xs"
-                  />
+                  <div className={`w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs border border-[rgba(0,0,0,0.06)] shadow-2xs shrink-0 ${getAlphabetBadgeColor(currentUser.name)}`}>
+                    {getStartingAlphabet(currentUser.name)}
+                  </div>
                   <div className="text-left hidden sm:block">
                     <div className="text-[12px] font-semibold leading-tight text-[#1D1D1F] flex items-center gap-1">
                       {currentUser.name}
@@ -298,8 +297,8 @@ export function Navbar({ onOpenCreateHostel, onOpenAdmission }: Props) {
                                   : 'hover:bg-[#E8E8ED]/60 text-[#1D1D1F]'
                               }`}
                             >
-                              <div className="w-6 h-6 rounded-full overflow-hidden shrink-0 border border-[rgba(0,0,0,0.08)] shadow-2xs">
-                                <img src={u.avatar} alt={u.name} className="w-full h-full object-cover" />
+                              <div className={`w-6 h-6 rounded-full flex items-center justify-center font-bold text-[11px] shrink-0 border border-[rgba(0,0,0,0.08)] shadow-2xs ${getAlphabetBadgeColor(u.name)}`}>
+                                {getStartingAlphabet(u.name)}
                               </div>
                               <div className="flex-1 min-w-0">
                                 <div className="truncate font-medium flex items-center justify-between gap-1">

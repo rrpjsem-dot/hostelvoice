@@ -37,7 +37,8 @@ import {
   Printer,
   Eye,
   ChevronLeft,
-  Image as ImageIcon
+  Image as ImageIcon,
+  ExternalLink
 } from 'lucide-react';
 import { 
   PreloadedUSNStudent, 
@@ -50,6 +51,14 @@ import {
 } from '@/types';
 import { DateInput } from './ui/DateInput';
 import { downloadApplicationSlipPdf } from '@/lib/pdfGenerator';
+import {
+  HOSTEL_PAYMENT_DETAILS,
+  NET_BANKING_BANKS,
+  UPI_APPS,
+  buildUpiDeepLink,
+  launchUpiAppRedirect,
+  redirectToBankNetBanking
+} from '@/lib/paymentConfig';
 
 interface Props {
   isOpen: boolean;
@@ -129,6 +138,8 @@ export function OnlineAdmissionModal({ isOpen, onClose, onSuccessLogin }: Props)
 
   // Step 3 / 4: Payment & Receipt State
   const [paymentMethod, setPaymentMethod] = useState<'UPI' | 'Card' | 'NetBanking'>('UPI');
+  const [selectedNetBank, setSelectedNetBank] = useState<string>('State Bank of India');
+  const [copiedPaymentField, setCopiedPaymentField] = useState<string | null>(null);
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
   const [completedReceipt, setCompletedReceipt] = useState<AdmissionReceipt | null>(null);
   const [submittedApplicationId, setSubmittedApplicationId] = useState<string | null>(null);
@@ -1248,7 +1259,7 @@ export function OnlineAdmissionModal({ isOpen, onClose, onSuccessLogin }: Props)
                   </div>
                 </div>
 
-                <div className="space-y-2 pt-2">
+                <div className="space-y-3 pt-2">
                   <label className="block text-xs font-semibold text-slate-700">
                     Payment Reference Mode:
                   </label>
@@ -1257,8 +1268,16 @@ export function OnlineAdmissionModal({ isOpen, onClose, onSuccessLogin }: Props)
                       <button
                         key={mode}
                         type="button"
-                        onClick={() => setPaymentMethod(mode)}
-                        className={`py-2 px-3 rounded-xl text-xs font-bold border transition-all ${
+                        onClick={() => {
+                          setPaymentMethod(mode);
+                          if (mode === 'UPI') {
+                            launchUpiAppRedirect(
+                              getRoomPrice(selectedRoom).total,
+                              `HostelAdmission_${usnInput || 'New'}`
+                            );
+                          }
+                        }}
+                        className={`py-2 px-3 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
                           paymentMethod === mode
                             ? 'bg-blue-600 text-white border-blue-600 shadow-2xs'
                             : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
@@ -1268,6 +1287,128 @@ export function OnlineAdmissionModal({ isOpen, onClose, onSuccessLogin }: Props)
                       </button>
                     ))}
                   </div>
+
+                  {/* UPI Details + App Redirect */}
+                  {paymentMethod === 'UPI' && (
+                    <div className="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-2.5 text-xs">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                          <span className="text-[10px] font-bold text-emerald-800 uppercase block">Hostel UPI ID</span>
+                          <div className="flex items-center gap-2 mt-0.5">
+                            <span className="font-mono font-bold text-emerald-950 text-sm">{HOSTEL_PAYMENT_DETAILS.upiId}</span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                navigator.clipboard.writeText(HOSTEL_PAYMENT_DETAILS.upiId);
+                                setCopiedPaymentField('upi');
+                                setTimeout(() => setCopiedPaymentField(null), 2000);
+                              }}
+                              className="text-[10px] font-bold text-emerald-700 bg-white border border-emerald-200 px-2 py-0.5 rounded hover:bg-emerald-100 cursor-pointer"
+                            >
+                              {copiedPaymentField === 'upi' ? 'Copied!' : 'Copy'}
+                            </button>
+                          </div>
+                        </div>
+                        <a
+                          href={buildUpiDeepLink(getRoomPrice(selectedRoom).total, `HostelAdmission_${usnInput || 'New'}`)}
+                          className="bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold px-3.5 py-2 rounded-xl inline-flex items-center gap-1 self-start sm:self-auto"
+                        >
+                          <span>Open UPI App</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      </div>
+                      <div className="grid grid-cols-4 gap-1.5 pt-1 border-t border-emerald-200/70">
+                        {UPI_APPS.map(app => (
+                          <a
+                            key={app.key}
+                            href={buildUpiDeepLink(getRoomPrice(selectedRoom).total, `HostelAdmission_${usnInput || 'New'}`, app.key)}
+                            className="py-1.5 px-2 rounded-lg bg-white hover:bg-emerald-600 hover:text-white border border-emerald-200 text-emerald-900 font-bold text-[10px] text-center transition-colors inline-flex items-center justify-center gap-1"
+                          >
+                            <span>{app.label}</span>
+                            <ExternalLink className="w-2.5 h-2.5 shrink-0" />
+                          </a>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Net Banking Details + Bank Portal Redirects */}
+                  {paymentMethod === 'NetBanking' && (
+                    <div className="p-3.5 rounded-2xl bg-blue-50/70 border border-blue-200 space-y-3 text-xs">
+                      <div className="grid grid-cols-2 gap-2 text-[11px] border-b border-blue-200/70 pb-2.5">
+                        <div>
+                          <span className="text-slate-500 block text-[10px]">Hostel Account Name</span>
+                          <span className="font-bold text-slate-900">{HOSTEL_PAYMENT_DETAILS.beneficiaryName}</span>
+                        </div>
+                        <div>
+                          <span className="text-slate-500 block text-[10px]">Bank &amp; Branch</span>
+                          <span className="font-semibold text-slate-900">{HOSTEL_PAYMENT_DETAILS.bankName}</span>
+                        </div>
+                        <div>
+                          <span className="text-slate-500 block text-[10px]">Account Number</span>
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-mono font-bold text-slate-900">{HOSTEL_PAYMENT_DETAILS.accountNumber}</span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                navigator.clipboard.writeText(HOSTEL_PAYMENT_DETAILS.accountNumber);
+                                setCopiedPaymentField('ac');
+                                setTimeout(() => setCopiedPaymentField(null), 2000);
+                              }}
+                              className="text-[10px] text-blue-600 hover:underline cursor-pointer"
+                            >
+                              {copiedPaymentField === 'ac' ? 'Copied!' : 'Copy'}
+                            </button>
+                          </div>
+                        </div>
+                        <div>
+                          <span className="text-slate-500 block text-[10px]">IFSC Code</span>
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-mono font-bold text-slate-900">{HOSTEL_PAYMENT_DETAILS.ifscCode}</span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                navigator.clipboard.writeText(HOSTEL_PAYMENT_DETAILS.ifscCode);
+                                setCopiedPaymentField('ifsc');
+                                setTimeout(() => setCopiedPaymentField(null), 2000);
+                              }}
+                              className="text-[10px] text-blue-600 hover:underline cursor-pointer"
+                            >
+                              {copiedPaymentField === 'ifsc' ? 'Copied!' : 'Copy'}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div>
+                        <span className="text-[11px] font-semibold text-slate-700 block mb-1.5">
+                          Click your bank to open its Net Banking website:
+                        </span>
+                        <div className="grid grid-cols-4 gap-1.5">
+                          {NET_BANKING_BANKS.map(bank => (
+                            <button
+                              key={bank.id}
+                              type="button"
+                              onClick={() => {
+                                setSelectedNetBank(bank.name);
+                                redirectToBankNetBanking(bank);
+                              }}
+                              className={`p-1.5 rounded-lg border text-center transition-all cursor-pointer ${
+                                selectedNetBank === bank.name
+                                  ? 'bg-blue-600 text-white border-blue-600'
+                                  : 'bg-white hover:bg-blue-100/70 text-slate-700 border-slate-200'
+                              }`}
+                            >
+                              <span className="font-bold text-[11px] flex items-center justify-center gap-1">
+                                <span>{bank.code}</span>
+                                <ExternalLink className="w-2.5 h-2.5" />
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
 

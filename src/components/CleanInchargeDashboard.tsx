@@ -70,9 +70,12 @@ import {
   VisitorLogEntry,
   VisitorType,
   FacilityPhoto,
-  FacilityPhotoCategory
+  FacilityPhotoCategory,
+  DayOfWeek,
+  MealType
 } from '@/types';
 import { buildAuthHeaders, normalizeRole } from '@/lib/rbac';
+import { getStartingAlphabet, getAlphabetBadgeColor } from '@/lib/avatar';
 import { DateInput } from './ui/DateInput';
 import { BrandedFeeReceiptModal } from './BrandedFeeReceiptModal';
 
@@ -90,6 +93,7 @@ export function CleanInchargeDashboard() {
     complaints, 
     gatePasses, 
     weeklyMenu, 
+    updateMealItem,
     mealFeedbacks, 
     googleDocForms, 
     updateComplaintStatus, 
@@ -132,7 +136,6 @@ export function CleanInchargeDashboard() {
   const [profileName, setProfileName] = useState(currentUser.name || '');
   const [profileEmail, setProfileEmail] = useState(currentUser.email || '');
   const [profilePhone, setProfilePhone] = useState(currentUser.phone || '');
-  const [profileAvatar, setProfileAvatar] = useState(currentUser.avatar || '');
   const [newPassword, setNewPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [profileSuccessMsg, setProfileSuccessMsg] = useState('');
@@ -144,7 +147,6 @@ export function CleanInchargeDashboard() {
       setProfileName(currentUser.name || '');
       setProfileEmail(currentUser.email || '');
       setProfilePhone(currentUser.phone || '');
-      setProfileAvatar(currentUser.avatar || '');
     }
   }, [currentUser]);
 
@@ -162,7 +164,7 @@ export function CleanInchargeDashboard() {
       name: profileName.trim(),
       email: profileEmail.trim(),
       phone: profilePhone.trim(),
-      avatar: profileAvatar.trim()
+      avatar: ''
     };
 
     if (newPassword.trim()) {
@@ -248,6 +250,64 @@ export function CleanInchargeDashboard() {
   // Mess Incharge Food Feedback State
   const [messFeedbackSlot, setMessFeedbackSlot] = useState<'all' | 'breakfast' | 'lunch' | 'snacks' | 'dinner'>('all');
   const [messFeedbackSearch, setMessFeedbackSearch] = useState('');
+
+  // Mess Incharge Menu Preparing State
+  const [prepDay, setPrepDay] = useState<DayOfWeek>('Monday');
+  const [prepMealSlot, setPrepMealSlot] = useState<MealType>('breakfast');
+  const [prepItemsText, setPrepItemsText] = useState('');
+  const [prepTime, setPrepTime] = useState('07:30 AM - 09:30 AM');
+  const [prepCalories, setPrepCalories] = useState(550);
+  const [prepProtein, setPrepProtein] = useState('18g');
+  const [prepCarbs, setPrepCarbs] = useState('68g');
+  const [prepDietTags, setPrepDietTags] = useState('Vegetarian, Freshly Prepared');
+  const [prepDescription, setPrepDescription] = useState('');
+  const [prepSpecialDiet, setPrepSpecialDiet] = useState(false);
+  const [prepSavedMsg, setPrepSavedMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    const dayObj = weeklyMenu.find(m => m.day === prepDay) || weeklyMenu[0];
+    if (!dayObj) return;
+    const meal = dayObj[prepMealSlot];
+    if (meal) {
+      setPrepItemsText((meal.items || []).join('\n'));
+      setPrepTime(meal.time || '');
+      setPrepCalories(meal.calories || 500);
+      setPrepProtein(meal.protein || '15g');
+      setPrepCarbs(meal.carbs || '60g');
+      setPrepDietTags((meal.dietTags || []).join(', '));
+      setPrepDescription(meal.description || '');
+      setPrepSpecialDiet(Boolean(meal.isSpecialDiet));
+    }
+  }, [prepDay, prepMealSlot, weeklyMenu]);
+
+  const handleSavePreparedMenu = (e: React.FormEvent) => {
+    e.preventDefault();
+    const parsedItems = prepItemsText
+      .split(/\n|,/)
+      .map(s => s.trim())
+      .filter(Boolean);
+    if (parsedItems.length === 0) {
+      setPrepSavedMsg('Please enter at least one menu dish item.');
+      return;
+    }
+    const parsedTags = prepDietTags
+      .split(',')
+      .map(s => s.trim())
+      .filter(Boolean);
+
+    updateMealItem(prepDay, prepMealSlot, {
+      items: parsedItems,
+      time: prepTime.trim() || '07:30 AM - 09:30 AM',
+      calories: Number(prepCalories) || 500,
+      protein: prepProtein.trim() || '16g',
+      carbs: prepCarbs.trim() || '65g',
+      isSpecialDiet: prepSpecialDiet,
+      dietTags: parsedTags.length > 0 ? parsedTags : ['Freshly Prepared'],
+      description: prepDescription.trim() || `Prepared by Mess Incharge for ${prepDay} ${prepMealSlot}.`,
+    });
+    setPrepSavedMsg(`✓ ${prepDay} ${prepMealSlot.toUpperCase()} menu saved & published to Student and Warden portals!`);
+    setTimeout(() => setPrepSavedMsg(null), 4000);
+  };
 
   // Security Guard Visitor & Gatepass State
   const [gatePassSearch, setGatePassSearch] = useState('');
@@ -492,8 +552,8 @@ export function CleanInchargeDashboard() {
     return 'Main Gate Security Portal';
   };
 
-  // Initials
-  const initials = currentUser.name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase() || 'ST';
+  // Starting alphabet for avatar badge
+  const initials = getStartingAlphabet(currentUser.name);
 
   return (
     <div className="min-h-screen flex bg-[#F8FAFC] text-slate-800 font-apple antialiased">
@@ -676,6 +736,23 @@ export function CleanInchargeDashboard() {
                     </div>
                     <span className="w-5 h-5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold flex items-center justify-center">
                       {mealFeedbacks.length}
+                    </span>
+                  </button>
+
+                  <button
+                    onClick={() => setActiveNav('menu_preparing')}
+                    className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl transition-all cursor-pointer ${
+                      activeNav === 'menu_preparing'
+                        ? 'bg-blue-50/90 text-blue-600 font-semibold shadow-2xs'
+                        : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <Edit3 className="w-4 h-4 text-emerald-600" strokeWidth={1.75} />
+                      <span>6. Menu Preparing</span>
+                    </div>
+                    <span className="text-[10px] font-bold bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full">
+                      7 Days
                     </span>
                   </button>
                 </>
@@ -873,12 +950,8 @@ export function CleanInchargeDashboard() {
               className="flex items-center gap-2 text-left flex-1 min-w-0 mr-1 hover:opacity-80 transition-opacity"
               title="View & Edit Staff Profile"
             >
-              <div className="w-7 h-7 rounded-lg bg-blue-600 text-white flex items-center justify-center font-bold text-xs shadow-2xs overflow-hidden shrink-0">
-                {currentUser.avatar ? (
-                  <img src={currentUser.avatar} alt={currentUser.name} className="w-full h-full object-cover" />
-                ) : (
-                  initials
-                )}
+              <div className={`w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs shadow-2xs shrink-0 ${getAlphabetBadgeColor(currentUser.name)}`}>
+                {initials}
               </div>
               <div className="overflow-hidden">
                 <span className="font-bold text-slate-900 text-xs block truncate leading-tight">
@@ -1662,6 +1735,247 @@ export function CleanInchargeDashboard() {
             </div>
           )}
 
+
+          {/* ================================================================= */}
+          {/* VIEW: MENU PREPARING & WEEKLY TIMETABLE EDITOR (MESS INCHARGE)    */}
+          {/* ================================================================= */}
+          {activeNav === 'menu_preparing' && isMess && (
+            <div className="space-y-6">
+              <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-2xs space-y-5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+                  <div>
+                    <h2 className="text-lg font-bold text-slate-900 tracking-tight flex items-center gap-2">
+                      <Utensils className="w-5 h-5 text-emerald-600" />
+                      <span>Menu Preparing & Weekly Timetable Studio</span>
+                    </h2>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Prepare and update daily Breakfast, Lunch, Evening Snacks &amp; Dinner menus. Saved updates sync live to Student &amp; Warden portals.
+                    </p>
+                  </div>
+                  <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full self-start">
+                    {prepDay} • {prepMealSlot.toUpperCase()}
+                  </span>
+                </div>
+
+                {prepSavedMsg && (
+                  <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <span>{prepSavedMsg}</span>
+                  </div>
+                )}
+
+                {/* Day Selector Tabs */}
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">
+                    1. Select Day of Week
+                  </label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] as DayOfWeek[]).map(day => (
+                      <button
+                        key={day}
+                        type="button"
+                        onClick={() => setPrepDay(day)}
+                        className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                          prepDay === day
+                            ? 'bg-blue-600 text-white shadow-xs'
+                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80'
+                        }`}
+                      >
+                        {day}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Meal Slot Selector Tabs */}
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">
+                    2. Select Meal Slot to Prepare
+                  </label>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    {([
+                      { key: 'breakfast', label: '🌅 Breakfast', defaultTime: '07:30 AM - 09:30 AM' },
+                      { key: 'lunch', label: '☀️ Lunch', defaultTime: '12:30 PM - 02:30 PM' },
+                      { key: 'snacks', label: '☕ Evening Snacks', defaultTime: '04:30 PM - 05:45 PM' },
+                      { key: 'dinner', label: '🌙 Dinner', defaultTime: '07:30 PM - 09:45 PM' },
+                    ] as Array<{ key: MealType; label: string; defaultTime: string }>).map(slot => (
+                      <button
+                        key={slot.key}
+                        type="button"
+                        onClick={() => setPrepMealSlot(slot.key)}
+                        className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                          prepMealSlot === slot.key
+                            ? 'bg-emerald-50 border-emerald-500 text-emerald-950 ring-2 ring-emerald-500/20'
+                            : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                        }`}
+                      >
+                        <div className="font-bold text-xs">{slot.label}</div>
+                        <div className="text-[10px] text-slate-500 mt-0.5">{slot.defaultTime}</div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Menu Preparation Form */}
+                <form onSubmit={handleSavePreparedMenu} className="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-2">
+                  <div className="lg:col-span-7 space-y-4">
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                        Prepared Dish Items (one item per line or comma-separated)
+                      </label>
+                      <textarea
+                        rows={5}
+                        required
+                        value={prepItemsText}
+                        onChange={(e) => setPrepItemsText(e.target.value)}
+                        placeholder={'Idli & Vada\nSambar & Coconut Chutney\nMasala Chai / Coffee'}
+                        className="w-full p-3 rounded-xl border border-slate-200 bg-slate-50/60 text-slate-900 text-xs font-medium focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-none"
+                      />
+                      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                        <span className="text-[10px] font-semibold text-slate-400">Quick Add Dish:</span>
+                        {['Steamed Rice', 'Chapati / Phulka', 'Dal Tadka', 'Paneer Butter Masala', 'Curd & Pickle', 'Fresh Fruit Salad'].map(dish => (
+                          <button
+                            key={dish}
+                            type="button"
+                            onClick={() =>
+                              setPrepItemsText(prev => (prev.trim() ? `${prev.trim()}\n${dish}` : dish))
+                            }
+                            className="text-[10px] font-semibold px-2 py-1 rounded-lg bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 border border-slate-200 transition cursor-pointer"
+                          >
+                            + {dish}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                        Preparation Notes / Chef Description
+                      </label>
+                      <input
+                        type="text"
+                        value={prepDescription}
+                        onChange={(e) => setPrepDescription(e.target.value)}
+                        placeholder="e.g. Freshly steamed low-oil breakfast with sprouted salad"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/60 text-slate-900 text-xs focus:bg-white focus:border-emerald-500 outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="lg:col-span-5 space-y-4 bg-slate-50/80 p-4 rounded-2xl border border-slate-200/80">
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">Serving Time</label>
+                      <input
+                        type="text"
+                        value={prepTime}
+                        onChange={(e) => setPrepTime(e.target.value)}
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-900 outline-none focus:border-emerald-500"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2">
+                      <div>
+                        <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Calories</label>
+                        <input
+                          type="number"
+                          min={100}
+                          max={2000}
+                          value={prepCalories}
+                          onChange={(e) => setPrepCalories(Number(e.target.value))}
+                          className="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-mono text-slate-900 outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Protein</label>
+                        <input
+                          type="text"
+                          value={prepProtein}
+                          onChange={(e) => setPrepProtein(e.target.value)}
+                          className="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-mono text-slate-900 outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Carbs</label>
+                        <input
+                          type="text"
+                          value={prepCarbs}
+                          onChange={(e) => setPrepCarbs(e.target.value)}
+                          className="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-mono text-slate-900 outline-none"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">Diet Tags (comma-separated)</label>
+                      <input
+                        type="text"
+                        value={prepDietTags}
+                        onChange={(e) => setPrepDietTags(e.target.value)}
+                        placeholder="High Protein, Low Oil, Jain Option"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-900 outline-none"
+                      />
+                    </div>
+
+                    <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer pt-1">
+                      <input
+                        type="checkbox"
+                        checked={prepSpecialDiet}
+                        onChange={(e) => setPrepSpecialDiet(e.target.checked)}
+                        className="w-4 h-4 accent-emerald-600 rounded"
+                      />
+                      <span>Mark as Chef&apos;s Special / High-Nutrition Meal</span>
+                    </label>
+
+                    <button
+                      type="submit"
+                      className="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-xs transition cursor-pointer flex items-center justify-center gap-1.5"
+                    >
+                      <CheckCircle2 className="w-4 h-4" />
+                      <span>Save &amp; Publish {prepDay} {prepMealSlot} Menu</span>
+                    </button>
+                  </div>
+                </form>
+
+                {/* Live Day Preview Grid */}
+                <div className="pt-4 border-t border-slate-100">
+                  <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-3">
+                    Live Prepared Menu Preview — {prepDay}
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    {(() => {
+                      const dayData = weeklyMenu.find(m => m.day === prepDay) || weeklyMenu[0];
+                      if (!dayData) return null;
+                      return (['breakfast', 'lunch', 'snacks', 'dinner'] as MealType[]).map(slot => {
+                        const m = dayData[slot];
+                        return (
+                          <div
+                            key={slot}
+                            onClick={() => setPrepMealSlot(slot)}
+                            className={`p-3.5 rounded-xl border cursor-pointer transition-all ${
+                              prepMealSlot === slot
+                                ? 'bg-emerald-50/70 border-emerald-400 shadow-2xs'
+                                : 'bg-slate-50/60 border-slate-200 hover:border-slate-300'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between mb-1.5">
+                              <span className="font-bold text-xs text-slate-900 capitalize">{slot}</span>
+                              <span className="text-[10px] font-mono text-slate-500">{m.calories} kcal</span>
+                            </div>
+                            <p className="text-[10px] text-slate-400 mb-2">{m.time}</p>
+                            <ul className="space-y-1 text-xs text-slate-700">
+                              {m.items.map((it, idx) => (
+                                <li key={idx} className="truncate">• {it}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        );
+                      });
+                    })()}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* ================================================================= */}
           {/* VIEW: HOUSEKEEPING REQUESTS (CLEANING INCHARGE)                   */}
@@ -3731,20 +4045,8 @@ export function CleanInchargeDashboard() {
                 <div className="lg:col-span-4 space-y-6">
                   <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-2xs space-y-5">
                     <div className="text-center pb-5 border-b border-slate-100">
-                      <div className="relative mx-auto w-24 h-24 rounded-2xl bg-blue-600 text-white flex items-center justify-center font-bold text-3xl shadow-md overflow-hidden mb-3">
-                        {profileAvatar || currentUser.avatar ? (
-                          <img
-                            src={profileAvatar || currentUser.avatar}
-                            alt={currentUser.name}
-                            className="w-full h-full object-cover"
-                            onError={(e) => {
-                              // Fallback if image link broken
-                              (e.target as HTMLElement).style.display = 'none';
-                            }}
-                          />
-                        ) : (
-                          initials
-                        )}
+                      <div className={`relative mx-auto w-24 h-24 rounded-2xl flex items-center justify-center font-bold text-4xl shadow-md mb-3 ${getAlphabetBadgeColor(currentUser.name)}`}>
+                        {initials}
                       </div>
                       <h3 className="font-bold text-slate-900 text-lg">{currentUser.name}</h3>
                       <p className="text-xs font-semibold text-blue-600 mt-0.5">{currentUser.roleTitle || currentUser.role}</p>
@@ -3852,47 +4154,18 @@ export function CleanInchargeDashboard() {
                           </div>
                         </div>
 
-                        {/* Avatar URL */}
+                        {/* Avatar Badge Info (Starting Alphabet) */}
                         <div>
                           <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                            Profile Avatar URL
+                            Profile Badge
                           </label>
-                          <div className="relative">
-                            <Camera className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                            <input
-                              type="url"
-                              value={profileAvatar}
-                              onChange={(e) => setProfileAvatar(e.target.value)}
-                              placeholder="https://images.unsplash.com/..."
-                              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50/50 text-slate-900 text-sm focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition-all"
-                            />
-                          </div>
-                          {/* Quick avatar presets */}
-                          <div className="mt-2 flex items-center gap-2">
-                            <span className="text-[10px] text-slate-400">Presets:</span>
-                            <button
-                              type="button"
-                              onClick={() => setProfileAvatar('https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop')}
-                              className="text-[10px] text-blue-600 hover:underline"
-                            >
-                              Photo 1
-                            </button>
-                            <span className="text-slate-300">•</span>
-                            <button
-                              type="button"
-                              onClick={() => setProfileAvatar('https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&auto=format&fit=crop')}
-                              className="text-[10px] text-blue-600 hover:underline"
-                            >
-                              Photo 2
-                            </button>
-                            <span className="text-slate-300">•</span>
-                            <button
-                              type="button"
-                              onClick={() => setProfileAvatar('')}
-                              className="text-[10px] text-rose-500 hover:underline"
-                            >
-                              Clear
-                            </button>
+                          <div className="flex items-center gap-3 p-2.5 rounded-xl border border-slate-200 bg-slate-50/50">
+                            <div className={`w-9 h-9 rounded-lg flex items-center justify-center font-bold text-sm shrink-0 ${getAlphabetBadgeColor(profileName || currentUser.name)}`}>
+                              {getStartingAlphabet(profileName || currentUser.name)}
+                            </div>
+                            <span className="text-xs text-slate-600">
+                              Displays the starting alphabet of your name across the portal.
+                            </span>
                           </div>
                         </div>
                       </div>
@@ -3939,7 +4212,6 @@ export function CleanInchargeDashboard() {
                             setProfileName(currentUser.name || '');
                             setProfileEmail(currentUser.email || '');
                             setProfilePhone(currentUser.phone || '');
-                            setProfileAvatar(currentUser.avatar || '');
                             setNewPassword('');
                             setProfileErrorMsg('');
                             setProfileSuccessMsg('');

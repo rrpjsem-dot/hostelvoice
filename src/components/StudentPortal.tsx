@@ -2,6 +2,15 @@
 
 import React, { useState } from 'react';
 import { useApp } from '@/context/AppContext';
+import { getStartingAlphabet, getAlphabetBadgeColor } from '@/lib/avatar';
+import {
+  HOSTEL_PAYMENT_DETAILS,
+  NET_BANKING_BANKS,
+  UPI_APPS,
+  buildUpiDeepLink,
+  launchUpiAppRedirect,
+  redirectToBankNetBanking
+} from '@/lib/paymentConfig';
 import { 
   Home,
   Utensils, 
@@ -394,11 +403,9 @@ export function StudentPortal() {
       <div className="bg-white rounded-3xl p-6 sm:p-7 border border-[rgba(0,0,0,0.06)] shadow-apple text-[#1D1D1F] relative overflow-hidden transition-all duration-300">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="flex items-start gap-4">
-            <img 
-              src={currentUser.avatar} 
-              alt={currentUser.name} 
-              className="w-16 h-16 rounded-2xl object-cover border border-[rgba(0,0,0,0.08)] shadow-apple-sm"
-            />
+            <div className={`w-16 h-16 rounded-2xl flex items-center justify-center font-bold text-2xl border border-[rgba(0,0,0,0.08)] shadow-apple-sm shrink-0 ${getAlphabetBadgeColor(currentUser.name)}`}>
+              {getStartingAlphabet(currentUser.name)}
+            </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-2xl font-bold tracking-tight text-[#1D1D1F]">{currentUser.name}</h1>
@@ -815,11 +822,9 @@ export function StudentPortal() {
               <span className="text-[11px] font-mono text-[#86868B] hidden sm:inline tabular-nums">
                 {currentUser.loginId}
               </span>
-              <img
-                src={currentUser.avatar}
-                alt={currentUser.name}
-                className="w-9 h-9 rounded-full object-cover border border-[rgba(0,0,0,0.08)] shadow-2xs"
-              />
+              <div className={`w-9 h-9 rounded-full flex items-center justify-center font-bold text-sm border border-[rgba(0,0,0,0.08)] shadow-2xs shrink-0 ${getAlphabetBadgeColor(currentUser.name)}`}>
+                {getStartingAlphabet(currentUser.name)}
+              </div>
             </div>
           </div>
 
@@ -1849,11 +1854,9 @@ export function StudentPortal() {
                   {/* Photo & Main Resident Details */}
                   <div className="flex items-center gap-4">
                     <div className="relative shrink-0">
-                      <img 
-                        src={currentUser.avatar} 
-                        alt={currentUser.name} 
-                        className="w-24 h-28 object-cover rounded-2xl border-2 border-teal-400/60 shadow-lg"
-                      />
+                      <div className={`w-24 h-28 rounded-2xl border-2 border-teal-400/60 shadow-lg flex items-center justify-center font-bold text-4xl ${getAlphabetBadgeColor(currentUser.name)}`}>
+                        {getStartingAlphabet(currentUser.name)}
+                      </div>
                       <span className="absolute -bottom-2 inset-x-0 mx-auto text-center bg-teal-500 text-slate-950 text-[8px] font-black uppercase px-1 py-0.2 rounded-full w-20 shadow-xs">
                         VERIFIED
                       </span>
@@ -2881,7 +2884,12 @@ export function StudentPortal() {
                   <button
                     key={m.id}
                     type="button"
-                    onClick={() => setPayFeeMethod(m.id as any)}
+                    onClick={() => {
+                      setPayFeeMethod(m.id as any);
+                      if (m.id === 'Online') {
+                        launchUpiAppRedirect(payFeeAmount || 1, `HostelFee_${currentUser.loginId}`);
+                      }
+                    }}
                     className={`p-2.5 rounded-xl border text-left transition-all ${
                       payFeeMethod === m.id
                         ? 'border-indigo-600 bg-indigo-50/60 text-indigo-950 ring-2 ring-indigo-500/20'
@@ -2895,16 +2903,74 @@ export function StudentPortal() {
               </div>
             </div>
 
-            {/* UPI QR & Virtual Payment Address Demo */}
+            {/* UPI ID & App Redirect */}
             {payFeeMethod === 'Online' && (
-              <div className="bg-gray-50 p-3 rounded-2xl border border-gray-200 text-xs flex items-center justify-between gap-3">
-                <div className="space-y-0.5">
-                  <span className="text-[10px] font-bold uppercase text-gray-400">Hostel Accounts VPA:</span>
-                  <div className="font-mono font-bold text-indigo-700 text-sm">hostelvoice@okaxis</div>
-                  <div className="text-[10px] text-gray-500">Scan via BHIM, Google Pay, PhonePe, Paytm</div>
+              <div className="bg-emerald-50/70 p-3.5 rounded-2xl border border-emerald-200 text-xs space-y-2.5">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="space-y-0.5">
+                    <span className="text-[10px] font-bold uppercase text-emerald-800">Hostel UPI ID:</span>
+                    <div className="font-mono font-bold text-emerald-950 text-sm">{HOSTEL_PAYMENT_DETAILS.upiId}</div>
+                    <div className="text-[10px] text-gray-500">{HOSTEL_PAYMENT_DETAILS.beneficiaryName}</div>
+                  </div>
+                  <a
+                    href={buildUpiDeepLink(payFeeAmount || 1, `HostelFee_${currentUser.loginId}`)}
+                    className="bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold px-3 py-2 rounded-xl inline-flex items-center gap-1 shrink-0"
+                  >
+                    <span>Open UPI App</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
                 </div>
-                <div className="w-14 h-14 bg-white border border-gray-300 rounded-xl flex items-center justify-center p-1 text-[9px] font-mono font-bold text-gray-400 text-center leading-tight">
-                  [UPI QR CODE]
+                <div className="grid grid-cols-4 gap-1.5 pt-1 border-t border-emerald-200/70">
+                  {UPI_APPS.map(app => (
+                    <a
+                      key={app.key}
+                      href={buildUpiDeepLink(payFeeAmount || 1, `HostelFee_${currentUser.loginId}`, app.key)}
+                      className="py-1.5 px-1.5 rounded-lg bg-white hover:bg-emerald-600 hover:text-white border border-emerald-200 text-emerald-900 font-bold text-[10px] text-center transition-colors inline-flex items-center justify-center gap-1"
+                    >
+                      <span>{app.label}</span>
+                      <ExternalLink className="w-2.5 h-2.5 shrink-0" />
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Net Banking Hostel Account + Bank Website Redirect */}
+            {payFeeMethod === 'Net Banking' && (
+              <div className="bg-blue-50/70 p-3.5 rounded-2xl border border-blue-200 text-xs space-y-2.5">
+                <div className="grid grid-cols-2 gap-2 text-[11px] border-b border-blue-200/70 pb-2">
+                  <div>
+                    <span className="text-[10px] text-slate-500 block">Hostel Account Name</span>
+                    <span className="font-bold text-slate-900">{HOSTEL_PAYMENT_DETAILS.beneficiaryName}</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-slate-500 block">Bank &amp; Branch</span>
+                    <span className="font-semibold text-slate-900">{HOSTEL_PAYMENT_DETAILS.bankName}</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-slate-500 block">Account Number</span>
+                    <span className="font-mono font-bold text-slate-900">{HOSTEL_PAYMENT_DETAILS.accountNumber}</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-slate-500 block">IFSC Code</span>
+                    <span className="font-mono font-bold text-slate-900">{HOSTEL_PAYMENT_DETAILS.ifscCode}</span>
+                  </div>
+                </div>
+                <div>
+                  <span className="text-[10px] font-bold text-slate-700 block mb-1.5">Click bank to open Net Banking portal:</span>
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {NET_BANKING_BANKS.map(bank => (
+                      <button
+                        key={bank.id}
+                        type="button"
+                        onClick={() => redirectToBankNetBanking(bank)}
+                        className="p-1.5 rounded-lg bg-white hover:bg-blue-600 hover:text-white border border-blue-200 text-slate-800 font-bold text-[10px] text-center transition-colors inline-flex items-center justify-center gap-1 cursor-pointer"
+                      >
+                        <span>{bank.code}</span>
+                        <ExternalLink className="w-2.5 h-2.5" />
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
             )}

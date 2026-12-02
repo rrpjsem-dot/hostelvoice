@@ -3679,10 +3679,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
     const trimmedUrl = url.trim();
     setHostel(prev => {
-      const currentList = prev.campusSliderImages || [
-        '/sirmvit_campus_hero.jpg',
-        '/sirmvit_building.jpg'
-      ];
+      const currentList = Array.isArray(prev.campusSliderImages)
+        ? prev.campusSliderImages
+        : (INITIAL_HOSTEL.campusSliderImages || ['/sirmvit_campus_hero.jpg', '/sirmvit_building.jpg']);
       if (currentList.includes(trimmedUrl)) {
         return prev;
       }
@@ -3706,15 +3705,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
 
     setHostel(prev => {
-      const currentList = [...(prev.campusSliderImages || ['/sirmvit_campus_hero.jpg', '/sirmvit_building.jpg'])];
-      if (currentList.length <= 1) {
+      const currentList = Array.isArray(prev.campusSliderImages)
+        ? [...prev.campusSliderImages]
+        : [...(INITIAL_HOSTEL.campusSliderImages || ['/sirmvit_campus_hero.jpg', '/sirmvit_building.jpg'])];
+      if (index < 0 || index >= currentList.length) {
         return prev;
       }
       currentList.splice(index, 1);
       const updated = {
         ...prev,
         campusSliderImages: currentList,
-        campusImageUrl: currentList[0] || '/sirmvit_building.jpg'
+        campusImageUrl: currentList[0] || ''
       };
       try {
         localStorage.setItem('hv_hostel_v4', JSON.stringify(updated));
@@ -3722,7 +3723,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       return updated;
     });
 
-    return { success: true, message: 'Photo removed from slider.' };
+    return { success: true, message: 'Photo removed from login page slider.' };
   };
 
   const reorderSliderImages = (fromIndex: number, toIndex: number): { success: boolean; message: string } => {
@@ -3731,7 +3732,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
 
     setHostel(prev => {
-      const currentList = [...(prev.campusSliderImages || ['/sirmvit_campus_hero.jpg', '/sirmvit_building.jpg'])];
+      const currentList = Array.isArray(prev.campusSliderImages)
+        ? [...prev.campusSliderImages]
+        : [...(INITIAL_HOSTEL.campusSliderImages || ['/sirmvit_campus_hero.jpg', '/sirmvit_building.jpg'])];
       if (fromIndex < 0 || fromIndex >= currentList.length || toIndex < 0 || toIndex >= currentList.length) {
         return prev;
       }
@@ -3740,7 +3743,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const updated = {
         ...prev,
         campusSliderImages: currentList,
-        campusImageUrl: currentList[0]
+        campusImageUrl: currentList[0] || ''
       };
       try {
         localStorage.setItem('hv_hostel_v4', JSON.stringify(updated));

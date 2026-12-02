@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { useApp } from '@/context/AppContext';
+import { getStartingAlphabet, getAlphabetBadgeColor } from '@/lib/avatar';
 import { 
   Settings as SettingsIcon,
   X,
@@ -532,11 +533,9 @@ export function SettingsModal() {
             <div className="space-y-5">
             <form onSubmit={handleSaveProfile} className="space-y-5">
               <div className="flex items-center gap-3 p-3 bg-blue-50/60 border border-blue-100 rounded-2xl">
-                <img 
-                  src={currentUser.avatar} 
-                  alt={currentUser.name} 
-                  className="w-12 h-12 rounded-xl object-cover border border-white shadow-xs shrink-0" 
-                />
+                <div className={`w-12 h-12 rounded-xl flex items-center justify-center font-bold text-lg border border-white shadow-xs shrink-0 ${getAlphabetBadgeColor(currentUser.name)}`}>
+                  {getStartingAlphabet(currentUser.name)}
+                </div>
                 <div className="flex-1 min-w-0">
                   <div className="font-bold text-gray-900 text-base">{currentUser.name}</div>
                   <div className="text-xs text-blue-800 font-semibold">{currentUser.roleTitle}</div>

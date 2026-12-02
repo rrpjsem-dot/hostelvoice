@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useApp } from '@/context/AppContext';
+import { getStartingAlphabet, getAlphabetBadgeColor } from '@/lib/avatar';
 import { 
   ArrowUp, 
   Search, 
@@ -172,7 +173,9 @@ export function GlobalUtilities() {
                         }}
                         className="p-2.5 rounded-xl border border-gray-200 hover:border-blue-500 hover:bg-blue-50/50 text-left transition-all flex items-center gap-2.5"
                       >
-                        <img src={u.avatar} alt={u.name} className="w-8 h-8 rounded-lg object-cover" />
+                        <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-bold text-xs shrink-0 ${getAlphabetBadgeColor(u.name)}`}>
+                          {getStartingAlphabet(u.name)}
+                        </div>
                         <div className="flex-1 min-w-0">
                           <div className="font-bold text-gray-900 truncate">{u.name}</div>
                           <div className="text-[10px] text-gray-500 truncate">{u.roleTitle} ({u.loginId})</div>
@@ -204,7 +207,9 @@ export function GlobalUtilities() {
                           className="p-2.5 rounded-xl border border-gray-100 hover:bg-blue-50/50 cursor-pointer flex items-center justify-between"
                         >
                           <div className="flex items-center gap-2.5">
-                            <img src={u.avatar} alt={u.name} className="w-7 h-7 rounded-lg object-cover" />
+                            <div className={`w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs shrink-0 ${getAlphabetBadgeColor(u.name)}`}>
+                              {getStartingAlphabet(u.name)}
+                            </div>
                             <div>
                               <div className="font-bold text-gray-900">{u.name}</div>
                               <div className="text-[10px] text-gray-500">ID: {u.loginId} • Pass: {u.dateOfBirth} • {u.roleTitle}</div>

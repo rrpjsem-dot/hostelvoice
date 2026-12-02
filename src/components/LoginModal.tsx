@@ -47,7 +47,7 @@ export function LoginModal({ onOpenCreateHostel, onOpenAdmission }: Props) {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [showDemoProfiles, setShowDemoProfiles] = useState(false);
 
-  // Full-Screen Carousel State (Auto-slides vibrant campus quad and buildings)
+  // Full-Screen Carousel State (Respects Warden deletions & custom slider edits)
   const defaultSliderImages = [
     '/collegiate_campus_quad.jpg',
     '/sirmvit_campus_hero.jpg',
@@ -56,19 +56,20 @@ export function LoginModal({ onOpenCreateHostel, onOpenAdmission }: Props) {
     'https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=1920&q=80'
   ];
 
-  const rawImages = (hostel.campusSliderImages && hostel.campusSliderImages.length > 0)
-    ? hostel.campusSliderImages.filter(img => img && img !== '/campus_reference_bg2.jpg')
+  const sliderImages = Array.isArray(hostel.campusSliderImages)
+    ? Array.from(new Set(hostel.campusSliderImages.filter(img => img && img !== '/campus_reference_bg2.jpg')))
     : defaultSliderImages;
-
-  const sliderImages = Array.from(new Set([
-    '/collegiate_campus_quad.jpg',
-    '/sirmvit_campus_hero.jpg',
-    '/sirmvit_building.jpg',
-    ...rawImages
-  ])).filter(Boolean);
 
   const [currentSlide, setCurrentSlide] = useState(0);
   const [isPlaying, setIsPlaying] = useState(true);
+
+  useEffect(() => {
+    if (sliderImages.length === 0) {
+      if (currentSlide !== 0) setCurrentSlide(0);
+    } else if (currentSlide >= sliderImages.length) {
+      setCurrentSlide(0);
+    }
+  }, [sliderImages.length, currentSlide]);
 
   // Auto-slide effect every 4.5 seconds
   useEffect(() => {
@@ -223,12 +224,12 @@ export function LoginModal({ onOpenCreateHostel, onOpenAdmission }: Props) {
       {/* ======================================================= */}
       {/* FULL-SCREEN BACKGROUND PHOTO SLIDER                      */}
       {/* ======================================================= */}
-      <div className="fixed inset-0 z-0 overflow-hidden">
+      <div className="fixed inset-0 z-0 overflow-hidden bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900">
         {sliderImages.map((imgUrl, idx) => {
           const isActive = idx === currentSlide;
           return (
             <div
-              key={idx}
+              key={imgUrl + idx}
               className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${
                 isActive ? 'opacity-100 z-10' : 'opacity-0 pointer-events-none z-0'
               }`}
@@ -245,12 +246,14 @@ export function LoginModal({ onOpenCreateHostel, onOpenAdmission }: Props) {
         })}
 
         {/* Very subtle overlay to keep sunny collegiate lawn vibrant */}
-        <div className="absolute inset-0 bg-black/10 z-15 pointer-events-none" />
+        <div className="absolute inset-0 bg-black/15 z-15 pointer-events-none" />
       </div>
 
       {/* ======================================================= */}
       {/* FLOATING SLIDER CONTROLS (Z-40 Clickable Navigation)    */}
       {/* ======================================================= */}
+      {sliderImages.length > 0 && (
+      <>
       {/* Left Nav Arrow */}
       <button
         type="button"
@@ -324,6 +327,8 @@ export function LoginModal({ onOpenCreateHostel, onOpenAdmission }: Props) {
           )}
         </button>
       </div>
+      </>
+      )}
 
       {/* ======================================================= */}
       {/* CENTERED FROSTED-GLASS LOGIN CARD (Inspired by Reference) */}

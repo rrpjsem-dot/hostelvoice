@@ -71,6 +71,15 @@ import { parseNaturalLanguageComplaint, triageComplaintPhoto } from '@/lib/aiSer
 import { Camera, Bot } from 'lucide-react';
 import { DateInput } from './ui/DateInput';
 import { downloadApplicationSlipPdf } from '@/lib/pdfGenerator';
+import { getStartingAlphabet } from '@/lib/avatar';
+import {
+  HOSTEL_PAYMENT_DETAILS,
+  NET_BANKING_BANKS,
+  UPI_APPS,
+  buildUpiDeepLink,
+  launchUpiAppRedirect,
+  redirectToBankNetBanking
+} from '@/lib/paymentConfig';
 
 interface Props {
   onOpenAdmission?: () => void;
@@ -520,8 +529,8 @@ export function CleanStudentDashboard({ onOpenAdmission }: Props) {
     alert('✓ Item listed on Campus Marketplace!');
   };
 
-  // Initials for avatar badge
-  const initials = currentUser.name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase() || 'RP';
+  // Starting alphabet for avatar badge
+  const initials = getStartingAlphabet(currentUser.name);
 
   return (
     <div className="min-h-screen flex bg-[#F8FAFC] text-slate-800 font-apple antialiased">
@@ -2841,7 +2850,11 @@ export function CleanStudentDashboard({ onOpenAdmission }: Props) {
             <div className="grid grid-cols-3 gap-1.5 p-1 bg-slate-100 rounded-xl text-xs font-bold">
               <button
                 type="button"
-                onClick={() => { setFeePaymentMode('upi'); setUpiStep('input'); }}
+                onClick={() => {
+                  setFeePaymentMode('upi');
+                  setUpiStep('input');
+                  launchUpiAppRedirect(myDueAmount, `HostelFee_${currentUser.loginId}`);
+                }}
                 className={`py-2 px-2 rounded-lg transition-all text-center cursor-pointer ${
                   feePaymentMode === 'upi' ? 'bg-white text-emerald-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'
                 }`}
@@ -2873,9 +2886,69 @@ export function CleanStudentDashboard({ onOpenAdmission }: Props) {
               <div className="space-y-4 text-xs">
                 {upiStep === 'input' ? (
                   <div className="space-y-3">
+                    {/* Hostel Official UPI ID Box */}
+                    <div className="p-3.5 bg-emerald-50/70 border border-emerald-200 rounded-2xl space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="space-y-0.5">
+                          <span className="text-[10px] font-bold text-emerald-800 uppercase block">Hostel Merchant UPI ID:</span>
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono font-bold text-emerald-950 text-sm">{HOSTEL_PAYMENT_DETAILS.upiId}</span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                navigator.clipboard.writeText(HOSTEL_PAYMENT_DETAILS.upiId);
+                                setCopiedBankField('upi');
+                                setTimeout(() => setCopiedBankField(null), 2000);
+                              }}
+                              className="text-[10px] font-bold text-emerald-700 bg-white border border-emerald-200 px-2 py-0.5 rounded-md hover:bg-emerald-100 cursor-pointer"
+                            >
+                              {copiedBankField === 'upi' ? 'Copied!' : 'Copy UPI ID'}
+                            </button>
+                          </div>
+                          <span className="text-[10px] text-slate-500 block">
+                            Beneficiary: {HOSTEL_PAYMENT_DETAILS.beneficiaryName} • Zero convenience fee
+                          </span>
+                        </div>
+                        <a
+                          href={buildUpiDeepLink(myDueAmount, `HostelFee_${currentUser.loginId}`)}
+                          onClick={() => {
+                            setUpiStep('waiting');
+                            setUpiTimer(180);
+                          }}
+                          className="bg-slate-900 hover:bg-black text-white text-[11px] font-bold px-3.5 py-2 rounded-xl transition-colors inline-flex items-center gap-1 shrink-0"
+                        >
+                          <span>Redirect to UPI App</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      </div>
+
+                      {/* Quick UPI App Redirect Chips */}
+                      <div className="pt-2 border-t border-emerald-200/70">
+                        <span className="text-[10px] font-semibold text-emerald-900 block mb-1.5">
+                          Tap any UPI app to open &amp; pay ₹{myDueAmount.toLocaleString('en-IN')}:
+                        </span>
+                        <div className="grid grid-cols-4 gap-1.5">
+                          {UPI_APPS.map(app => (
+                            <a
+                              key={app.key}
+                              href={buildUpiDeepLink(myDueAmount, `HostelFee_${currentUser.loginId}`, app.key)}
+                              onClick={() => {
+                                setUpiStep('waiting');
+                                setUpiTimer(180);
+                              }}
+                              className="py-1.5 px-2 rounded-lg bg-white hover:bg-emerald-600 hover:text-white border border-emerald-200 text-emerald-900 font-bold text-[11px] text-center transition-colors inline-flex items-center justify-center gap-1"
+                            >
+                              <span>{app.label}</span>
+                              <ExternalLink className="w-2.5 h-2.5 shrink-0" />
+                            </a>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
                     <div>
                       <label className="block text-xs font-semibold text-slate-700 mb-1">
-                        Virtual Payment Address (UPI ID)
+                        Your UPI ID (Virtual Payment Address)
                       </label>
                       <div className="flex gap-2">
                         <input
@@ -2893,33 +2966,19 @@ export function CleanStudentDashboard({ onOpenAdmission }: Props) {
                               alert('Please enter a valid UPI ID (e.g. name@bank)');
                               return;
                             }
+                            launchUpiAppRedirect(myDueAmount, `HostelFee_${currentUser.loginId}`);
                             setUpiStep('waiting');
                             setUpiTimer(180);
                           }}
-                          className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2.5 rounded-xl transition-all cursor-pointer shrink-0"
+                          className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2.5 rounded-xl transition-all cursor-pointer shrink-0 inline-flex items-center gap-1"
                         >
-                          Verify & Pay
+                          <span>Pay via UPI</span>
+                          <ExternalLink className="w-3.5 h-3.5" />
                         </button>
                       </div>
                       <p className="text-[11px] text-slate-400 mt-1">
-                        Supports Google Pay, PhonePe, Paytm, BHIM, Cred, and all BHIM UPI apps.
+                        Redirects directly to Google Pay, PhonePe, Paytm, BHIM, or your installed UPI app.
                       </p>
-                    </div>
-
-                    {/* QR Code Deep Link Display */}
-                    <div className="p-3 bg-slate-50 border border-slate-200 rounded-2xl flex items-center justify-between">
-                      <div className="space-y-0.5">
-                        <span className="text-[10px] font-bold text-slate-500 uppercase">Hostel Merchant VPA:</span>
-                        <span className="font-mono font-bold text-emerald-800 text-xs block">sirmvithostel@sbi</span>
-                        <span className="text-[10px] text-slate-400">Direct zero-convenience-fee transfer</span>
-                      </div>
-                      <a
-                        href={`upi://pay?pa=sirmvithostel@sbi&pn=SirMVITHostelTrust&am=${myDueAmount}&tn=HostelFee_${currentUser.loginId}`}
-                        className="bg-slate-900 hover:bg-black text-white text-[11px] font-bold px-3 py-1.5 rounded-lg transition-colors inline-flex items-center gap-1"
-                      >
-                        <span>Open UPI App</span>
-                        <ExternalLink className="w-3 h-3" />
-                      </a>
                     </div>
                   </div>
                 ) : (
@@ -2929,27 +2988,36 @@ export function CleanStudentDashboard({ onOpenAdmission }: Props) {
                       <Clock className="w-6 h-6 text-emerald-700" />
                     </div>
                     <div>
-                      <h4 className="font-bold text-slate-900 text-sm">UPI Collect Request Dispatched</h4>
+                      <h4 className="font-bold text-slate-900 text-sm">UPI App Redirect &amp; Collect Dispatched</h4>
                       <p className="text-[11px] text-slate-600 mt-0.5">
-                        Open your UPI app for <strong>{upiIdInput}</strong> and approve the ₹{myDueAmount.toLocaleString('en-IN')} payment request.
+                        Approve the ₹{myDueAmount.toLocaleString('en-IN')} transfer to <strong className="font-mono">{HOSTEL_PAYMENT_DETAILS.upiId}</strong> in your UPI app ({upiIdInput}).
                       </p>
                     </div>
                     <div className="font-mono text-xl font-black text-emerald-800">
                       {Math.floor(upiTimer / 60)}:{(upiTimer % 60).toString().padStart(2, '0')}
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const txnId = `UPI_${Date.now().toString().slice(-8)}`;
-                        payStudentFee(myFee.id, myDueAmount, 'UPI', txnId);
-                        setPaymentSuccessToast({ amount: myDueAmount, txnId, mode: 'BHIM UPI' });
-                        setShowPayFeeModal(false);
-                        setShowFeeReceiptModal(true);
-                      }}
-                      className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl shadow-md transition-all cursor-pointer"
-                    >
-                      ✓ Simulate Instant UPI Approval & Generate Receipt
-                    </button>
+                    <div className="flex gap-2">
+                      <a
+                        href={buildUpiDeepLink(myDueAmount, `HostelFee_${currentUser.loginId}`)}
+                        className="flex-1 bg-white hover:bg-slate-50 text-emerald-800 border border-emerald-300 font-bold py-2.5 rounded-xl transition-all inline-flex items-center justify-center gap-1"
+                      >
+                        <span>Re-open UPI App</span>
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const txnId = `UPI_${Date.now().toString().slice(-8)}`;
+                          payStudentFee(myFee.id, myDueAmount, 'UPI', txnId);
+                          setPaymentSuccessToast({ amount: myDueAmount, txnId, mode: 'BHIM UPI' });
+                          setShowPayFeeModal(false);
+                          setShowFeeReceiptModal(true);
+                        }}
+                        className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl shadow-md transition-all cursor-pointer"
+                      >
+                        ✓ Confirm UPI Payment
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>
@@ -2967,20 +3035,20 @@ export function CleanStudentDashboard({ onOpenAdmission }: Props) {
                   <div className="grid grid-cols-2 gap-2 text-[11px]">
                     <div>
                       <span className="text-slate-500 block text-[10px]">Beneficiary Account Name:</span>
-                      <span className="font-semibold text-slate-900 block truncate">Sir MVIT Hostel Trust</span>
+                      <span className="font-semibold text-slate-900 block truncate">{HOSTEL_PAYMENT_DETAILS.beneficiaryName}</span>
                     </div>
                     <div>
-                      <span className="text-slate-500 block text-[10px]">Bank & Branch:</span>
-                      <span className="font-semibold text-slate-900 block truncate">SBI Krishnadevarayanagar</span>
+                      <span className="text-slate-500 block text-[10px]">Bank &amp; Branch:</span>
+                      <span className="font-semibold text-slate-900 block truncate">{HOSTEL_PAYMENT_DETAILS.bankName} — {HOSTEL_PAYMENT_DETAILS.branch}</span>
                     </div>
                     <div>
                       <span className="text-slate-500 block text-[10px]">Account Number:</span>
                       <div className="flex items-center gap-1.5">
-                        <span className="font-mono font-bold text-slate-900">98421004558291</span>
+                        <span className="font-mono font-bold text-slate-900">{HOSTEL_PAYMENT_DETAILS.accountNumber}</span>
                         <button
                           type="button"
                           onClick={() => {
-                            navigator.clipboard.writeText('98421004558291');
+                            navigator.clipboard.writeText(HOSTEL_PAYMENT_DETAILS.accountNumber);
                             setCopiedBankField('ac');
                             setTimeout(() => setCopiedBankField(null), 2000);
                           }}
@@ -2993,11 +3061,11 @@ export function CleanStudentDashboard({ onOpenAdmission }: Props) {
                     <div>
                       <span className="text-slate-500 block text-[10px]">IFSC Code:</span>
                       <div className="flex items-center gap-1.5">
-                        <span className="font-mono font-bold text-slate-900">SBIN0040214</span>
+                        <span className="font-mono font-bold text-slate-900">{HOSTEL_PAYMENT_DETAILS.ifscCode}</span>
                         <button
                           type="button"
                           onClick={() => {
-                            navigator.clipboard.writeText('SBIN0040214');
+                            navigator.clipboard.writeText(HOSTEL_PAYMENT_DETAILS.ifscCode);
                             setCopiedBankField('ifsc');
                             setTimeout(() => setCopiedBankField(null), 2000);
                           }}
@@ -3010,37 +3078,55 @@ export function CleanStudentDashboard({ onOpenAdmission }: Props) {
                   </div>
                 </div>
 
-                {/* Major Indian Banks Grid */}
+                {/* Major Indian Banks Grid — Clicking opens that Bank's Net Banking Portal */}
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    Select Your Bank for Direct Net Banking Portal:
+                    Click Your Bank to Open Official Net Banking Portal:
                   </label>
                   <div className="grid grid-cols-4 gap-2">
-                    {[
-                      { id: 'sbi', name: 'State Bank of India', code: 'SBI' },
-                      { id: 'hdfc', name: 'HDFC Bank Ltd', code: 'HDFC' },
-                      { id: 'icici', name: 'ICICI Bank', code: 'ICICI' },
-                      { id: 'axis', name: 'Axis Bank', code: 'AXIS' },
-                      { id: 'canara', name: 'Canara Bank', code: 'CANARA' },
-                      { id: 'union', name: 'Union Bank of India', code: 'UNION' },
-                      { id: 'pnb', name: 'Punjab National Bank', code: 'PNB' },
-                      { id: 'bob', name: 'Bank of Baroda', code: 'BOB' }
-                    ].map(bank => (
+                    {NET_BANKING_BANKS.map(bank => (
                       <button
                         key={bank.id}
                         type="button"
-                        onClick={() => setSelectedBank(bank.name)}
+                        onClick={() => {
+                          setSelectedBank(bank.name);
+                          redirectToBankNetBanking(bank);
+                        }}
                         className={`p-2 rounded-xl border text-center transition-all cursor-pointer ${
                           selectedBank === bank.name
                             ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
-                            : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
+                            : 'bg-slate-50 hover:bg-blue-50 text-slate-700 border-slate-200 hover:border-blue-300'
                         }`}
+                        title={`Open ${bank.name} Net Banking`}
                       >
-                        <span className="font-bold text-xs block leading-tight">{bank.code}</span>
-                        <span className="text-[9px] block truncate opacity-80">{bank.name.split(' ')[0]}</span>
+                        <span className="font-bold text-xs flex items-center justify-center gap-1 leading-tight">
+                          <span>{bank.code}</span>
+                          <ExternalLink className="w-2.5 h-2.5 opacity-80" />
+                        </span>
+                        <span className="text-[9px] block truncate opacity-80">{bank.shortName}</span>
                       </button>
                     ))}
                   </div>
+                  {selectedBank && (() => {
+                    const activeBank = NET_BANKING_BANKS.find(b => b.name === selectedBank);
+                    if (!activeBank) return null;
+                    return (
+                      <div className="mt-2 flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+                        <span className="text-[11px] text-slate-600">
+                          Redirected to <strong>{activeBank.name}</strong> portal
+                        </span>
+                        <a
+                          href={activeBank.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[11px] font-bold text-blue-600 hover:underline inline-flex items-center gap-1"
+                        >
+                          <span>Open {activeBank.code} Login</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      </div>
+                    );
+                  })()}
                 </div>
 
                 <div>
